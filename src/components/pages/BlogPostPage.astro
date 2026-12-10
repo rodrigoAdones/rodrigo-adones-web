@@ -1,0 +1,27 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { formatDate, otherLocale, postPath, t } from '../../lib/i18n';
+import { findTranslation, slugFromId } from '../../lib/posts';
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+}
+
+const { post } = Astro.props;
+const locale = post.data.lang;
+const translation = findTranslation(await getCollection('blog'), post, otherLocale(locale));
+const alternatePath = translation ? postPath(slugFromId(translation.id), translation.data.lang) : undefined;
+const { Content } = await render(post);
+---
+
+<Base locale={locale} title={post.data.title} description={post.data.description} alternatePath={alternatePath}>
+  <article>
+    <h1>{post.data.title}</h1>
+    <p>
+      {t(locale, 'post.published')}
+      <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate, locale)}</time>
+    </p>
+    <Content />
+  </article>
+</Base>

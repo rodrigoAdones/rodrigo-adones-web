@@ -1,0 +1,88 @@
+# AGENTS.md
+
+Rules for any agent working in this repository (Claude Code, Codex or another).
+Rodrigo Adones's personal site: static Astro, React only as islands, Spanish and English, Markdown blog.
+
+All documentation, code comments and commit messages are written in English. Site content (posts, UI strings, Spanish routes) stays in its own language.
+
+## Before you start
+
+1. Read `intent/product.md`: what the product is and what it is **not**.
+2. Read `behavior-index.md`: the current behavior.
+3. If the work touches anything visual (layout, styles, components, images, diagrams, charts) or written content, read `design-system/README.md` first.
+4. If a feature doc in `features/` has `status: in-progress`, that is the current work.
+
+## Work tiers
+
+Classify every request before touching anything, and justify it in one line.
+
+| Tier | When                                                                                                    | What gets created                                                            |
+| ---- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| T0   | Could be resumed tomorrow from just the request and the `git diff`; well understood; touches no trigger | Nothing: a commit that quotes the request                                    |
+| T1   | Fails the test above, or needs more than one session                                                    | One feature doc (`harness/templates/feature.md`)                             |
+| T2   | Touches a trigger                                                                                       | Feature doc + plan + contracts; **stops** until the person approves the plan |
+
+### T2 triggers
+
+- `contracts/` (content schema, public routes)
+- `src/content.config.ts`, `astro.config.mjs` (routing and languages), `wrangler.jsonc` (hosting)
+- Personal data, authentication, payments, or any irreversible change
+- A form, or any data sent from the site
+
+If you hit a trigger in the middle of T0 or T1 work, **stop**: record the reason in the feature doc and leave the task blocked.
+
+## Verbs
+
+Always use these commands, never the tools directly.
+
+| Verb                  | What it does                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `pnpm verify:quick`   | format, lint, types, design system and unit tests (the hook requires it before finishing)            |
+| `pnpm verify`         | everything: the above + feature docs, build, contracts, traceability, acceptance, mutation, security |
+| `pnpm acceptance`     | acceptance tests (run `pnpm build` first)                                                            |
+| `pnpm mutation`       | mutation testing of `src/lib/`                                                                       |
+| `pnpm design:check`   | design system rules: tokens only, no shadows, gradients, banned fonts or emoji                       |
+| `pnpm behavior:index` | regenerates `behavior-index.md`                                                                      |
+
+To run acceptance tests with an already installed Chrome: `CHROME_PATH=/path/to/chrome pnpm acceptance`.
+
+## Roles
+
+Definitions live in `harness/roles/`; the model for each role, in `harness/models.yaml`. Tool-specific adapters (Claude Code, GitHub) live in `harness/adapters/` and are installed with `harness/scripts/install-adapters.sh`.
+
+- **analyst** → feature doc. **architect** → plan and contracts (T2 only).
+- **test-author** → `tests/acceptance/`, without reading `src/`, during the `tests` phase.
+- **implementer** → `src/`, during the `implementing` phase. Does not touch acceptance tests or contracts.
+- **reviewer** → independent report with Codex: `harness/scripts/review-with-codex.sh F-NNN`.
+
+The feature doc's `phase` decides what may be edited; the hooks enforce it.
+
+## Unattended work
+
+- Do not ask questions: when something is ambiguous, pick the most conservative, reversible option and record it as `ASSUMPTION-n` in the feature doc.
+- If any option could be wrong, leave the task blocked with the reason and move on to another.
+- Per-task limits: `harness/models.yaml` → `limits`.
+- Never deploy: CI deploys.
+
+## Visual design
+
+`design-system/` is the single source of truth for every graphic and editorial decision: colour, typography, spacing, rules, code blocks, diagrams, charts, imagery and tone. Only a person changes it.
+
+- Read `design-system/README.md` before any visual or content work, and follow its principles over your own taste.
+- Style only with the custom properties in `design-system/tokens.css` (`var(--ink)`, `var(--space-4)`, `var(--font-serif)`…). Never hardcode a colour, font, radius or shadow; `pnpm design:check` enforces it.
+- `signal` red is a budget: one red element per view. If a design needs a second highlight, it needs a different design.
+- Both themes (`paper` and `ink`) must work: check every visual change in light and dark.
+- If the design system does not cover a case, choose the most restrained option, record it as an `ASSUMPTION-n`, and propose the rule in the log; do not invent new tokens.
+
+## Conventions
+
+- Spanish routes without a prefix (`/`, `/sobre-mi/`, `/blog/`); English under `/en/`.
+- Posts in `src/content/blog/<language>/<slug>.md`; translations are linked through `translationKey`.
+- UI strings in `src/lib/i18n.ts`; never hardcoded in components.
+- Logic in `src/lib/` (pure and testable); `.astro` components only present.
+- Acceptance tests go through the DSL (`tests/acceptance/dsl/`), never through raw selectors.
+- Commits: `F-NNN Tn: <what> (AC-NNN-n)` or `T0: <what>`.
+
+## Protected files
+
+`harness/`, `design-system/`, `.github/`, `.claude/`, `AGENTS.md`, `CLAUDE.md`, `CODEOWNERS` and the quality configuration are only changed by a person. If you think they should change, propose it in the log.

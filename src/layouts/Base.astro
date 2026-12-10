@@ -1,0 +1,43 @@
+---
+import { routeFor, otherLocale, t, type Locale } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description?: string;
+  // Equivalent route in the other language; if missing, the switch goes to the home page.
+  alternatePath?: string;
+}
+
+const { locale, title, description, alternatePath } = Astro.props;
+const other = otherLocale(locale);
+const switchHref = alternatePath ?? routeFor('home', other);
+const pageTitle = title === t(locale, 'home.title') ? title : `${title} · Rodrigo Adones`;
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="alternate" hreflang={locale} href={new URL(Astro.url.pathname, Astro.site)} />
+    {alternatePath && <link rel="alternate" hreflang={other} href={new URL(alternatePath, Astro.site)} />}
+  </head>
+  <body>
+    <header>
+      <nav aria-label="principal">
+        <a href={routeFor('home', locale)}>{t(locale, 'nav.home')}</a>
+        <a href={routeFor('blog', locale)}>{t(locale, 'nav.blog')}</a>
+        <a href={routeFor('about', locale)}>{t(locale, 'nav.about')}</a>
+        <a href={switchHref} hreflang={other} lang={other} data-testid="lang-switch">
+          {t(locale, 'lang.switch')}
+        </a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+  </body>
+</html>

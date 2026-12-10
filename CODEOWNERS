@@ -1,0 +1,11 @@
+# Files only a person may change. Replace @YOUR_GITHUB_USERNAME with your username.
+/harness/              @YOUR_GITHUB_USERNAME
+/.github/              @YOUR_GITHUB_USERNAME
+/.claude/              @YOUR_GITHUB_USERNAME
+/AGENTS.md             @YOUR_GITHUB_USERNAME
+/CLAUDE.md             @YOUR_GITHUB_USERNAME
+/CODEOWNERS            @YOUR_GITHUB_USERNAME
+/contracts/            @YOUR_GITHUB_USERNAME
+/design-system/        @YOUR_GITHUB_USERNAME
+/stryker.config.json   @YOUR_GITHUB_USERNAME
+/eslint.config.js      @YOUR_GITHUB_USERNAME

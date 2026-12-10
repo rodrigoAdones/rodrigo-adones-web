@@ -1,0 +1,8 @@
+{
+  "$comment": "Living contract: the site's public routes. Changing or removing a route is a T2 trigger (shared links depend on them).",
+  "routes": ["/", "/sobre-mi/", "/blog/", "/en/", "/en/about/", "/en/blog/"],
+  "posts": {
+    "es": "/blog/{slug}/",
+    "en": "/en/blog/{slug}/"
+  }
+}

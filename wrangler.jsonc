@@ -1,0 +1,10 @@
+{
+  // Static site on Cloudflare Workers (static assets). No script: there is no SSR.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "rodrigoadones-web",
+  "compatibility_date": "2026-12-08",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+  },
+}

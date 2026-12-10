@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.astro/
+reports/
+playwright-report/
+test-results/
+.stryker-tmp/
+.wrangler/
+.env
+.env.*
+.DS_Store
+harness/traces/*.jsonl

@@ -1,0 +1,58 @@
+{
+  "name": "rodrigoadones-web",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "packageManager": "pnpm@12.28.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "typecheck": "astro check",
+    "test": "vitest run",
+    "acceptance": "playwright test",
+    "mutation": "stryker run",
+    "contracts": "node harness/scripts/contracts.mjs",
+    "trace": "node harness/scripts/trace.mjs",
+    "features:check": "node harness/scripts/validate-features.mjs",
+    "design:check": "node harness/scripts/design-lint.mjs",
+    "behavior:index": "node harness/scripts/trace.mjs --write-index",
+    "security": "pnpm audit --audit-level high",
+    "verify:quick": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm design:check && pnpm test",
+    "verify": "pnpm verify:quick && pnpm features:check && pnpm build && pnpm contracts && pnpm trace && pnpm acceptance && pnpm mutation && pnpm security",
+    "deploy:preview": "wrangler versions upload",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/react": "7.1.9",
+    "astro": "7.4.14",
+    "react": "19",
+    "react-dom": "19"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.65",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@types/react": "19",
+    "@types/react-dom": "19",
+    "eslint": "^10.16.0",
+    "eslint-plugin-astro": "^3.2.3",
+    "fast-check": "4",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "^6",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "5",
+    "wrangler": "4",
+    "yaml": "^2.9.1"
+  }
+}

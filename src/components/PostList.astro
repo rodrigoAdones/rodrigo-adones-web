@@ -1,0 +1,27 @@
+---
+import { formatDate, postPath, t, type Locale } from '../lib/i18n';
+import { slugFromId } from '../lib/posts';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  locale: Locale;
+  posts: CollectionEntry<'blog'>[];
+}
+
+const { locale, posts } = Astro.props;
+---
+
+{posts.length === 0 ? (
+  <p>{t(locale, 'blog.empty')}</p>
+) : (
+  <ul data-testid="post-list">
+    {posts.map((post) => (
+      <li>
+        <a href={postPath(slugFromId(post.id), locale)} data-testid="post-link">
+          {post.data.title}
+        </a>
+        <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate, locale)}</time>
+      </li>
+    ))}
+  </ul>
+)}

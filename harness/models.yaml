@@ -1,0 +1,22 @@
+# Model assignment per role. Single source of truth: adapters are generated from here.
+# After changing it: `node harness/scripts/sync-agents.mjs`, then run the evals.
+tiers:
+  tier-a: { provider: claude-code, model: opus }
+  tier-b: { provider: claude-code, model: sonnet }
+  tier-c: { provider: claude-code, model: haiku }
+  # A different family for reviews: errors less correlated with the implementer's.
+  # Empty model = the default model in your Codex configuration.
+  tier-a-other-family: { provider: codex, model: '' }
+
+roles:
+  analyst: { tier: tier-a }
+  architect: { tier: tier-a }
+  test-author: { tier: tier-b }
+  implementer: { tier: tier-b, escalate_to: tier-a, after_failures: 3 }
+  reviewer: { tier: tier-a-other-family }
+  mechanical: { tier: tier-c }
+
+limits:
+  # Starting values; calibrate them with the traces.
+  max_parallel_tasks: 2
+  verify_iterations_per_task: 6
