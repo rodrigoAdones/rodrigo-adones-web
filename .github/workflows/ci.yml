@@ -86,7 +86,9 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PR_NUMBER: ${{ github.event.number }}
-        run: pnpm exec wrangler versions upload --name rodrigoadones-web-preview --message "PR #$PR_NUMBER"
+        # Block scalar: in a plain YAML value, ` #` starts a comment and would cut the command short.
+        run: |
+          pnpm exec wrangler versions upload --name rodrigoadones-web-preview --message "PR #$PR_NUMBER"
 
   # Production: each verified run on main (see concurrency above), only through the protected `production` environment.
   # Rollback: `wrangler rollback` or redeploy the previous commit.
