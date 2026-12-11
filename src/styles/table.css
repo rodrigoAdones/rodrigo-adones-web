@@ -1,0 +1,40 @@
+/* Markdown tables in post bodies (README, Layout and Typography; F-003). Full text column, hairline rules in
+   `rule` under every row, no frame, shading, shadow or radius. The author's column alignment arrives as an inline
+   text-align on each cell, so no text-align is set on cells here except the start-align default for headers. */
+.prose table {
+  inline-size: 100%;
+  margin: 0 0 var(--space-4);
+  border-collapse: collapse;
+  border-spacing: 0;
+  background-color: transparent;
+}
+
+.prose :where(th, td) {
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-bottom: var(--hairline) solid var(--rule);
+  background-color: transparent;
+  text-align: start;
+  vertical-align: top;
+}
+
+/* The first column has no left inset and the last no right inset, so text lines up with the paragraphs. */
+.prose :where(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+.prose :where(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+/* A Markdown `th` cannot take the `.label` class, so this restates the `.label` values from the design-system
+   tokens, uppercase as in base.css, in `ink` (ASSUMPTION-3). Keep it in sync with `.label`. */
+.prose th {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
