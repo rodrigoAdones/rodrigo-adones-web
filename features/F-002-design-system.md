@@ -321,13 +321,21 @@ Every task must leave `pnpm verify:quick` green, including `pnpm design:check`, 
 
 Revision after review 1 (redo; the test-author first updates the tests for AC-002-1, AC-002-14 and AC-002-15 and writes the one for AC-002-20):
 
-- [ ] T2-R1 (redoes part of T2): Markdown `##` headings in post bodies render with the `h2` type style, 28px/34px, weight 500, in both themes; the `## Qué mido` / `## What I measure` headings are added to the fixtures (covers AC-002-1)
-- [ ] T3-R1 (redoes part of T3): `aria-current="page"` only on an exact page match, with no `aria-current` on post routes, keeping the Blog link's active styling there (covers AC-002-15)
-- [ ] T7-R1 (redoes part of T7): the inner `<code>` and its tokens inherit the block's `code` typography (IBM Plex Mono 15px/24px); explicit `text`, `txt` and `plaintext` fences are labelled with their identifier, a fence with no language gets no label; the fixture comment and string are translated in the Spanish post, and the `text`, `plaintext` and no-language fixture blocks are added (covers AC-002-14, AC-002-20)
+- [x] T2-R1 (redoes part of T2): Markdown `##` headings in post bodies render with the `h2` type style, 28px/34px, weight 500, in both themes; the `## Qué mido` / `## What I measure` headings are added to the fixtures (covers AC-002-1)
+- [x] T3-R1 (redoes part of T3): `aria-current="page"` only on an exact page match, with no `aria-current` on post routes, keeping the Blog link's active styling there (covers AC-002-15)
+- [x] T7-R1 (redoes part of T7): the inner `<code>` and its tokens inherit the block's `code` typography (IBM Plex Mono 15px/24px); explicit `text`, `txt` and `plaintext` fences are labelled with their identifier, a fence with no language gets no label; the fixture comment and string are translated in the Spanish post, and the `text`, `plaintext` and no-language fixture blocks are added (covers AC-002-14, AC-002-20)
 
 Revision after review 2 (redo; the test-author first tightens the tests for AC-002-9 and AC-002-16 and writes the one for AC-002-21):
 
 - [x] T7-R2 (redoes part of T7): inline Markdown code in post bodies gets the `code` type style (IBM Plex Mono 15px/24px, weight 400) and nothing else (ASSUMPTION-27); the `astro.config.mjs` sentence is added to the first paragraph of both fixture posts (ASSUMPTION-12); the omitted-language marker no longer collides with an author-written `no-language` identifier, with one regression unit test for both inputs (DECISION-15) (covers AC-002-21, AC-002-20)
+
+Revision after review 3 (implementation only; the test-author's AC-002-15 visited-link fix is recorded in the log):
+
+- [x] T7-R3 (redoes part of T7): an author-written `no-language` fence keeps the "NO-LANGUAGE" caption through the real Markdown pipeline, by recording the identifier as written in a meta header the author cannot forge; end-to-end unit tests through the Markdown processor (DECISION-15) (covers AC-002-20)
+
+Revision after review 4 (implementation only; the test-author's AC-002-9 and AC-002-4 fixes are recorded in the log):
+
+- [x] T7-R4 (redoes part of T7): fences that Astro excludes from highlighting (`math`) get the same `code-block` wrapper, monochrome styling and caption as every other fence; covered by end-to-end unit tests (REQ-002-11) (covers AC-002-14, AC-002-20)
 
 ## Plan
 
@@ -708,3 +716,8 @@ Still open, and none of these is a question about the plan:
   - **(3) AC-002-4 missed the right margin (low, test-author, fixed):** at 375px the text column's right edge must be 375 - 16 = 359px. It is checked at 375px only: at 800px the column is capped at 680px, so its right edge is not a margin, and the AC states no right edge there. Sharpness: `body{padding-right:0}` below 640px in the built CSS made it fail ("home (es) at 375px: right edge").
   - **Visited-link sharpness in `ink` (review 3 follow-up):** `@media (prefers-color-scheme: dark){a:visited{color:#00f !important}}` appended to the built CSS made AC-002-15 fail on `hola-mundo in ink` after the `paper` runs had passed. All `dist/` edits were reverted and the site rebuilt.
 - 2026-12-11: implementer, T7-R4 (review 4, finding 1). Astro's Sätteri highlighter skips its `defaultExcludeLanguages`, which is only `math`, and applies that list even when `excludeLangs` is set, so it cannot be configured away. A `math` fence therefore skipped the transformer and rendered a bare `<pre><code class="language-math">`. No other identifier bypasses highlighting in Astro 7.4.14 / Sätteri 0.11.7 (`mermaid` and `latex` go through Shiki and fall back to plain text). Fix: the Markdown plugin already records the author's identifier in the meta header, so for any identifier in `HIGHLIGHT_BYPASS_LANGUAGES` (`math`, case-insensitive) it now sets the highlighter language to `plaintext`. The fence then gets the same `code-block` wrapper, monochrome styling and caption, and the caption is the identifier as written ("MATH"). The list is one constant, no special case in the transformer, and `astro.config.mjs` is unchanged. End-to-end tests now render `math`, `Math`, `mermaid` and `latex` and check the wrapper, the caption, no `language-` class and no inline style (verified to fail without the fix). A future Astro that adds another bypass language would need that constant extended.
+- 2026-12-11: **review 5, final** (`reports/review/F-002.md`, approve with changes). Rodrigo: "fix finding 3".
+  - **Finding 3 (low, this doc): fixed.** The checklist showed T2-R1, T3-R1 and T7-R1 as pending although the log records them as done. They are now ticked. T7-R3 and T7-R4, done per the log but missing from the checklist, were added as done. Every task in the checklist now matches the log.
+  - **Finding 1 (Markdown tables): deferred.** Not addressed in F-002; for a later feature.
+  - **Finding 2 (visited-link coverage on the not-found page): deferred.** Not addressed in F-002; for a later feature.
+  - Status and phase stay at `review` for Rodrigo.
