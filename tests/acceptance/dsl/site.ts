@@ -338,9 +338,102 @@ export class Site {
     return this.driver.hoverNavigationLink();
   }
 
-  // Visits the first running-text link's target, comes back, and compares the pixels of the link.
-  firstRunningTextLinkLooksTheSameOnceVisited() {
-    return this.driver.visitedLinkLooksUnvisited(0);
+  // Visits the target of the running-text link at this position (0 is the first), comes back, and compares
+  // the pixels of the link.
+  runningTextLinkLooksTheSameOnceVisited(position = 0) {
+    return this.driver.visitedLinkLooksUnvisited(position);
+  }
+
+  // ---- tables -------------------------------------------------------------------------------
+
+  // Paths of the posts listed on the blog index of this language.
+  async publishedPostPaths(lang: Lang) {
+    await this.driver.open(PATHS[lang].blog);
+    return this.driver.hrefsOf('post-link');
+  }
+
+  tablesInPost() {
+    return this.driver.tableCount();
+  }
+
+  // Every table of the post, in document order (empty when it has none): where it sits in the column.
+  tableEdges() {
+    return this.driver.tableEdges();
+  }
+
+  // Every table of the post: its box, its rows and its cells.
+  tableBoxes() {
+    return this.driver.tableBoxes();
+  }
+
+  // Cells of the first table (the metrics table).
+  tableCells() {
+    return this.driver.tableCells('first');
+  }
+
+  // Cells of every table of the post; each cell says which table (0 is the first) it belongs to.
+  cellsOfEveryTable() {
+    return this.driver.tableCells('every');
+  }
+
+  numbersInTable() {
+    return this.driver.tableNumbers();
+  }
+
+  plainTextInTableBody() {
+    return this.driver.tableBodyText();
+  }
+
+  // Every digit-bearing piece of text in a header or body cell of any table, with its type style.
+  digitsInTables() {
+    return this.driver.digitsInTables();
+  }
+
+  // Texts of the cells, in every table of the post, whose content is clipped or sticks out of the cell.
+  tableCellsHidingContent() {
+    return this.driver.tableCellsHidingContent('every');
+  }
+
+  // The same, for the ten-column table only.
+  wideTableCellsHidingContent() {
+    return this.driver.tableCellsHidingContent('wide');
+  }
+
+  // How many tables in the post have exactly ten columns.
+  wideTableCount() {
+    return this.driver.wideTableCount();
+  }
+
+  // Null when the post has no ten-column table.
+  wideTable() {
+    return this.driver.wideTable();
+  }
+
+  // Links in table body cells.
+  linksInTableCells() {
+    return this.driver.linksInTableCells();
+  }
+
+  // The first link inside a paragraph of the post body that is not in a table; null when the post has none.
+  linkInParagraphOutsideTables() {
+    return this.driver.firstParagraphLinkOutsideTables();
+  }
+
+  // Inline code in the first table (the metrics table) whose text is the given value, split into the ones in
+  // header cells and the ones in body cells, each with its rendered width and letter-spacing.
+  codeValueInMetricsTable(value: string) {
+    return this.driver.codeValueInFirstTable(value);
+  }
+
+  // The last header cell of the metrics table (the first table): its code elements (source text, rendered
+  // text, text transform) and its own rendered text. Null when there is no table or no header cell.
+  lastHeaderCellOfMetricsTable() {
+    return this.driver.lastHeaderCellOfFirstTable();
+  }
+
+  // Elements in every table that use signal, apart from the text and underline colour of links in cells.
+  tableElementsUsingSignal(theme: Theme) {
+    return this.driver.tableElementsUsingColour(palette(theme).signal);
   }
 
   // ---- budget and bans ----------------------------------------------------------------------

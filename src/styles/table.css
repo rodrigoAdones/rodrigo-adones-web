@@ -1,0 +1,65 @@
+/* Markdown tables in post bodies (README, Layout and Typography; F-003). Full text column, hairline rules in
+   `rule` under every row, no frame, shading, shadow or radius. The author's column alignment arrives as an inline
+   text-align on each cell, so no text-align is set on cells here except the start-align default for headers. */
+.prose table {
+  inline-size: 100%;
+  margin: 0 0 var(--space-4);
+  border-collapse: collapse;
+  border-spacing: 0;
+  background-color: transparent;
+}
+
+.prose :where(th, td) {
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-bottom: var(--hairline) solid var(--rule);
+  background-color: transparent;
+  text-align: start;
+  vertical-align: top;
+}
+
+/* The first column has no left inset and the last no right inset, so text lines up with the paragraphs. */
+.prose :where(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+.prose :where(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+/* A Markdown `th` cannot take the `.label` class, so this restates the `.label` values from the design-system
+   tokens, uppercase as in base.css, in `ink` (ASSUMPTION-3). Keep it in sync with `.label`. */
+.prose th {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+/* `.code` declares no letter-spacing (it is `normal`), so code in a header cell resets the label's 0.08em: the same
+   number has the same width in the header and the body (ASSUMPTION-13). The `th` itself keeps the label spacing.
+   Code also keeps the case the author wrote: `uppercase` belongs to `label` only, and `.code` declares no text
+   transform (ASSUMPTION-16). The `th` keeps `uppercase` for the text around the code. */
+.prose th code {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Narrow screens (ASSUMPTION-12): below the 640px layout breakpoint, horizontal cell padding drops to `space-1` so
+   a table with many columns still fits the column. First and last insets stay 0; cells keep wrapping. */
+@media (max-width: 639.98px) {
+  .prose :where(th, td) {
+    padding-inline: var(--space-1);
+  }
+
+  .prose :where(th, td):first-child {
+    padding-inline-start: 0;
+  }
+
+  .prose :where(th, td):last-child {
+    padding-inline-end: 0;
+  }
+}
