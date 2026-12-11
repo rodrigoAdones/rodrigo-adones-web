@@ -21,6 +21,7 @@ const { Content } = await render(post);
 <Base
   locale={locale}
   section="blog"
+  exact={false}
   title={post.data.title}
   description={post.data.description}
   alternatePath={alternatePath}

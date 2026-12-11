@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import { navLinkState, type NavSection } from '../lib/nav';
 import { THEME_STORAGE_KEY } from '../lib/theme';
 import { routeFor, otherLocale, t, type Locale } from '../lib/i18n';
 
@@ -11,11 +12,13 @@ interface Props {
   // Equivalent route in the other language; if missing, the switch goes to the home page.
   alternatePath?: string;
   // Current section of the navigation; nothing is current on the not-found page.
-  section?: 'home' | 'blog' | 'about';
+  section?: NavSection;
+  // The page is the section's own page (an index), not something inside it (a post). Default: true.
+  exact?: boolean;
 }
 
-const { locale, title, description, alternatePath, section } = Astro.props;
-const current = (key: typeof section) => (section === key ? 'page' : undefined);
+const { locale, title, description, alternatePath, section, exact = true } = Astro.props;
+const state = (key: NavSection) => navLinkState(key, section, exact);
 const other = otherLocale(locale);
 const switchHref = alternatePath ?? routeFor('home', other);
 const pageTitle = title === t(locale, 'home.title') ? title : `${title} · Rodrigo Adones`;
@@ -52,13 +55,25 @@ const pageTitle = title === t(locale, 'home.title') ? title : `${title} · Rodri
   <body class="body">
     <header class="site-header">
       <nav class="site-nav" aria-label={t(locale, 'nav.label')}>
-        <a class="label nav-link" href={routeFor('home', locale)} aria-current={current('home')}>
+        <a
+          class:list={['label', 'nav-link', { 'is-active': state('home').active }]}
+          href={routeFor('home', locale)}
+          aria-current={state('home').ariaCurrent}
+        >
           {t(locale, 'nav.home')}
         </a>
-        <a class="label nav-link" href={routeFor('blog', locale)} aria-current={current('blog')}>
+        <a
+          class:list={['label', 'nav-link', { 'is-active': state('blog').active }]}
+          href={routeFor('blog', locale)}
+          aria-current={state('blog').ariaCurrent}
+        >
           {t(locale, 'nav.blog')}
         </a>
-        <a class="label nav-link" href={routeFor('about', locale)} aria-current={current('about')}>
+        <a
+          class:list={['label', 'nav-link', { 'is-active': state('about').active }]}
+          href={routeFor('about', locale)}
+          aria-current={state('about').ariaCurrent}
+        >
           {t(locale, 'nav.about')}
         </a>
         <a class="label nav-link" href={switchHref} hreflang={other} lang={other} data-testid="lang-switch">
