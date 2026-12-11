@@ -452,7 +452,7 @@ export class BrowserDriver {
     const main = this.page.getByRole('main');
     const rect = await this.rectOf(main);
     const style = await this.styles(main, ['text-align']);
-    return { width: rect.width, left: rect.left, textAlign: style['text-align'] };
+    return { width: rect.width, left: rect.left, right: rect.right, textAlign: style['text-align'] };
   }
 
   async headerLeftEdge(): Promise<number> {

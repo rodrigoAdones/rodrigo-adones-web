@@ -153,6 +153,8 @@ test('AC-002-4: one left-aligned text column, at most 680px, with margins that n
       const column = await site.textColumn();
       expect(column.width, `${where}: width`).toBeLessThanOrEqual(680);
       expect(column.left, `${where}: left edge`).toBeCloseTo(margin, 0);
+      // at 375px the column fills the width, so its right edge is one margin from the viewport edge too
+      if (width === 375) expect(column.right, `${where}: right edge`).toBeCloseTo(width - margin, 0);
       expect(['left', 'start'], `${where}: alignment`).toContain(column.textAlign);
       expect(await site.headerLeftEdge(), `${where}: header edge`).toBeCloseTo(column.left, 0);
       expect(await site.scrollsHorizontally(), `${where}: horizontal scroll`).toBe(false);
@@ -285,7 +287,10 @@ test('AC-002-9: the resolved theme is in place before the body exists, with no s
       await site.visitPost('es', 'hola-mundo');
       // Then data-theme already carries the stored value when body first exists
       expect(await site.themeAttributeWhenBodyAppeared(), `stored ${stored}, system ${system}`).toBe(stored);
-      expect((await site.themeAttributeMutations()).at(-1)?.value, `stored ${stored}: final value`).toBe(stored);
+      // and the whole history is one assignment, from no attribute to the stored value: no flash to the other theme
+      expect(await site.themeAttributeMutations(), `stored ${stored}: mutation history`).toEqual([
+        { oldValue: null, value: stored },
+      ]);
       expect(await site.activeTheme()).toBe(stored);
     } finally {
       await site.leave();
