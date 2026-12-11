@@ -447,8 +447,12 @@ export class BrowserDriver {
     return this.page.getByTestId('code-block').count();
   }
 
-  async codeBlock() {
-    const pre = this.page.getByTestId('code-block').first().locator('pre');
+  private preOfBlock(index: number): Locator {
+    return this.page.getByTestId('code-block').nth(index).locator('pre');
+  }
+
+  async codeBlock(index = 0) {
+    const pre = this.preOfBlock(index);
     const style = await this.styles(pre, [
       'background-color',
       'border-top-width',
@@ -473,21 +477,29 @@ export class BrowserDriver {
     return { style, left: rect.left, right: rect.right, top: rect.top };
   }
 
-  async codeToken(text: string) {
-    const pre = this.page.getByTestId('code-block').first().locator('pre');
+  // The deepest rendered element holding the text (a token span, or the code element for plain text).
+  async codeToken(text: string, index = 0) {
+    const pre = this.preOfBlock(index);
     return pre.evaluate((el, wanted) => {
-      const leaves = [...el.querySelectorAll('span')].filter((s) => s.children.length === 0);
+      const leaves = [el, ...el.querySelectorAll('*')].filter((n) => n.children.length === 0);
       const hit =
         leaves.find((s) => (s.textContent ?? '').trim() === wanted) ??
         leaves.find((s) => (s.textContent ?? '').includes(wanted));
       if (!hit) return null;
       const cs = getComputedStyle(hit);
-      return { color: cs.color, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle };
+      return {
+        color: cs.color,
+        fontWeight: cs.fontWeight,
+        fontStyle: cs.fontStyle,
+        fontFamily: cs.fontFamily,
+        fontSize: cs.fontSize,
+        lineHeight: cs.lineHeight,
+      };
     }, text);
   }
 
-  async coloursInsideCodeBlock() {
-    const pre = this.page.getByTestId('code-block').first().locator('pre');
+  async coloursInsideCodeBlock(index = 0) {
+    const pre = this.preOfBlock(index);
     return pre.evaluate((el) => {
       const all = [el, ...el.querySelectorAll('*')];
       const text = new Set<string>();
@@ -501,20 +513,47 @@ export class BrowserDriver {
     });
   }
 
-  async codeLabel() {
-    const label = this.page.getByTestId('code-label').first();
+  // The label of the index-th code block, or null when that block has none.
+  async codeLabel(index = 0) {
+    const block = this.page.getByTestId('code-block').nth(index);
+    const label = block.getByTestId('code-label');
     if ((await label.count()) === 0) return null;
-    const text = (await label.innerText({ timeout: 5000 })).trim();
-    const geometry = await this.page.evaluate(() => {
-      const l = document.querySelector('[data-testid="code-label"]')!;
-      const pre = document.querySelector('[data-testid="code-block"] pre')!;
+    const text = (await label.first().innerText({ timeout: 5000 })).trim();
+    const style = await this.styles(label.first(), [
+      'font-family',
+      'font-size',
+      'line-height',
+      'font-weight',
+      'text-transform',
+    ]);
+    const geometry = await block.evaluate((figure) => {
+      const l = figure.querySelector('[data-testid="code-label"]')!;
+      const pre = figure.querySelector('pre')!;
       return {
         directlyAbove: l.nextElementSibling === pre,
         bottom: l.getBoundingClientRect().bottom,
         blockTop: pre.getBoundingClientRect().top,
       };
     });
-    return { text, ...geometry };
+    return { text, style, ...geometry };
+  }
+
+  async postSectionHeadings() {
+    return this.page
+      .getByTestId('running-text')
+      .locator('h2')
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const cs = getComputedStyle(el);
+          return {
+            text: (el.textContent ?? '').trim(),
+            fontFamily: cs.fontFamily,
+            fontSize: cs.fontSize,
+            lineHeight: cs.lineHeight,
+            fontWeight: cs.fontWeight,
+          };
+        }),
+      );
   }
 
   async paragraphEdges() {

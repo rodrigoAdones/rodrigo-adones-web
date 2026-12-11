@@ -22,7 +22,7 @@ export interface View {
   kind: 'page' | 'post' | 'not-found';
   // null opens the missing route.
   path: string | null;
-  // Link target of the navigation item that is the current section, if any.
+  // Link target of the navigation item styled as the current section, if any (on a post this is Blog).
   currentNavTarget: string | null;
 }
 
@@ -263,20 +263,28 @@ export class Site {
     return this.driver.codeBlockCount();
   }
 
-  codeBlock() {
-    return this.driver.codeBlock();
+  // Code blocks are addressed in document order: 0 is the ts block, 1 the plain-text block, 2 the block with no language.
+  codeBlock(index = 0) {
+    return this.driver.codeBlock(index);
   }
 
-  codeToken(text: string) {
-    return this.driver.codeToken(text);
+  // Style of the rendered text inside the block (a token, or the plain text itself).
+  codeToken(text: string, index = 0) {
+    return this.driver.codeToken(text, index);
   }
 
-  coloursInsideCodeBlock() {
-    return this.driver.coloursInsideCodeBlock();
+  coloursInsideCodeBlock(index = 0) {
+    return this.driver.coloursInsideCodeBlock(index);
   }
 
-  codeLabel() {
-    return this.driver.codeLabel();
+  // Null when the block has no label.
+  codeLabel(index = 0) {
+    return this.driver.codeLabel(index);
+  }
+
+  // Section headings (h2) inside the post body.
+  postSectionHeadings() {
+    return this.driver.postSectionHeadings();
   }
 
   paragraphEdges() {

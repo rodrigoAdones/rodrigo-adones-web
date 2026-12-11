@@ -1,8 +1,8 @@
 ---
 id: F-002
 tier: T2
-status: review
-phase: review
+status: in-progress
+phase: tests
 triggers: [astro-config]
 flag: null
 links:
@@ -46,7 +46,7 @@ REQ-002-7: When a page loads, the site shall apply the resolved theme before any
 REQ-002-8: The theme toggle shall be a keyboard-operable button that exposes its pressed state and whose accessible name comes from `src/lib/i18n.ts` in the page's language.
 REQ-002-9: If device storage is unavailable, then the theme toggle shall still switch the theme on the current page without errors, and the next page load shall follow the system preference.
 REQ-002-10: The site shall show the signature rule directly above a `label` kicker on the title of every page header and post header.
-REQ-002-11: The site shall render Markdown code blocks on `paper-raised` with a `hairline` `rule` edge, `radius-sm`, `space-4` padding, `code` type, monochrome syntax colouring, and a `label` above them naming the language.
+REQ-002-11: The site shall render Markdown code blocks on `paper-raised` with a `hairline` `rule` edge, `radius-sm`, `space-4` padding, `code` type on every rendered token, monochrome syntax colouring, and a `label` above them naming the fence language, plain-text fences included. A fence with no language shall get no label.
 REQ-002-12: The site shall render links and focus exactly as "Links and focus" in `design-system/README.md` defines them: running-text links in `signal`, underlined, turning `ink` on hover; navigation links in `label` and `ink-muted`, with the current page in `ink`; a 2px `ink` focus outline on every link and control.
 REQ-002-13: The site shall serve every font file from its own origin and make no request to any third-party origin.
 REQ-002-14: The site shall show at most one element in `signal` per view that counts toward the red budget. Running-text links do not count; the signature rule and any standalone link do.
@@ -60,6 +60,7 @@ AC-002-1 (REQ-002-1)
 Given any view at a viewport 640px wide or wider
 When a visitor opens it
 Then body paragraphs use Newsreader at 19px/30px, weight 400 (`body`); a post title uses Newsreader at 56px/60px, weight 500 (`display`); page titles use Newsreader at 40px/46px, weight 500 (`h1`); section headings use Newsreader at 28px/34px, weight 500 (`h2`); kickers and navigation items use IBM Plex Mono at 12px/16px, weight 500, uppercase, letter-spacing 0.08em (`label`)
+And in both themes, the post bodies of `/blog/hola-mundo/` and `/en/blog/hello-world/` each contain at least one section heading written in Markdown as `##` (ASSUMPTION-12), which renders as an `<h2>` in Newsreader at 28px/34px, weight 500. The check fails if no such heading is found, so it cannot pass vacuously
 And at a viewport below 640px wide, the post title uses `h1` (40px/46px) instead of `display`
 (Source: design-system/README.md, Typography; Layout: "Below 640px, set the post title in `h1` instead of `display`"; tokens.css type styles.)
 
@@ -143,10 +144,12 @@ And the kicker on `/blog/hola-mundo/` reads "8 DE DICIEMBRE DE 2026 · DELIVERY"
 (Source: README, Channels, Blog post: "`label` kicker with date and pillar"; `label` uses `·` as the separator. Owner decision: DECISION-3.)
 
 AC-002-14 (REQ-002-11)
-Given the fixture code block in `/blog/hola-mundo/` and `/en/blog/hello-world/` (see ASSUMPTION-12), in both themes
+Given the `ts` fixture code block in `/blog/hola-mundo/` and `/en/blog/hello-world/` (see ASSUMPTION-12), in both themes
 When a visitor opens the post
-Then the block has a `--paper-raised` background, a 1px solid `--rule` border, a 2px corner radius (`radius-sm`), 16px padding (`space-4`), and IBM Plex Mono text at 15px/24px (`code`)
+Then the block has a `--paper-raised` background, a 1px solid `--rule` border, a 2px corner radius (`radius-sm`), and 16px padding (`space-4`)
+And each rendered token inside the code (the keyword `const`, the comment and the string) has a computed font family whose first entry is IBM Plex Mono, at 15px/24px (`code`). Measuring the block's wrapper element is not enough
 And the keyword `const` is `--ink` at weight 500, identifiers and the string are `--ink` at weight 400, and the comment is `--ink-muted` italic, with no other colour inside the block
+And the expected comment and string text is chosen by the post's language: on `/blog/hola-mundo/` the comment is `// Tiempo de entrega en días` and the string `'días'`; on `/en/blog/hello-world/` they are `// Lead time in days` and `'days'`
 And a `label` reading "TS" sits directly above the block
 And the block's left and right edges line up with the paragraphs of the post
 (Source: README, Code; Layout: "Figures, diagrams, code blocks and tables share the text column".)
@@ -155,10 +158,11 @@ AC-002-15 (REQ-002-12)
 Given any view in both themes
 When a visitor looks at the links
 Then every link inside running text (the fixture paragraph link in `/blog/hola-mundo/` and `/en/blog/hello-world/`, and the links in the not-found page's paragraph) is `--signal`, underlined with a 1px line offset 3px; on hover it turns `--ink` and stays underlined; once visited it looks exactly like an unvisited link
-And every navigation link (home, blog, about, the language switch) is set in `label`, in `--ink-muted`, with no underline; the link to the current section is `--ink` and marked `aria-current="page"`; hovering any navigation link turns it `--ink`
+And every navigation link (home, blog, about, the language switch) is set in `label`, in `--ink-muted`, with no underline; the link to the current section is `--ink`; hovering any navigation link turns it `--ink`
+And a navigation link carries `aria-current="page"` only when its target is exactly the page shown: Home on `/` and `/en/`, Blog on `/blog/` and `/en/blog/`, About on `/sobre-mi/` and `/en/about/`. On a post (`/blog/hola-mundo/`, `/blog/segundo-articulo/`, `/en/blog/hello-world/`) the Blog link is still `--ink`, but no navigation link has an `aria-current` attribute of any value. The not-found page has no current link and no `aria-current`
 And every link and control focused with the keyboard shows a solid 2px `--ink` outline offset 2px
 And every post-list title link is `--ink`, underlined with a 1px line offset 3px, and unchanged on hover; the home page's link to the blog is styled as a navigation link (`label`, `--ink-muted`, no underline, `--ink` on hover)
-(Source: README, Links and focus. Current section: ASSUMPTION-17. Links that are neither running text nor navigation: DECISION-5.)
+(Source: README, Links and focus. Current section and `aria-current`: DECISION-12. Links that are neither running text nor navigation: DECISION-5.)
 
 AC-002-16 (REQ-002-13)
 Given an empty browser cache
@@ -187,6 +191,14 @@ And with the system set to light they are in the `paper` theme
 And the theme toggle is not shown in either case
 (Source: README, Color: "follows the system setting through `prefers-color-scheme`, with no JavaScript needed"; ASSUMPTION-2.)
 
+AC-002-20 (REQ-002-11)
+Given the plain-text and no-language fixture blocks in `/blog/hola-mundo/` (fence `text`) and `/en/blog/hello-world/` (fence `plaintext`), and the fence with no language in both posts (ASSUMPTION-12), in both themes
+When a visitor opens the post
+Then the `text` block on `/blog/hola-mundo/` has a `label` directly above it reading "TEXT", and the `plaintext` block on `/en/blog/hello-world/` has one reading "PLAINTEXT". Both labels are set in `label` (IBM Plex Mono 12px/16px, weight 500, uppercase)
+And the block whose fence has no language has no label above it
+And all three kinds of block have the same block styling as AC-002-14 (background, border, radius, padding, and IBM Plex Mono at 15px/24px on the rendered text)
+(Source: README, Code: "Label every block with a `label` above it naming the file or language". Owner decisions: DECISION-10, DECISION-11; label text: ASSUMPTION-25.)
+
 ## Assumptions
 
 - ASSUMPTION-1: the site imports `design-system/tokens.css` directly (it does not copy it) and uses its type style classes instead of restating sizes. Without an override, `<html>` has no `data-theme` and the `prefers-color-scheme` block in `tokens.css` picks the theme. An explicit choice sets `data-theme="paper"` or `data-theme="ink"` on `<html>`, which wins over the system. Reversible.
@@ -196,7 +208,36 @@ And the theme toggle is not shown in either case
 - ASSUMPTION-8: post titles use `display` (or `h1` below 640px) and page titles use `h1`, all inside an `<h1>` element (a single `<h1>` per page, which the existing DSL's `title()` relies on). The home title is the name "Rodrigo Adones" in Newsreader 500, as "Name and logo" requires.
 - ASSUMPTION-9: the text column sits on the left page margin and is not centred on wide screens ("Align everything to a left edge"). The header aligns to the same left edge.
 - ASSUMPTION-11: the site header is separated from the content by a `hairline` rule in `rule`, and post list items by `hairline` rules. No boxes or cards.
-- ASSUMPTION-12: there is no real post with code or inline links yet, so the published placeholder posts `src/content/blog/es/hola-mundo.md` and `src/content/blog/en/hello-world.md` become the acceptance fixtures. They must stay until real posts take over that role. Each gets `tags: [delivery]`; a paragraph with a running-text link (Spanish: `Lee [el blog](/blog/).`; English: `Read [the blog](/en/blog/).`); and this code block (fence language `ts`):
+- ASSUMPTION-12 (confirmed by the owner after review 1, DECISION-13; fixture revised after review 1): there is no real post with code, section headings or inline links yet, so the published placeholder posts `src/content/blog/es/hola-mundo.md` and `src/content/blog/en/hello-world.md` are the acceptance fixtures. They must stay until real posts take over that role. Each keeps `tags: [delivery]`. The body of each, in this order, after the existing first paragraph:
+
+  Spanish (`hola-mundo.md`):
+
+  ````md
+  ## Qué mido
+
+  Lee [el blog](/blog/).
+
+  ```ts
+  // Tiempo de entrega en días
+  const leadTime = 4;
+  const unit = 'días';
+  ```
+
+  ```text
+  tiempo de entrega: de 9 a 4 días
+  ```
+
+  ```
+  pnpm build
+  ```
+  ````
+
+  English (`hello-world.md`):
+
+  ````md
+  ## What I measure
+
+  Read [the blog](/en/blog/).
 
   ```ts
   // Lead time in days
@@ -204,11 +245,23 @@ And the theme toggle is not shown in either case
   const unit = 'days';
   ```
 
+  ```plaintext
+  lead time: from 9 to 4 days
+  ```
+
+  ```
+  pnpm build
+  ```
+  ````
+
+  The Spanish comment and string are in Spanish, so the post stays in one language (README, Content fundamentals). Identifiers and the command are code, not prose, and are the same in both. The Spanish post uses `text` and the English one `plaintext`, so both explicit plain-text spellings are covered by an acceptance test; `txt` is covered by the unit test of the label function. The fixture text avoids characters outside the Latin font subset (for example `→`).
+
 - ASSUMPTION-13: the code block label shows only the fence language in uppercase (`TS`). File names ("DEPLOY.YML") would need a Markdown meta syntax and are deferred.
 - ASSUMPTION-14: fonts are WOFF2 files committed to the repo (or taken from an npm package at build time) and served from the site's origin, with `font-display: swap`, a `preload` only for Newsreader 400 normal, and the Latin subset, which covers Spanish (á, é, í, ó, ú, ñ, ¿, ¡). Characters outside the subset fall back to the next font in the token stack. The SIL OFL licence files are shipped alongside the fonts. Downloading files at build time is not a request "from the site", because visitors' browsers never contact a third party. (Partly superseded: DECISION-8 replaces the static Newsreader weights with variable files and moves the preload to the roman variable file. DECISION-9 adds IBM Plex Mono 400 italic.)
 - ASSUMPTION-15: `<html>` declares `color-scheme: light dark` while following the system, and `light` or `dark` to match an explicit `data-theme`, so native scrollbars and controls match the theme.
 - ASSUMPTION-16: theme resolution (stored value + system preference → theme, and the next theme on toggle) and kicker formatting live as pure functions in `src/lib/`, covered by unit and mutation tests. The inline script and the toggle are plain scripts, not a React island, because they must run before first paint and need no React.
-- ASSUMPTION-17: the "current page" in the navigation is Home on the home pages, Blog on blog indexes and posts, and About on the about pages. Nothing is current on the not-found page, and the language switch is never current.
+- ASSUMPTION-17: superseded after review 1 by DECISION-12.
+- ASSUMPTION-25 (after review 1): the label of an explicit plain-text fence follows the same rule as every other label (ASSUMPTION-13): the fence identifier as written, set in `label` and so uppercased by CSS. `text` reads "TEXT", `txt` reads "TXT" and `plaintext` reads "PLAINTEXT". It is not translated, because it names a code format, like "TS", rather than being prose, and the Markdown highlighter does not know the post's language. Reversible: a single normalised label (for example "TEXT" for all three) is a one-line change in the label function.
 
 ## Decisions
 
@@ -225,6 +278,13 @@ Owner's answers to the architect's plan questions (2026-12-10, verbatim): "about
 - DECISION-8 (variable Newsreader; owner: "2. use variable"): Newsreader is served as two variable WOFF2 files, roman and italic, Latin subset, carrying both the `wght` and `opsz` axes. Each is declared with a `font-weight` range and uses automatic optical sizing. They replace the six static files. The preload is the roman variable file. AC-002-16 wording was adjusted to match (see Log).
 - DECISION-9 (IBM Plex Mono italic; owner: "3. ok"): IBM Plex Mono 400 italic is loaded for code comments, replacing the synthesised oblique. It replaces ASSUMPTION-21. AC-002-16 now lists it.
 
+Owner's answers to the questions in review 1 (`reports/review/F-002.md`), verbatim: "1. no label 2. ok 3. as a test", and then, on plain-text fences: "lets labeled". Read in the order the review lists its questions (ASSUMPTION-12, ASSUMPTION-17, ASSUMPTION-22), as the coordinator relayed them: 1 is the fence with no language, 2 is the Blog link while reading a post, 3 is the placeholder posts.
+
+- DECISION-10 (was ASSUMPTION-22, no-language half; owner: "1. no label"): a code fence with no language gets no label.
+- DECISION-11 (was ASSUMPTION-22, plain-text half; owner: "lets labeled"): explicit `text`, `txt` and `plaintext` fences get a label like every other fence. The label text is ASSUMPTION-25. AC-002-20 covers both halves.
+- DECISION-12 (was ASSUMPTION-17; owner: "2. ok", with the review's suggestion): Blog keeps the active (`--ink`) styling while reading a post, but `aria-current="page"` goes only on an exact page match (Home on the home pages, Blog on the blog indexes, About on the about pages). On post routes no navigation link has any `aria-current` attribute. Omitting it, rather than using `aria-current="true"`, was chosen because it is the most conservative option: no screen-reader announcement that following the link would contradict. The visual active state is a class, not an ARIA state. Nothing is current on the not-found page, and the language switch is never current.
+- DECISION-13 (confirms ASSUMPTION-12; owner: "3. as a test"): the published placeholder posts stay as the acceptance fixtures, with the revised content in ASSUMPTION-12. Replacing their copy later needs coordinated test edits.
+
 ## Open questions
 
 None.
@@ -240,6 +300,12 @@ Every task must leave `pnpm verify:quick` green, including `pnpm design:check`, 
 - [x] T5: theme: a pure resolver in `src/lib/`, the system theme through `tokens.css` with no script, and an inline head script that applies a stored choice before the body is parsed (covers AC-002-5, AC-002-6, AC-002-9, AC-002-19)
 - [x] T6: theme toggle: an accessible button in the header with the `theme.toggle` i18n string in both languages, hidden without JS, `aria-pressed` kept in sync (including after live system changes), persistence in `localStorage`, and safe fallback when storage is unavailable (covers AC-002-7, AC-002-8, AC-002-10, AC-002-11)
 - [x] T7: code blocks: switch Markdown highlighting in `astro.config.mjs` to monochrome token-driven output (no inline colours), add the language label, add the fixture block to the two fixture posts, and apply the block styles (covers AC-002-14, AC-002-17, AC-002-18)
+
+Revision after review 1 (redo; the test-author first updates the tests for AC-002-1, AC-002-14 and AC-002-15 and writes the one for AC-002-20):
+
+- [ ] T2-R1 (redoes part of T2): Markdown `##` headings in post bodies render with the `h2` type style, 28px/34px, weight 500, in both themes; the `## Qué mido` / `## What I measure` headings are added to the fixtures (covers AC-002-1)
+- [ ] T3-R1 (redoes part of T3): `aria-current="page"` only on an exact page match, with no `aria-current` on post routes, keeping the Blog link's active styling there (covers AC-002-15)
+- [ ] T7-R1 (redoes part of T7): the inner `<code>` and its tokens inherit the block's `code` typography (IBM Plex Mono 15px/24px); explicit `text`, `txt` and `plaintext` fences are labelled with their identifier, a fence with no language gets no label; the fixture comment and string are translated in the Spanish post, and the `text`, `plaintext` and no-language fixture blocks are added (covers AC-002-14, AC-002-20)
 
 ## Plan
 
@@ -286,7 +352,7 @@ P1 remains a prerequisite until that lint change is merged. T1 cannot finish (it
 ### T3: links and focus (AC-002-15)
 
 - **Running text:** `.prose a` (Markdown post body, about content, the not-found paragraph) is `color: var(--signal)`, `text-decoration: underline`, `text-decoration-thickness: var(--hairline)`, `text-underline-offset: 3px`. On `:hover` the colour is `var(--ink)`. There is no `:visited` rule, so visited links look the same.
-- **Navigation:** `.nav a` and the theme toggle use `label`, `var(--ink-muted)`, no underline and `--ink` on hover. `[aria-current="page"]` is `--ink`. `Base.astro` takes a new `section?: 'home' | 'blog' | 'about'` prop from each page and sets `aria-current="page"` on the matching nav link. The home pages pass `home`, blog indexes and posts `blog`, the about pages `about`. The not-found page passes nothing, and the language switch never gets `aria-current` (ASSUMPTION-17).
+- **Navigation:** `.nav a` and the theme toggle use `label`, `var(--ink-muted)`, no underline and `--ink` on hover. `[aria-current="page"]` is `--ink`. `Base.astro` takes a new `section?: 'home' | 'blog' | 'about'` prop from each page and sets `aria-current="page"` on the matching nav link. The home pages pass `home`, blog indexes and posts `blog`, the about pages `about`. The not-found page passes nothing, and the language switch never gets `aria-current` (ASSUMPTION-17). **Revised after review 1 (DECISION-12):** the active styling still follows `section`, but `aria-current="page"` is set only on an exact page match, so posts get the Blog styling and no `aria-current`.
 - **Post-list titles** (DECISION-5): `--ink`, serif, underlined with a 1px line offset 3px, and no change on hover. **Home `blog-link`:** styled as a navigation link.
 - **Focus:** `:where(a, button, [tabindex]):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }`. It is never removed, and the focusable `<pre>` gets it too.
 - **The nav landmark name:** it moves from the hardcoded `aria-label="principal"` to a new i18n key `nav.label`. The convention requires this; no AC depends on it.
@@ -341,11 +407,11 @@ markdown: {
 ```
 
 - **Theme:** `codeTheme` (no colours) marks keyword scopes bold and comment scopes italic, and resets `keyword.operator` and punctuation to normal.
-- **Transformer:** `codeTransformer()` strips every inline `style` (on the `<pre>`, including Astro's `overflow-x: auto`, and on the token spans). It maps the token's font-style flag to `code-keyword` or `code-comment`, adds `code` to the `<pre>` classes, and keeps `tabindex="0"` and `data-language`. It wraps the result as `<figure class="code-block" data-testid="code-block"><figcaption class="label code-label" data-testid="code-label">ts</figcaption><pre …>…</pre></figure>`, with no figcaption for `plaintext` or a fence without a language (ASSUMPTION-22).
+- **Transformer:** `codeTransformer()` strips every inline `style` (on the `<pre>`, including Astro's `overflow-x: auto`, and on the token spans). It maps the token's font-style flag to `code-keyword` or `code-comment`, adds `code` to the `<pre>` classes, and keeps `tabindex="0"` and `data-language`. It wraps the result as `<figure class="code-block" data-testid="code-block"><figcaption class="label code-label" data-testid="code-label">ts</figcaption><pre …>…</pre></figure>`, with no figcaption for `plaintext` or a fence without a language (ASSUMPTION-22). **Revised after review 1:** only a fence without a language has no figcaption (DECISION-10, DECISION-11, ASSUMPTION-25).
 - **Fallback:** if the Shiki `root` hook cannot replace the `<pre>` with a `<figure>` under Sätteri, the wrapping moves to a Sätteri `hastPlugins` entry (`ctx.wrapNode`) in the same `markdown` block. Record that in the log.
 - **CSS (`code.css`):** `.code-block { margin: 0; }` (same edges as the paragraphs). `pre` gets `background-color: var(--paper-raised)`, `border: var(--hairline) solid var(--rule)`, `border-radius: var(--radius-sm)`, `padding: var(--space-4)`, `color: var(--ink)` and `overflow-x: auto`. `.code-keyword { font-weight: 500; }`, `.code-comment { color: var(--ink-muted); font-style: italic; }`. The label gets `margin-block-end: var(--space-2)` and `--ink-muted`.
 - **Fixture block:** added to the two fixture posts (below).
-- **Out of scope:** inline `code` and Markdown `##` headings inside posts are not styled by F-002 (no fixture uses them). Proposal in the log.
+- **Out of scope:** inline `code` and Markdown `##` headings inside posts are not styled by F-002 (no fixture uses them). Proposal in the log. **Revised after review 1:** Markdown `##` headings are now in scope (AC-002-1, T2-R1), and the inner `<code>` must carry the block typography (AC-002-14, T7-R1). Inline `code` stays out of scope.
 
 ### Pure functions in `src/lib/` and their unit tests
 
@@ -374,7 +440,7 @@ All of these are mutation-tested by `pnpm mutation` (`src/lib/**/*.ts`).
   - no tags or a blank first tag gives `null`;
   - the separator is exactly U+00B7 with one space on each side;
   - property: `joinLabel` never starts or ends with the separator and never doubles it.
-- **`src/lib/code.ts`:** `codeTheme`, `codeLabel(lang?: string): string | null` (null for `plaintext`, `text`, `txt` and blank; otherwise the fence identifier as written), `tokenClass(fontStyle: number): 'code-keyword' | 'code-comment' | null`, and `codeTransformer()`.
+- **`src/lib/code.ts`:** `codeTheme`, `codeLabel(lang?: string): string | null` (null for `plaintext`, `text`, `txt` and blank; otherwise the fence identifier as written; **revised after review 1:** null only for a blank or missing language, and `text`, `txt` and `plaintext` return the identifier as written, per ASSUMPTION-25), `tokenClass(fontStyle: number): 'code-keyword' | 'code-comment' | null`, and `codeTransformer()`.
   Tests (`tests/unit/code.test.ts`):
   - the `codeLabel` and `tokenClass` tables;
   - the transformer hooks on hand-built hast: styles removed, classes added, figure and figcaption built, no figcaption for `plaintext`;
@@ -392,6 +458,8 @@ All of these are mutation-tested by `pnpm mutation` (`src/lib/**/*.ts`).
 Removed: `post.published` (ASSUMPTION-19).
 
 ### Fixture changes (ASSUMPTION-12)
+
+**Revised after review 1:** the full fixture text now lives in ASSUMPTION-12 (section headings, the translated Spanish comment and string, and the `text`, `plaintext` and no-language blocks). It takes precedence over the list below.
 
 - `src/content/blog/es/hola-mundo.md`: add `tags: [delivery]`. Body: the current paragraph, then `Lee [el blog](/blog/).`, then the `ts` fence from ASSUMPTION-12.
 - `src/content/blog/en/hello-world.md`: add `tags: [delivery]`. Body: the current paragraph, then `Read [the blog](/en/blog/).`, then the same fence.
@@ -463,7 +531,7 @@ New capabilities, in business language (`tests/acceptance/dsl/`, with the mechan
 - ASSUMPTION-19: the post page drops the separate "Publicado el / Published on" line, because the kicker now carries the date. Showing it twice would go against "Editorial calm".
 - ASSUMPTION-20: the signature rule sits `space-2` above the kicker. "Directly above" in AC-002-12 is read as "the element immediately above, with no other content in between".
 - ASSUMPTION-21: retired, replaced by DECISION-9 (IBM Plex Mono 400 italic is loaded, so code comments use the real italic).
-- ASSUMPTION-22: a code block without a language, or in `plaintext`, gets no label: there is nothing to name.
+- ASSUMPTION-22: a code block without a language, or in `plaintext`, gets no label: there is nothing to name. **Superseded after review 1** by DECISION-10 (no language: no label, kept) and DECISION-11 (explicit plain text: labelled).
 - ASSUMPTION-23: kickers are `--ink-muted`, like other metadata. The README does not give the kicker a colour.
 
 ### Task order
@@ -567,4 +635,21 @@ Still open, and none of these is a question about the plan:
   - **`PageHeader`:** it is a `<div>`, not a `<header>`, so the page keeps one `banner` landmark (the site header).
   - **Extra class names and files:** `nav-link` (navigation, `blog-link`, toggle), `prose` (running text), `post-list`, `post-link`, `post-date`; CSS partials `base.css`, `layout.css`, `links.css`, `header.css` and `code.css`. The home `blog-link` and the toggle share the `nav-link` styles.
   - **i18n tests:** besides the new keys, a test checks that both languages have the same key set (it reads `src/lib/i18n.ts` as text, because `UI` is not exported).
+- 2026-12-10: **plan approval (T2 gate), recorded after the fact.** Rodrigo approved the architect's plan on 2026-12-10, after the architect finished it, with: "plan approved, start the test-author". That approval is what the test-author entry above acted on. The front matter was not switched to `status: in-progress`, `phase: tests` in a separate entry at the time, so the two "still BLOCKED" entries above were never followed by a recorded approval. This entry closes that gap (review 1, finding 3).
 - 2026-12-10: left for Rodrigo: (a) `git add` of this feature doc, the two ADRs and the acceptance files, which are untracked and were not part of the implementer's commits; (b) the README font list proposal above; (c) `behavior-index.md` is regenerated by `pnpm behavior:index` and was already modified before this work, so it was not committed; (d) a future Content Security Policy must hash the head script (ADR 0003).
+- 2026-12-10: **revision after review 1.** Codex rejected the implementation (`reports/review/F-002.md`). Rodrigo answered the review's questions: "1. no label 2. ok 3. as a test", then, on plain-text fences, "lets labeled" (DECISION-10 to DECISION-13). Spec changes, finding by finding:
+  - **Finding 1 (high, code font):** AC-002-14 now measures the computed font family on rendered tokens inside the code (`const`, the comment, the string), not only on the block wrapper.
+  - **Finding 2 (high, section headings):** AC-002-1 now requires at least one Markdown `##` heading in each fixture post, rendered as `h2` (28px/34px, weight 500) in both themes, and fails if none is found. The fixtures get `## Qué mido` and `## What I measure` (ASSUMPTION-12).
+  - **Finding 3 (high, plan approval):** the dated approval is recorded in the entry above, with the quote.
+  - **Finding 4 (medium, plain-text labels):** new AC-002-20, covering a labelled `text` fence ("TEXT", Spanish fixture), a labelled `plaintext` fence ("PLAINTEXT", English fixture), and no label for a fence with no language. REQ-002-11 was revised to match. The label text is ASSUMPTION-25, and the fixture blocks are in ASSUMPTION-12.
+  - **Finding 5 (medium, `aria-current`):** AC-002-15 now reserves `aria-current="page"` for an exact page match. On posts the Blog link keeps the `--ink` styling, and no navigation link has `aria-current` (DECISION-12, which supersedes ASSUMPTION-17).
+  - **Finding 6 (low, Spanish comment):** the Spanish fixture's comment is now `// Tiempo de entrega en días` and its string `'días'`; the English ones stay `// Lead time in days` and `'days'`. AC-002-14 selects the expected text by the post's language. The string was translated as well as the comment, so the Spanish post does not mix languages (README, Content fundamentals).
+  - **Finding 7 (high, scope):** handled outside the spec. The harness and CI changes, `.github/workflows/ci.yml` with its deploy on pushes to `main` included, are now on a separate branch, `chore/harness-setup`, for their own review. F-002 sits on top of that branch, so the next F-002 review must use `chore/harness-setup` as its base and see only F-002's diff.
+  - **Plan:** the Plan lines that contradict these decisions (ASSUMPTION-22, the `codeLabel` and figcaption rules in T7, `aria-current` in T3, and the "Out of scope" line for `##` headings) are marked "Revised after review 1" in place. The mechanism for styling Markdown `##` headings is not designed yet: the architect should add it (proposal (c) above about type styles outside classes applies).
+  - **Tasks to redo:** T2 (as T2-R1, section headings), T3 (as T3-R1, `aria-current`) and T7 (as T7-R1, inner code font, plain-text labels and fixtures). T1, T4, T5 and T6 are unaffected.
+  - **Tests to redo first:** AC-002-1, AC-002-14 and AC-002-15 must be updated, and a test for AC-002-20 written. Until then, `pnpm trace` reports AC-002-20 as untested.
+  - **Status and phase:** left at `status: review`, `phase: review`. The harness defines no send-back transition for the analyst. Per `harness/roles/architect.md`, Rodrigo is the one who switches a T2 to `status: in-progress`, `phase: tests`, so that step is his, after he accepts these AC changes (and, if he wants, the architect's addition for `##` headings).
+- 2026-12-10: test-author, revision after review 1. Tests updated for AC-002-1 (fixture section headings, via `postSectionHeadings`, fails when none), AC-002-14 (family, size and line height measured on the rendered `const`, comment and string tokens, with the expected text by post language) and AC-002-15 (`aria-current` only on an exact page match; none on posts or the not-found page; Blog still `--ink` on posts), and the new AC-002-20 written (labels TEXT / PLAINTEXT, no label without a language, same styling on all three blocks).
+  - **Block order:** code blocks are addressed in document order (0 `ts`, 1 plain text, 2 no language), as ASSUMPTION-12 lists them. AC-002-14 and AC-002-20 also require exactly three `code-block` elements per fixture post, so a no-language fence must still be wrapped in `code-block` (without a `code-label`).
+  - **Plain-text rendered text:** styling is measured on the deepest rendered element holding the text (`tiempo de entrega` / `lead time` / `pnpm build`), which may be the `code` element itself when the highlighter adds no spans.
+  - **Run against the current build:** the 4 changed or new tests fail for missing behaviour (no `##` heading and only one code block in the fixtures, and `aria-current="page"` still on the Blog link of a post); every other test passes.

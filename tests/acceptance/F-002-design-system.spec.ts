@@ -70,6 +70,19 @@ test('AC-002-1: text uses the design system type styles, and post titles shrink 
   await site.visitMissingPage();
   expect((await site.typographyOf('body paragraph')).length).toBeGreaterThan(0);
 
+  // And each fixture post has at least one rendered section heading, in both themes
+  for (const theme of THEMES) {
+    for (const { lang, slug } of FIXTURE_POSTS) {
+      await site.systemPrefers(systemFor(theme));
+      await site.visitPost(lang, slug);
+      const headings = await site.postSectionHeadings();
+      expect(headings.length, `${slug} in ${theme}: a section heading is rendered`).toBeGreaterThan(0);
+      for (const h of headings) {
+        expectType(h, { family: 'serif', size: '28px', line: '34px', weight: '500' }, `${slug} in ${theme} ${h.text}`);
+      }
+    }
+  }
+
   // And below 640px the post title uses h1 instead of display
   for (const width of [639, 375]) {
     await site.atViewport(width);
@@ -415,8 +428,10 @@ test('AC-002-14: code blocks follow the design system code style with a language
       await site.systemPrefers(systemFor(theme));
       await site.visitPost(lang, slug);
       const where = `${slug} in ${theme}`;
+      const commentText = lang === 'es' ? '// Tiempo de entrega en días' : '// Lead time in days';
+      const stringText = lang === 'es' ? "'días'" : "'days'";
       // When a visitor opens the post
-      expect(await site.codeBlockCount(), `${where}: one code block`).toBe(1);
+      expect(await site.codeBlockCount(), `${where}: three code blocks`).toBe(3);
       // Then the block is raised paper with a hairline rule edge, 2px radius, 16px padding and code type
       const { style, left, right } = await site.codeBlock();
       expect(style['background-color'], `${where}: background`).toBe(p.paperRaised);
@@ -429,12 +444,21 @@ test('AC-002-14: code blocks follow the design system code style with a language
       for (const corner of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
         expect(style[`border-${corner}-radius`], `${where}: ${corner} radius`).toBe('2px');
       }
-      expect(style['font-family'], `${where}: font`).toContain('IBM Plex Mono');
-      expect(style['font-size'], `${where}: size`).toBe('15px');
-      expect(style['line-height'], `${where}: line height`).toBe('24px');
-      // And the syntax is monochrome: const bold ink, identifiers and string regular ink, comment muted italic
+      // And every rendered token (const, comment, string) is IBM Plex Mono 15px/24px, not just the wrapper
+      const comment = await site.codeToken(commentText);
+      const stringToken = (await site.codeToken(stringText)) ?? (await site.codeToken(stringText.slice(1, -1)));
       const keyword = await site.codeToken('const');
-      expect(keyword, `${where}: const token`).not.toBeNull();
+      for (const [name, token] of [
+        ['const', keyword],
+        ['comment', comment],
+        ['string', stringToken],
+      ] as const) {
+        expect(token, `${where}: ${name} token`).not.toBeNull();
+        expect(token!.fontFamily.replace(/"/g, '').startsWith('IBM Plex Mono'), `${where}: ${name} font`).toBe(true);
+        expect(token!.fontSize, `${where}: ${name} size`).toBe('15px');
+        expect(token!.lineHeight, `${where}: ${name} line height`).toBe('24px');
+      }
+      // And the syntax is monochrome: const bold ink, identifiers and string regular ink, comment muted italic
       expect(keyword!.color, `${where}: const colour`).toBe(p.ink);
       expect(keyword!.fontWeight, `${where}: const weight`).toBe('500');
       for (const identifier of ['leadTime', 'unit']) {
@@ -443,12 +467,8 @@ test('AC-002-14: code blocks follow the design system code style with a language
         expect(token!.color, `${where}: ${identifier} colour`).toBe(p.ink);
         expect(token!.fontWeight, `${where}: ${identifier} weight`).toBe('400');
       }
-      const text = (await site.codeToken("'days'")) ?? (await site.codeToken('days'));
-      expect(text, `${where}: string token`).not.toBeNull();
-      expect(text!.color, `${where}: string colour`).toBe(p.ink);
-      expect(text!.fontWeight, `${where}: string weight`).toBe('400');
-      const comment = await site.codeToken('Lead time in days');
-      expect(comment, `${where}: comment token`).not.toBeNull();
+      expect(stringToken!.color, `${where}: string colour`).toBe(p.ink);
+      expect(stringToken!.fontWeight, `${where}: string weight`).toBe('400');
       expect(comment!.color, `${where}: comment colour`).toBe(p.inkMuted);
       expect(comment!.fontStyle, `${where}: comment style`).toBe('italic');
       const inside = await site.coloursInsideCodeBlock();
@@ -464,6 +484,59 @@ test('AC-002-14: code blocks follow the design system code style with a language
       const edges = await site.paragraphEdges();
       expect(left, `${where}: left edge`).toBeCloseTo(edges.left, 0);
       expect(right, `${where}: right edge`).toBeCloseTo(edges.right, 0);
+    }
+  }
+});
+
+test('AC-002-20: plain-text fences are labelled with their name, a fence with no language is not, and all are styled', async ({
+  page,
+}) => {
+  const site = new Site(page);
+  // Given the plain-text and no-language fixture blocks in both fixture posts, in both themes
+  for (const theme of THEMES) {
+    const p = palette(theme);
+    for (const { lang, slug } of FIXTURE_POSTS) {
+      await site.systemPrefers(systemFor(theme));
+      // When a visitor opens the post
+      await site.visitPost(lang, slug);
+      const where = `${slug} in ${theme}`;
+      expect(await site.codeBlockCount(), `${where}: three code blocks`).toBe(3);
+      // Then the plain-text block has a label reading TEXT (Spanish post) or PLAINTEXT (English post), set in label
+      const label = await site.codeLabel(1);
+      expect(label, `${where}: plain-text label`).not.toBeNull();
+      expect(label!.text, `${where}: plain-text label text`).toBe(lang === 'es' ? 'TEXT' : 'PLAINTEXT');
+      expect(label!.directlyAbove, `${where}: label directly above`).toBe(true);
+      expect(label!.style['font-family'], `${where}: label font`).toContain('IBM Plex Mono');
+      expect(label!.style['font-size'], `${where}: label size`).toBe('12px');
+      expect(label!.style['line-height'], `${where}: label line height`).toBe('16px');
+      expect(label!.style['font-weight'], `${where}: label weight`).toBe('500');
+      expect(label!.style['text-transform'], `${where}: label case`).toBe('uppercase');
+      // And the block whose fence has no language has no label
+      expect(await site.codeLabel(2), `${where}: no label without a language`).toBeNull();
+      // And all three kinds of block share the AC-002-14 styling, with the font on the rendered text
+      const rendered = [
+        [0, 'const'],
+        [1, lang === 'es' ? 'tiempo de entrega' : 'lead time'],
+        [2, 'pnpm build'],
+      ] as const;
+      for (const [index, text] of rendered) {
+        const { style } = await site.codeBlock(index);
+        expect(style['background-color'], `${where} #${index}: background`).toBe(p.paperRaised);
+        for (const side of ['top', 'right', 'bottom', 'left']) {
+          expect(style[`border-${side}-width`], `${where} #${index}: border ${side}`).toBe('1px');
+          expect(style[`padding-${side}`], `${where} #${index}: padding ${side}`).toBe('16px');
+        }
+        expect(style['border-top-style'], `${where} #${index}: border style`).toBe('solid');
+        expect(style['border-top-color'], `${where} #${index}: border colour`).toBe(p.rule);
+        for (const corner of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
+          expect(style[`border-${corner}-radius`], `${where} #${index}: ${corner} radius`).toBe('2px');
+        }
+        const token = await site.codeToken(text, index);
+        expect(token, `${where} #${index}: rendered text`).not.toBeNull();
+        expect(token!.fontFamily.replace(/"/g, '').startsWith('IBM Plex Mono'), `${where} #${index}: font`).toBe(true);
+        expect(token!.fontSize, `${where} #${index}: size`).toBe('15px');
+        expect(token!.lineHeight, `${where} #${index}: line height`).toBe('24px');
+      }
     }
   }
 });
@@ -496,13 +569,14 @@ test('AC-002-15: links follow the Links and focus rules of the design system', a
       // And navigation links are label, ink-muted, not underlined, with the current section in ink
       const nav = await site.navigationLinks();
       expect(nav.length, `${where}: navigation links`).toBeGreaterThan(0);
-      const current = nav.filter((l) => l.ariaCurrent === 'page');
+      // aria-current="page" only on an exact page match; posts and the not-found page have no aria-current at all
+      const exactTarget = view.kind === 'page' ? view.currentNavTarget : null;
       expect(
-        current.map((l) => l.href),
-        `${where}: current section`,
-      ).toEqual(view.currentNavTarget ? [view.currentNavTarget] : []);
+        nav.filter((l) => l.ariaCurrent !== null).map((l) => [l.href, l.ariaCurrent]),
+        `${where}: aria-current`,
+      ).toEqual(exactTarget ? [[exactTarget, 'page']] : []);
       for (const link of nav) {
-        const isCurrent = link.ariaCurrent === 'page';
+        const isCurrent = link.href === view.currentNavTarget;
         expect(link.color, `${where}: nav ${link.href}`).toBe(isCurrent ? p.ink : p.inkMuted);
         expect(link.textDecorationLine, `${where}: nav underline`).toBe('none');
         expect(link.fontFamily, `${where}: nav font`).toContain('IBM Plex Mono');

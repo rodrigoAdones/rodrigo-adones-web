@@ -29,3 +29,4 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-002-17 | the signature rule is the only red element, whatever is focused or hovered | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-18 | no shadows, gradients, rounded corners other than code blocks, or banned fonts | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-19 | without JavaScript the pages follow the system and the toggle is hidden | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-20 | plain-text fences are labelled with their name, a fence with no language is not, and all are styled | `tests/acceptance/F-002-design-system.spec.ts` |
