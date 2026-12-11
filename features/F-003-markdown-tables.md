@@ -1,8 +1,8 @@
 ---
 id: F-003
 tier: T1
-status: in-progress
-phase: tests
+status: review
+phase: review
 triggers: []
 flag: null
 links:
