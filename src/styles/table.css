@@ -38,3 +38,19 @@
   text-transform: uppercase;
   color: var(--ink);
 }
+
+/* Narrow screens (ASSUMPTION-12): below the 640px layout breakpoint, horizontal cell padding drops to `space-1` so
+   a table with many columns still fits the column. First and last insets stay 0; cells keep wrapping. */
+@media (max-width: 639.98px) {
+  .prose :where(th, td) {
+    padding-inline: var(--space-1);
+  }
+
+  .prose :where(th, td):first-child {
+    padding-inline-start: 0;
+  }
+
+  .prose :where(th, td):last-child {
+    padding-inline-end: 0;
+  }
+}

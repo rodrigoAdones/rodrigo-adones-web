@@ -31,3 +31,12 @@ pnpm build
 | :------------------------ | ----: | ------: | :-------------------------------- |
 | Tiempo de entrega en días |   `9` |     `4` | Registro de despliegues de `2026` |
 | Despliegues por semana    |   `3` |    `12` | Registro de despliegues de `2026` |
+
+| Semana      | `1` | `2` | `3` | `4` | `5` | `6` | `7` |  `8` |  `9` |
+| :---------- | --: | --: | --: | --: | --: | --: | --: | ---: | ---: |
+| Despliegues | `3` | `5` | `4` | `6` | `8` | `7` | `9` | `12` | `11` |
+
+| Tema     | Dónde leer más    |
+| :------- | :---------------- |
+| Entrega  | [el blog](/blog/) |
+| Métricas | Este artículo     |
