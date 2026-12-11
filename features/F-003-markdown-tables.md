@@ -1,8 +1,8 @@
 ---
 id: F-003
 tier: T1
-status: review
-phase: review
+status: done
+phase: closed
 triggers: []
 flag: null
 links:
