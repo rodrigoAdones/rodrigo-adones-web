@@ -14,6 +14,6 @@ const posts = publishedPosts(await getCollection('blog'), locale);
 ---
 
 <Base locale={locale} title={t(locale, 'blog.title')} alternatePath={routeFor('blog', otherLocale(locale))}>
-  <h1>{t(locale, 'blog.title')}</h1>
+  <h1 class="h1">{t(locale, 'blog.title')}</h1>
   <PostList locale={locale} posts={posts} />
 </Base>

@@ -1,5 +1,5 @@
 ---
-import '../styles/fonts.css';
+import '../styles/global.css';
 import { routeFor, otherLocale, t, type Locale } from '../lib/i18n';
 
 interface Props {
@@ -27,9 +27,9 @@ const pageTitle = title === t(locale, 'home.title') ? title : `${title} · Rodri
     <link rel="alternate" hreflang={locale} href={new URL(Astro.url.pathname, Astro.site)} />
     {alternatePath && <link rel="alternate" hreflang={other} href={new URL(alternatePath, Astro.site)} />}
   </head>
-  <body>
-    <header>
-      <nav aria-label="principal">
+  <body class="body">
+    <header class="site-header">
+      <nav class="site-nav" aria-label="principal">
         <a href={routeFor('home', locale)}>{t(locale, 'nav.home')}</a>
         <a href={routeFor('blog', locale)}>{t(locale, 'nav.blog')}</a>
         <a href={routeFor('about', locale)}>{t(locale, 'nav.about')}</a>

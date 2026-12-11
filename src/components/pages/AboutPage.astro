@@ -10,6 +10,6 @@ const { locale } = Astro.props;
 ---
 
 <Base locale={locale} title={t(locale, 'about.title')} alternatePath={routeFor('about', otherLocale(locale))}>
-  <h1>{t(locale, 'about.title')}</h1>
+  <h1 class="h1">{t(locale, 'about.title')}</h1>
   <slot />
 </Base>

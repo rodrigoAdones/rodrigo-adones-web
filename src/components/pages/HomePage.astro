@@ -14,9 +14,9 @@ const latest = publishedPosts(await getCollection('blog'), locale).slice(0, 3);
 ---
 
 <Base locale={locale} title={t(locale, 'home.title')} alternatePath={routeFor('home', otherLocale(locale))}>
-  <h1>{t(locale, 'home.title')}</h1>
+  <h1 class="h1">{t(locale, 'home.title')}</h1>
   <section>
-    <h2>{t(locale, 'home.latest')}</h2>
+    <h2 class="h2">{t(locale, 'home.latest')}</h2>
     <PostList locale={locale} posts={latest} />
     <a href={routeFor('blog', locale)} data-testid="blog-link">
       {t(locale, 'nav.blog')}

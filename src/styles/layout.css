@@ -1,0 +1,47 @@
+/* Page margins narrow with the screen: space-4, space-8 from 640px, space-16 from 1024px (README, Layout). */
+body {
+  padding-inline: var(--space-4);
+}
+
+@media (min-width: 640px) {
+  body {
+    padding-inline: var(--space-8);
+  }
+}
+
+@media (min-width: 1024px) {
+  body {
+    padding-inline: var(--space-16);
+  }
+}
+
+/* The header and the text column share one left edge. The 680px measure is the README's literal. */
+.site-header {
+  padding-block: var(--space-4);
+  border-bottom: var(--hairline) solid var(--rule);
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+main {
+  max-width: 680px;
+  margin-block: var(--space-8);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+main :where(p, ul, figure) {
+  margin: 0 0 var(--space-4);
+}
+
+main :where(h2) {
+  margin: 0 0 var(--space-4);
+}
+
+main section {
+  margin-block: var(--space-8);
+}

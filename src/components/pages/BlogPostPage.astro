@@ -17,7 +17,7 @@ const { Content } = await render(post);
 
 <Base locale={locale} title={post.data.title} description={post.data.description} alternatePath={alternatePath}>
   <article>
-    <h1>{post.data.title}</h1>
+    <h1 class="display post-title">{post.data.title}</h1>
     <p>
       {t(locale, 'post.published')}
       <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate, locale)}</time>

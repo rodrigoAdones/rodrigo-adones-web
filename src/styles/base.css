@@ -1,0 +1,43 @@
+/* Colour scheme: follow the system, an explicit data-theme wins (ASSUMPTION-15). */
+:root {
+  color-scheme: light dark;
+}
+
+:root[data-theme='paper'] {
+  color-scheme: light;
+}
+
+:root[data-theme='ink'] {
+  color-scheme: dark;
+}
+
+html {
+  background-color: var(--paper);
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+/* tokens.css has no uppercase rule for .label, and the README requires it. */
+.label {
+  text-transform: uppercase;
+}
+
+/* The post title is `display` from 640px and `h1` below. CSS cannot swap a class, so this restates the
+   `.h1` values from the design-system tokens (ASSUMPTION-18). Keep it in sync with `.h1`. */
+@media (max-width: 639.98px) {
+  .post-title {
+    font-size: 40px;
+    line-height: 46px;
+    font-weight: 500;
+    letter-spacing: normal;
+  }
+}
+
+/* Metadata (post dates) is ink-muted. */
+time {
+  color: var(--ink-muted);
+}
