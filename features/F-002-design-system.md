@@ -1,8 +1,8 @@
 ---
 id: F-002
 tier: T2
-status: in-progress
-phase: implementing
+status: review
+phase: review
 triggers: [astro-config]
 flag: null
 links:
@@ -653,3 +653,8 @@ Still open, and none of these is a question about the plan:
   - **Block order:** code blocks are addressed in document order (0 `ts`, 1 plain text, 2 no language), as ASSUMPTION-12 lists them. AC-002-14 and AC-002-20 also require exactly three `code-block` elements per fixture post, so a no-language fence must still be wrapped in `code-block` (without a `code-label`).
   - **Plain-text rendered text:** styling is measured on the deepest rendered element holding the text (`tiempo de entrega` / `lead time` / `pnpm build`), which may be the `code` element itself when the highlighter adds no spans.
   - **Run against the current build:** the 4 changed or new tests fail for missing behaviour (no `##` heading and only one code block in the fixtures, and `aria-current="page"` still on the Blog link of a post); every other test passes.
+- 2026-12-10: implementer, revision after review 1 (T2-R1, T3-R1, T7-R1, one commit each). `pnpm build` and `pnpm acceptance` pass 26 of 26. Decisions nobody anticipated:
+  - ASSUMPTION-26 (T2-R1): Markdown `##` headings in post bodies cannot take the `.h2` class, so `.prose h2` restates the `.h2` values (Newsreader via `var(--font-serif)`, 28px/34px, weight 500) with `space-8` above and `space-4` below. Same exception as ASSUMPTION-18; tokens only, and it carries a comment to keep it in sync with `.h2`. Proposal (c) above (type styles usable outside classes) would remove both copies.
+  - T3-R1: `src/lib/nav.ts` (`navLinkState`) decides `active` (class `is-active`, `--ink`) and `aria-current`. `Base.astro` takes `exact` (default true); posts pass `exact={false}`, so Blog stays active with no `aria-current`.
+  - T7-R1, no-language fences: Markdown gives a fence with no language and an explicit `plaintext` fence the same language, so the label cannot tell them apart in the Shiki transformer. A small Markdown plugin (`unlabelledFencePlugin` in `src/lib/code.ts`) renames a fence with no language to the alias `no-language`, `shikiConfig.langAlias` maps it to `plaintext`, and `codeLabel` returns no label for it. The transformer still wraps it in `code-block` and reports `data-language="plaintext"`. Markdown plugins are passed through `markdown.processor: satteri({ mdastPlugins })`, which needed `@astrojs/markdown-satteri` as a devDependency pinned to 0.4.10 (the version Astro already resolves; pnpm does not let the config import it otherwise). This is another `astro.config.mjs` change inside the approved `markdown` block, and a new devDependency for Rodrigo to confirm.
+  - T7-R1, inner code font: `.code-block code { font: inherit }`, so `<code>` and its tokens take the block's IBM Plex Mono 15px/24px.
