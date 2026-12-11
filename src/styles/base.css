@@ -41,3 +41,13 @@ body {
 time {
   color: var(--ink-muted);
 }
+
+/* Markdown `##` headings in post bodies cannot carry the `.h2` class, so this restates the `.h2` values from
+   the design-system tokens (ASSUMPTION-26, like the post title above). Keep it in sync with `.h2`. */
+.prose h2 {
+  margin: var(--space-8) 0 var(--space-4);
+  font-family: var(--font-serif);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 500;
+}

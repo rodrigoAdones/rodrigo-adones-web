@@ -2,7 +2,7 @@
 id: F-002
 tier: T2
 status: in-progress
-phase: tests
+phase: implementing
 triggers: [astro-config]
 flag: null
 links:

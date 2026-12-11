@@ -9,6 +9,8 @@ tags: [delivery]
 
 Este es un artículo de ejemplo. Se reemplazará por contenido real.
 
+## Qué mido
+
 Lee [el blog](/blog/).
 
 ```ts
