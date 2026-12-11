@@ -1,8 +1,8 @@
 ---
 id: F-004
 tier: T2
-status: review
-phase: review
+status: done
+phase: closed
 triggers: [hosting]
 flag: null
 links:
@@ -135,7 +135,7 @@ Owner-only prerequisites. These are done in the Cloudflare dashboard and in GitH
 
 - [ ] O3: check that the zone `rodrigoadones.com` belongs to the same Cloudflare account as `CLOUDFLARE_ACCOUNT_ID` in the `production` environment.
 - [ ] O4: keep the preview token (`CLOUDFLARE_PREVIEW_API_TOKEN`) without any permission on the `rodrigoadones.com` zone.
-- [ ] O5: after merge, watch the `deploy` job and record PV-004-1 to PV-004-4. The first certificate can take longer than the smoke test's retry window (6 attempts, 5 s apart, per path). If the only failure is TLS or DNS right after the first attach, re-run the job once before rolling back.
+- [x] O5: after merge, watch the `deploy` job and record PV-004-1 to PV-004-4. The first certificate can take longer than the smoke test's retry window (6 attempts, 5 s apart, per path). If the only failure is TLS or DNS right after the first attach, re-run the job once before rolling back.
 
 Repo tasks:
 
@@ -143,7 +143,7 @@ Repo tasks:
 - [x] T2 (implementer, phase `implementing`): add the `routes` entry for `rodrigoadones.com` with `custom_domain: true` to `wrangler.jsonc`, with a short comment, leaving every other key as it is (covers AC-004-1, AC-004-2; AC-004-3 holds through the existing `site`).
 - [x] T4 (test-author, phase `tests`; DECISION-4): in `tests/acceptance/F-004-custom-domain.spec.ts`, move the assertions of the old AC-004-4 test (`name`, `assets.directory`, `assets.not_found_handling`, no `main`) into the AC-004-1 test, delete the AC-004-4 test, and run `pnpm behavior:index` to regenerate `behavior-index.md`. No reference to AC-004-4 may remain in tests or the index. The AC-004-1 test must still fail on the base checkout (covers AC-004-1).
 - [x] T5 (test-author, phase `tests`; Codex review fix round): in the AC-004-1 test of `tests/acceptance/F-004-custom-domain.spec.ts`, assert that the route entry has no `enabled` key, through the DSL. The four punctuation assertions (no scheme, path, port or wildcard) may be removed, since exact equality with `rodrigoadones.com` already implies them. The AC-004-1 test must still fail on the base checkout (covers AC-004-1).
-- [ ] T3 (reviewer): Codex review, then record PV-004-1 to PV-004-4 in the Log after the first deploy from `main`.
+- [x] T3 (reviewer): Codex review, then record PV-004-1 to PV-004-4 in the Log after the first deploy from `main`.
 
 Rollback (for the plan to confirm):
 
@@ -287,3 +287,11 @@ There is a proposal for a person in the Log. `contracts/content.ts` is unaffecte
 - 2026-12-11 (owner follow-ups from the review's assumptions to confirm):
   - O4 / ASSUMPTION-4: wrangler's preview behaviour was checked statically (V1), but the owner still has to confirm that `CLOUDFLARE_PREVIEW_API_TOKEN` has no access to the `rodrigoadones.com` zone.
   - PV-004-3 / ASSUMPTION-5: the smoke test covers TLS and the four 200 responses only. Before F-004 is closed, the owner (or reviewer, T3) runs the PV-004-3 status-and-content check after the first production deploy and records the result here.
+- 2026-12-11: production verification after merging PR #6 (merge b5eb108, CI run 48857580527, Worker version ed679a32-7dfb-4d75-90f6-afdaf6290b76). The owner confirmed the deploy.
+  - PV-004-1: passed. `wrangler deploy` printed `rodrigoadones.com (custom domain)` under "Deployed rodrigoadones-web triggers". It also printed the two expected warnings (DECISION-2): workers.dev is disabled, and so are Preview URLs, because `preview_urls` is not set. Both apply to the production Worker only; PR previews upload to `rodrigoadones-web-preview`.
+  - PV-004-2: passed. The smoke test printed `200 (ok: yes)` for `/`, `/en/`, `/blog/` and `/en/blog/`.
+  - PV-004-3: passed. `https://rodrigoadones.com/does-not-exist/` returned 404, and the body contains `data-testid="not-found">Página no encontrada` (1 match).
+  - PV-004-4: passed. The certificate has `CN=rodrigoadones.com`, is issued by Google Trust Services (WE1), verifies, and expires on 9 Feb 2027.
+  - `www.rodrigoadones.com` still does not resolve, as DECISION-1 intends.
+  - Still open for the owner: confirm that the preview token has no access to the `rodrigoadones.com` zone (O4, ASSUMPTION-4).
+  - F-004 is set to done.
