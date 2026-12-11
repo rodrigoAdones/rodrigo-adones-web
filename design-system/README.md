@@ -17,7 +17,7 @@ Test every decision against these four. If a choice fails one, drop it.
 - Lead with the claim, then the evidence. Prefer a number to an adjective: "lead time fell from 9 to 4 days", not "dramatically faster".
 - Cut hype words: revolutionary, game-changer, unlock, supercharge, disruptivo, potenciar.
 - No emoji anywhere: not in posts, slides, carousels or headings.
-- Name sources in a `small` caption under each figure: "Source: production deploy log, Q3 2026."
+- Name sources in a `small` caption under each figure: "Source: Senna team deploy log, Q3 2026."
 
 ## Color
 
@@ -27,7 +27,7 @@ Test every decision against these four. If a choice fails one, drop it.
 - Text on a `signal` fill is `on-signal`, never literal white (the dark theme needs dark text there).
 - `ink-muted` is for metadata, captions and code comments, never for body copy.
 - `rule` is decorative. If a line carries meaning (a connector in a diagram), draw it in `ink`.
-- Both themes, `paper` (light) and `ink` (dark), are first-class: the site follows the system setting. Slides and social posts use `paper` unless the piece is an `inverse` opener.
+- Both themes, `paper` (light) and `ink` (dark), are first-class: the site follows the system setting through `prefers-color-scheme`, with no JavaScript needed. A `data-theme` attribute on `<html>` overrides it when a manual toggle exists. Slides and social posts use `paper` unless the piece is an `inverse` opener.
 - Never add pastels, tints of red or a second accent hue. If a chart needs more categories, use `ink`, `data-muted` and direct labels.
 
 ## Typography
@@ -43,12 +43,20 @@ Test every decision against these four. If a choice fails one, drop it.
 ## Layout, rules and shape
 
 - Spacing comes in five steps: `space-1`, `space-2`, `space-4`, `space-8`, `space-16`. Page and slide margins are `space-16`, section gaps `space-8`, block padding `space-4`.
+- Page margins narrow with the screen: `space-16` from 1024px wide, `space-8` from 640px to 1023px, `space-4` below 640px. Below 640px, set the post title in `h1` instead of `display`. Slides and social posts have fixed sizes and keep `space-16`.
 - **The signature rule**: a `signal` bar, `signature-rule` tall (4px) and 48px wide, sitting directly above the kicker of a title. It is the brand's mark: use it once per view, on every post header, every slide title and every carousel cover.
 - Separate content with `hairline` rules in `rule`, not boxes and not shadows.
 - Corners are square (`radius-0`). `radius-sm` only for code blocks; `radius-full` only for the portrait.
 - Align everything to a left edge. Centered text is reserved for a single statement slide.
 - Figures, diagrams, code blocks and tables share the text column (680px on the blog): their left and right edges line up with the paragraphs. Break out wider only on purpose, past both margins, never past one.
 - No left-border accent cards, no rounded "feature cards", no icon grids.
+
+## Links and focus
+
+- Links in running text are `signal`, always underlined (1px, offset 3px), so they never depend on colour alone. Hover turns them `ink`; visited links look the same as unvisited.
+- Navigation and footer links are `label` in `ink-muted`, without underline; the current page is `ink`. Hover turns them `ink`.
+- Never put a link in `signal` on a `signal` fill, or more than one red link block in a view: a link counts toward the one-red-thing budget only when it stands alone (a call to action).
+- Focus is a solid 2px outline in `ink`, offset 2px, on every link and control, in both themes. Never remove it.
 
 ## Code
 

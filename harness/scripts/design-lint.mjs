@@ -12,6 +12,13 @@ const report = (file, line, msg) => errors.push(`${relative(root, file)}:${line}
 // Fonts the design system bans by name.
 const BANNED_FONTS = ['Inter', 'Roboto', 'Poppins', 'Space Grotesk', 'Montserrat'];
 
+const FONT_FAMILY_RULE = [
+  /font-family\s*:(?!\s*(?:var\(--font-(?:serif|mono)\)|inherit\b))/,
+  'font-family must be var(--font-serif) or var(--font-mono)',
+];
+// Inside @font-face, the only literal family names allowed are the self-hosted ones.
+const FONT_FACE_FAMILY = /^font-family\s*:\s*(['"])(?:Newsreader|IBM Plex Mono)\1\s*;?$/;
+
 const STYLE_RULES = [
   [/#[0-9a-fA-F]{3,8}\b/, 'literal colour: use a colour token, e.g. var(--ink)'],
   [/\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(/, 'literal colour function: use a colour token'],
@@ -24,16 +31,20 @@ const STYLE_RULES = [
     /border-radius\s*:(?!\s*(?:0\b|var\(--radius-(?:0|sm|full)\)))/,
     'radius must be 0 or var(--radius-sm|--radius-full)',
   ],
-  [
-    /font-family\s*:(?!\s*(?:var\(--font-(?:serif|mono)\)|inherit\b))/,
-    'font-family must be var(--font-serif) or var(--font-mono)',
-  ],
+  FONT_FAMILY_RULE,
   [new RegExp(`\\b(?:${BANNED_FONTS.join('|')})\\b`), 'banned font family'],
 ];
 
 function checkStyle(file, text, offsetLine = 0) {
+  let inFontFace = false;
   text.split('\n').forEach((line, i) => {
-    for (const [re, msg] of STYLE_RULES) if (re.test(line)) report(file, offsetLine + i + 1, msg);
+    if (/@font-face\s*\{/.test(line)) inFontFace = true;
+    const allowedFace = inFontFace && FONT_FACE_FAMILY.test(line.trim());
+    for (const rule of STYLE_RULES) {
+      if (rule === FONT_FAMILY_RULE && allowedFace) continue;
+      if (rule[0].test(line)) report(file, offsetLine + i + 1, rule[1]);
+    }
+    if (inFontFace && line.includes('}')) inFontFace = false;
   });
 }
 

@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(pnpm deploy:*)",
+      "Bash(pnpm run deploy:*)",
+      "Bash(wrangler deploy:*)",
+      "Bash(pnpm exec wrangler deploy:*)",
+      "Bash(git push --force:*)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/harness/hooks/guard-paths.mjs\"" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/harness/hooks/post-edit.mjs\"" }]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/harness/hooks/on-stop.mjs\"" }]
+      }
+    ]
+  }
+}
