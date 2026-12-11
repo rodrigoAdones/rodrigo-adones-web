@@ -688,16 +688,16 @@ export class BrowserDriver {
     await this.page.getByRole('navigation').locator('a').first().hover();
   }
 
-  // Chrome hides :visited from getComputedStyle, so this compares pixels of the same link
-  // before and after its target has been visited.
+  // Chrome hides :visited from getComputedStyle, so this compares pixels of the same link before and after
+  // it has been followed (a real click, which is what Chrome records for styling) and the post reopened.
   async visitedLinkLooksUnvisited(linkIndex: number): Promise<boolean> {
     const link = this.page.getByTestId('running-text').locator('a').nth(linkIndex);
-    const href = await link.getAttribute('href');
     const start = this.page.url();
     await this.page.evaluate(() => document.fonts.ready);
     await this.pointerAwayFromEverything();
     const before = await link.screenshot();
-    await this.page.goto(href!);
+    await link.click();
+    await this.page.waitForURL((url) => url.href !== start);
     await this.page.goto(start);
     await this.page.evaluate(() => document.fonts.ready);
     await this.pointerAwayFromEverything();

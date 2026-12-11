@@ -1,8 +1,8 @@
 ---
 id: F-002
 tier: T2
-status: review
-phase: review
+status: in-progress
+phase: tests
 triggers: [astro-config]
 flag: null
 links:
@@ -697,3 +697,7 @@ Still open, and none of these is a question about the plan:
 - 2026-12-10: implementer, T7-R2. Rodrigo confirmed the `@astrojs/markdown-satteri` devDependency (pinned 0.4.10) and the second `markdown` change in `astro.config.mjs` (`processor: satteri({ mdastPlugins })`): "I am ok, mov forward with review". That open item is closed. `pnpm build` and `pnpm acceptance` pass 27 of 27.
   - **Inline code (AC-002-21):** `.prose :not(pre) > code` in `base.css` restates the `.code` values (IBM Plex Mono via `var(--font-mono)`, 15px/24px, weight 400), with a sync comment and nothing else (ASSUMPTION-27). Both fixtures carry the `astro.config.mjs` sentence in the first paragraph.
   - **Missing-language marker (DECISION-15):** the `no-language` alias and `langAlias` are gone. For a fence with no identifier, the Markdown plugin sets the language to `plaintext` and the meta string to `OMITTED_LANGUAGE_MARKER`, which contains a line break that an author cannot write in a fence's info line. The transformer reads it from `this.options.meta`, so an author-written `no-language` fence is labelled "NO-LANGUAGE". `astro.config.mjs` only loses the `langAlias` line and one import name. `data-language` now reads `plaintext` without any special case. Regression unit tests cover both inputs.
+- 2026-12-11: **review 3** (`reports/review/F-002.md`, approve with changes), two findings:
+  - **(1) `no-language` label lost through the real Markdown processor (medium, `src/lib/code.ts`):** an author-written `no-language` fence renders with the caption `PLAINTEXT`, because Astro substitutes `plaintext` before the transformer reads the language. The unit test passes only because it feeds `no-language` straight to the transformer. This is implementer work (T7): preserve the author's identifier before highlighting and test both fences through the Markdown processor (DECISION-15 stands: explicit `no-language` reads "NO-LANGUAGE", an omitted identifier gets no caption). No acceptance test changes: DECISION-15 added no AC and no fixture.
+  - **(2) visited-link check (medium, test-author, fixed):** the AC-002-15 check ran in a context that had already visited the destinations, and only in `paper`. It now uses a fresh profile per theme and fixture, captures the running-text link, follows it with a real click, reopens the post and compares the same link again. Finding while proving it sharp: Playwright's normal contexts (and the headless shell) never record history, so `:visited` is never applied there and the old check could not fail at all. The check now launches a persistent-profile Chromium (`channel: 'chromium'`, or `CHROME_PATH` when set) through `Site.freshVisitorWithHistory`. Only a click navigation records the visit that styles the link (`goto` does not). Sharpness: with `a:visited{color:#00f !important}` appended to the built CSS in `dist/`, the test fails ("hola-mundo in paper: visited link"); after a rebuild it passes. CI installs full Chromium (`playwright install chromium`), which this needs.
+- 2026-12-11: DECISION-16 (owner, review 3; confirms ASSUMPTION-27): "I am ok with assumption 27". Inline code uses the `code` type style alone and inherits the surrounding text colour, including inside a running-text link. No background, padding, border or radius. ASSUMPTION-27 is now a decision.

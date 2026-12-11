@@ -1,6 +1,9 @@
 // Domain DSL: what a visitor does and sees, in business language.
 // Acceptance tests use only this; never the driver or raw selectors.
-import type { Browser, BrowserContext, Page } from '@playwright/test';
+import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { BrowserDriver, type ColourScheme } from '../driver/browser';
 import { palette, type Palette, type Theme } from './palette';
 
@@ -54,6 +57,7 @@ export type FontSystem = 'Newsreader' | 'IBM Plex Mono';
 export class Site {
   private readonly driver: BrowserDriver;
   private context: BrowserContext | null = null;
+  private profileDir: string | null = null;
 
   constructor(page: Page) {
     this.driver = new BrowserDriver(page);
@@ -67,8 +71,23 @@ export class Site {
     return site;
   }
 
+  // A visitor with a brand new profile that records browsing history, which Chrome needs to style visited
+  // links. Plain test contexts never do, so this one is launched with its own profile directory.
+  static async freshVisitorWithHistory(baseURL: string): Promise<Site> {
+    const profileDir = mkdtempSync(join(tmpdir(), 'visitor-'));
+    const context = await chromium.launchPersistentContext(profileDir, {
+      baseURL,
+      ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chromium' }),
+    });
+    const site = new Site(await context.newPage());
+    site.context = context;
+    site.profileDir = profileDir;
+    return site;
+  }
+
   async leave() {
     await this.context?.close();
+    if (this.profileDir) rmSync(this.profileDir, { recursive: true, force: true });
   }
 
   // ---- visiting -----------------------------------------------------------------------------

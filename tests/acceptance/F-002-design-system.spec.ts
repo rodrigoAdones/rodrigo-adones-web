@@ -563,7 +563,7 @@ test('AC-002-21: inline code in the post text uses the code type style', async (
   }
 });
 
-test('AC-002-15: links follow the Links and focus rules of the design system', async ({ page }) => {
+test('AC-002-15: links follow the Links and focus rules of the design system', async ({ page, baseURL }) => {
   test.slow();
   const site = new Site(page);
   // Given any view in both themes
@@ -646,11 +646,21 @@ test('AC-002-15: links follow the Links and focus rules of the design system', a
     }
   }
 
-  // And a visited running-text link looks exactly like an unvisited one
-  for (const { lang, slug } of FIXTURE_POSTS) {
-    await site.systemPrefers('light');
-    await site.visitPost(lang, slug);
-    expect(await site.firstRunningTextLinkLooksTheSameOnceVisited(), `${slug}: visited link`).toBe(true);
+  // And a visited running-text link looks exactly like an unvisited one. Each theme and fixture gets a
+  // fresh browser profile, so nothing has been visited before the first capture.
+  for (const theme of THEMES) {
+    for (const { lang, slug } of FIXTURE_POSTS) {
+      const visitor = await Site.freshVisitorWithHistory(baseURL!);
+      try {
+        await visitor.systemPrefers(systemFor(theme));
+        await visitor.visitPost(lang, slug);
+        expect(await visitor.firstRunningTextLinkLooksTheSameOnceVisited(), `${slug} in ${theme}: visited link`).toBe(
+          true,
+        );
+      } finally {
+        await visitor.leave();
+      }
+    }
   }
 });
 
