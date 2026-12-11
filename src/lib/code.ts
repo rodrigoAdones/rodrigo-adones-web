@@ -31,22 +31,34 @@ export function tokenClass(fontStyle: number | undefined): TokenClass | null {
   return null;
 }
 
-// Markdown gives a fence with no identifier and a fence written `plaintext` the same language, so a Markdown
-// plugin (below) marks the first one through the fence's meta string. The marker contains a line break, which
-// an author cannot write in a fence's info line, so no fence can collide with it (DECISION-15).
-export const OMITTED_LANGUAGE_MARKER = 'omitted-language\n';
+// Astro replaces a language Shiki does not know with `plaintext` before the transformer runs, and Markdown
+// gives a fence with no identifier the same language as one written `plaintext`. So the Markdown plugin below
+// records the fence identifier as the author wrote it in the first line of the meta string, ahead of the
+// author's own meta. The line break ends that header and cannot occur in a fence's info line, and the plugin
+// overwrites the meta of every fence, so nothing an author writes can forge or alter the header (DECISION-15).
+export function encodeFenceMeta(lang: string | null | undefined, meta: string | null | undefined): string {
+  return `${lang?.trim() ?? ''}\n${meta ?? ''}`;
+}
+
+// The identifier recorded by the plugin: '' for a fence with no identifier, undefined when the meta string
+// carries no header (the plugin did not run).
+export function fenceIdentifier(rawMeta: string | undefined): string | undefined {
+  if (rawMeta === undefined) return undefined;
+  const end = rawMeta.indexOf('\n');
+  return end === -1 ? undefined : rawMeta.slice(0, end);
+}
 
 // The label above a block names its language as written in the fence, including `text`, `txt`, `plaintext`
 // and `no-language`. A fence with no identifier has nothing to name (DECISION-10, DECISION-11).
-export function codeLabel(lang?: string, meta?: string): string | null {
-  const name = lang?.trim() ?? '';
-  if (name === '' || meta === OMITTED_LANGUAGE_MARKER) return null;
-  return name;
+export function codeLabel(identifier?: string): string | null {
+  const name = identifier?.trim() ?? '';
+  return name === '' ? null : name;
 }
 
 // The slice of Sätteri's Markdown (mdast) plugin API this needs, typed here so the logic is testable.
 interface FenceNode {
   lang?: string | null;
+  meta?: string | null;
 }
 interface FenceContext {
   setField(node: FenceNode, key: 'lang' | 'meta', value: string): void;
@@ -55,9 +67,9 @@ interface FenceContext {
 export const unlabelledFencePlugin = {
   name: 'unlabelled-fence',
   code(node: FenceNode, ctx: FenceContext): void {
-    if (node.lang?.trim()) return;
-    ctx.setField(node, 'lang', 'plaintext');
-    ctx.setField(node, 'meta', OMITTED_LANGUAGE_MARKER);
+    ctx.setField(node, 'meta', encodeFenceMeta(node.lang, node.meta));
+    // The highlighter needs some language for a fence that has none.
+    if (!node.lang?.trim()) ctx.setField(node, 'lang', 'plaintext');
   },
 };
 
@@ -84,7 +96,7 @@ export function codeTransformer(): ShikiTransformer {
       const pre = root.children[0];
       if (!pre || pre.type !== 'element') return;
       const meta = this.options.meta as { __raw?: string } | undefined;
-      const label = codeLabel(this.options.lang, meta?.__raw);
+      const label = codeLabel(fenceIdentifier(meta?.__raw) ?? this.options.lang);
       const caption: HastElement[] =
         label === null
           ? []
@@ -107,3 +119,6 @@ export function codeTransformer(): ShikiTransformer {
     },
   };
 }
+
+// What astro.config.mjs passes to `markdown.shikiConfig`, exported so tests run the same configuration.
+export const codeShikiConfig = { theme: codeTheme, transformers: [codeTransformer()] };
