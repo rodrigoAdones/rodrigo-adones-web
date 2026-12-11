@@ -5,7 +5,7 @@
 //
 // Known limit: shell commands are parsed, not sandboxed. Writes hidden inside scripts (`node -e`,
 // `python -c`, generated files) are not seen. CODEOWNERS review and CI remain the final check.
-import { existsSync, realpathSync, statSync } from 'node:fs';
+import { lstatSync, readlinkSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -34,19 +34,38 @@ const realOrSelf = (p) => {
   }
 };
 
-// Resolves a target against the command's working directory and through symlinks
-// (of the target or its nearest existing parent). Returns a path relative to the project, or null if outside.
+// Resolves a path the way the kernel does: one segment at a time from the working directory, following each
+// symlink (dangling ones included) BEFORE applying a later `..`. Returns an absolute path.
+function physicalPath(target, cwd) {
+  const pending = target.split('/');
+  let cur = isAbsolute(target) ? '/' : realOrSelf(cwd);
+  for (let hops = 0; pending.length;) {
+    const seg = pending.shift();
+    if (!seg || seg === '.') continue;
+    if (seg === '..') {
+      cur = dirname(cur);
+      continue;
+    }
+    const next = join(cur, seg);
+    let link = null;
+    try {
+      if (lstatSync(next).isSymbolicLink()) link = readlinkSync(next);
+    } catch {
+      // does not exist (yet): a plain new name
+    }
+    if (link !== null && hops++ < 40) {
+      pending.unshift(...link.split('/'));
+      if (isAbsolute(link)) cur = '/';
+    } else cur = next;
+  }
+  return cur;
+}
+
+// Resolves a target against the command's working directory and through symlinks.
+// Returns a path relative to the project, or null if outside.
 export function projectPath(raw, cwd = ROOT) {
   if (!raw) return null;
-  let target = raw.replace(/^~(?=\/|$)/, homedir());
-  target = isAbsolute(target) ? target : resolve(cwd, target);
-  let existing = target;
-  const rest = [];
-  while (!existsSync(existing) && dirname(existing) !== existing) {
-    rest.unshift(basename(existing));
-    existing = dirname(existing);
-  }
-  const real = join(realOrSelf(existing), ...rest);
+  const real = physicalPath(raw.replace(/^~(?=\/|$)/, homedir()), cwd);
   const rel = relative(realOrSelf(ROOT), real);
   if (rel.startsWith('..') || isAbsolute(rel)) return null;
   return rel === '' ? '.' : rel;
@@ -92,8 +111,54 @@ const IGNORED_TARGETS = /^(\/dev\/(null|stdout|stderr|tty)|&\d)$/;
 // Marker for commands that write anywhere in the repository (git apply, pnpm format…), whatever the cwd.
 export const REPO = ':repo';
 
+// Removes heredoc BODIES only. The line that opens the heredoc stays, so a redirection on it
+// (`cat <<'EOF' > AGENTS.md`) is still checked.
 function stripHeredocs(cmd) {
-  return cmd.replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2(?=\s|$)/g, '');
+  return cmd.replace(/(<<-?\s*(['"]?)(\w+)\2[^\n]*)\n[\s\S]*?\n\s*\3(?=\s|$)/g, '$1');
+}
+
+// Splits a command at `;`, `&&`, `||`, `|` and newlines that are OUTSIDE quotes. Each segment records whether it
+// runs in a pipeline or a `( … )` subshell, where a `cd` does not carry over to later commands.
+function splitCommands(cmd) {
+  const segments = [];
+  let buf = '';
+  let quote = null;
+  let depth = 0;
+  let pipedIn = false;
+  const push = (op) => {
+    const text = buf.trim();
+    if (text) segments.push({ text, isolated: depth > 0 || pipedIn || op === '|' });
+    pipedIn = op === '|';
+    buf = '';
+  };
+  for (let i = 0; i < cmd.length; i++) {
+    const ch = cmd[i];
+    if (quote) {
+      buf += ch;
+      if (ch === '\\' && quote === '"' && i + 1 < cmd.length) buf += cmd[++i];
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '\\' && i + 1 < cmd.length) {
+      buf += ch + cmd[++i];
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      buf += ch;
+    } else if (ch === '(' && !buf.trim()) depth++;
+    else if (ch === ')' && depth > 0) {
+      push(')');
+      depth--;
+    } else if ((ch === '&' || ch === '|') && cmd[i + 1] === ch) {
+      push(ch + ch);
+      i++;
+    } else if (ch === '|') push('|');
+    else if (ch === ';' || ch === '\n') push(ch);
+    else buf += ch;
+  }
+  push('');
+  return segments;
 }
 
 function tokenize(segment) {
@@ -104,17 +169,25 @@ function tokenize(segment) {
   return tokens;
 }
 
-// Destinations of cp/install/ln/mv: `-t DIR`, or the last operand. Into a directory, each source keeps its name.
-// Splits cp/install/ln/mv operands into sources and the paths actually written (`-t DIR` parsed once).
+// Splits cp/install/ln/mv arguments into sources and the paths actually written. Understands the target
+// directory in every form: `-t DIR`, `-tDIR`, clusters such as `-rt DIR`, `--target-directory DIR` and `=DIR`.
 function copyOperands(rest, cwd) {
-  const t = rest.indexOf('-t');
-  const dir = t >= 0 ? rest[t + 1] : undefined;
-  const operands = rest.filter((tok, i) => !tok.startsWith('-') && !(t >= 0 && i === t + 1));
-  if (dir)
-    return {
-      sources: operands,
-      written: operands.map((src) => join(dir, basename(src))),
-    };
+  let dir;
+  const operands = [];
+  for (let i = 0; i < rest.length; i++) {
+    const tok = rest[i];
+    if (tok === '--') {
+      operands.push(...rest.slice(i + 1));
+      break;
+    }
+    if (tok.startsWith('--target-directory')) {
+      dir = tok.includes('=') ? tok.slice(tok.indexOf('=') + 1) : rest[++i];
+    } else if (/^-[a-zA-Z]+$/.test(tok) || /^-[a-zA-Z]*t.+$/.test(tok)) {
+      const t = tok.indexOf('t', 1);
+      if (t > 0) dir = t === tok.length - 1 ? rest[++i] : tok.slice(t + 1);
+    } else if (!tok.startsWith('-')) operands.push(tok);
+  }
+  if (dir) return { sources: operands, written: operands.map((src) => join(dir, basename(src))) };
   if (operands.length < 2) return { sources: [], written: operands };
   const dest = operands.at(-1);
   const sources = operands.slice(0, -1);
@@ -126,16 +199,21 @@ export function shellWriteTargets(command, startCwd = ROOT) {
   const cmd = stripHeredocs(String(command));
   const targets = [];
   let cwd = startCwd;
-  const add = (p) => p && !IGNORED_TARGETS.test(p) && targets.push({ path: p, cwd });
+  const add = (p) => {
+    if (!p || IGNORED_TARGETS.test(p)) return;
+    targets.push({ path: p, cwd });
+    // Safety net: if a `cd` was tracked, also judge the path from where the command started.
+    if (cwd !== startCwd) targets.push({ path: p, cwd: startCwd });
+  };
 
-  for (const segment of cmd.split(/\|\||&&|[;|\n]/)) {
+  for (const { text: segment, isolated } of splitCommands(cmd)) {
     // Redirections: `> file`, `>> file`, `2> file`, `&> file`. Not `2>&1` or `>/dev/null`.
     // Quoted strings are blanked first (a `>` inside a commit message is not a redirection),
     // except a quoted redirection target such as `> "file"`.
     const unquoted = segment.replace(/(>>?\s*)?(['"])(?:\\.|(?!\2)[^\\])*\2/g, (m, redir) => (redir ? m : ' '));
     for (const m of unquoted.matchAll(/(?:^|[^<>&\d])(?:\d|&)?>>?\s*(?!&)(['"]?)([^\s;&|'"()]+)\1/g)) add(m[2]);
 
-    let tokens = tokenize(segment.trim()).filter((t) => !/^\d*>/.test(t));
+    let tokens = tokenize(segment).filter((t) => !/^\d*>/.test(t));
     while (tokens.length && /^(\w+=\S*|sudo|command|env|exec|time|nohup)$/.test(tokens[0])) tokens = tokens.slice(1);
     if (!tokens.length) continue;
     const [bin, ...rest] = tokens;
@@ -143,7 +221,8 @@ export function shellWriteTargets(command, startCwd = ROOT) {
     const name = bin.split('/').pop();
 
     if (name === 'cd') {
-      if (args[0] && args[0] !== '-') cwd = resolve(cwd, args[0].replace(/^~(?=\/|$)/, homedir()));
+      // A cd in a pipeline or subshell does not change the directory of later commands.
+      if (!isolated && args[0] && args[0] !== '-') cwd = resolve(cwd, args[0].replace(/^~(?=\/|$)/, homedir()));
     } else if (ALL_ARGS_WRITTEN.has(name)) args.forEach(add);
     else if (name === 'mv') {
       const { sources, written } = copyOperands(rest, cwd);

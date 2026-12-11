@@ -15,17 +15,20 @@ const base = process.argv[2] ?? 'origin/main';
 const PORT = 4322;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const READY_TIMEOUT_MS = 60_000;
-// Positive evidence that a test failed on a check: a Playwright `expect`, a Node assertion, or a DSL step
-// whose element is missing on the base (a locator action timing out: the feature is not there yet).
-const ASSERTION = /\bexpect\(|\bAssertionError\b|\bERR_ASSERTION\b/;
-const LOCATOR_TIMEOUT = /TimeoutError: locator\.\w+: Timeout \d+ms exceeded/;
-// In Playwright's call log, "resolved to" means the element WAS found (then e.g. an overlay blocked the click):
-// that is not "the feature is missing", so it does not count as red.
-const isRed = (text) =>
-  !NOT_AN_ASSERTION.test(text) && (ASSERTION.test(text) || (LOCATOR_TIMEOUT.test(text) && !/resolved to/.test(text)));
 // Failures that say nothing about the feature: the browser, the server or the runner broke.
-const NOT_AN_ASSERTION =
-  /ERR_CONNECTION_REFUSED|ECONNREFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|ERR_ADDRESS_UNREACHABLE|browserType\.launch|Executable doesn't exist|Failed to launch|Target page, context or browser has been closed|Browser closed|Test timeout of \d+ms exceeded|worker process exited/i;
+const INFRASTRUCTURE =
+  /ERR_CONNECTION_REFUSED|ECONNREFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|ERR_ADDRESS_UNREACHABLE|browserType\.launch|Executable doesn't exist|Failed to launch|Target page, context or browser has been closed|Browser closed|worker process exited/i;
+// Positive evidence that a test failed on a check: a Playwright `expect` or a Node assertion.
+const ASSERTION = /\bexpect\(|\bAssertionError\b|\bERR_ASSERTION\b/;
+// Or a DSL step whose element is missing on the base. playwright.config.ts sets no action timeout, so a missing
+// element can surface either as the step's own timeout or as the whole test's timeout; both count when the call
+// log shows Playwright was still waiting for the element. "resolved to" means the element WAS found (then, say,
+// an overlay blocked the click): that is not "the feature is missing".
+const TIMED_OUT = /TimeoutError: locator\.\w+: Timeout \d+ms exceeded|Test timeout of \d+ms exceeded/;
+const WAITING_FOR_ELEMENT = /waiting for (?:getBy\w+|locator)\(|TimeoutError: locator\.\w+:/;
+const isRed = (text) =>
+  !INFRASTRUCTURE.test(text) &&
+  (ASSERTION.test(text) || (TIMED_OUT.test(text) && WAITING_FOR_ELEMENT.test(text) && !/resolved to/.test(text)));
 const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: 'inherit', ...opts });
 
 const portIsFree = (port) =>
