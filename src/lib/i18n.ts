@@ -29,6 +29,7 @@ export function otherLocale(locale: Locale): Locale {
 
 const UI = {
   es: {
+    'nav.label': 'Principal',
     'nav.home': 'Inicio',
     'nav.about': 'Sobre mí',
     'nav.blog': 'Blog',
@@ -42,6 +43,7 @@ const UI = {
     'notFound.title': 'Página no encontrada',
   },
   en: {
+    'nav.label': 'Main',
     'nav.home': 'Home',
     'nav.about': 'About',
     'nav.blog': 'Blog',

@@ -15,13 +15,21 @@ const alternatePath = translation ? postPath(slugFromId(translation.id), transla
 const { Content } = await render(post);
 ---
 
-<Base locale={locale} title={post.data.title} description={post.data.description} alternatePath={alternatePath}>
+<Base
+  locale={locale}
+  section="blog"
+  title={post.data.title}
+  description={post.data.description}
+  alternatePath={alternatePath}
+>
   <article>
     <h1 class="display post-title">{post.data.title}</h1>
     <p>
       {t(locale, 'post.published')}
       <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate, locale)}</time>
     </p>
-    <Content />
+    <div class="prose" data-testid="running-text">
+      <Content />
+    </div>
   </article>
 </Base>

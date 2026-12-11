@@ -9,7 +9,14 @@ interface Props {
 const { locale } = Astro.props;
 ---
 
-<Base locale={locale} title={t(locale, 'about.title')} alternatePath={routeFor('about', otherLocale(locale))}>
+<Base
+  locale={locale}
+  section="about"
+  title={t(locale, 'about.title')}
+  alternatePath={routeFor('about', otherLocale(locale))}
+>
   <h1 class="h1">{t(locale, 'about.title')}</h1>
-  <slot />
+  <div class="prose" data-testid="running-text">
+    <slot />
+  </div>
 </Base>

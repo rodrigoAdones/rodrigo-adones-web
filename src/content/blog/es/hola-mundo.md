@@ -7,3 +7,5 @@ translationKey: hola-mundo
 ---
 
 Este es un artículo de ejemplo. Se reemplazará por contenido real.
+
+Lee [el blog](/blog/).

@@ -7,3 +7,5 @@ translationKey: hola-mundo
 ---
 
 This is a sample post. It will be replaced with real content.
+
+Read [the blog](/en/blog/).

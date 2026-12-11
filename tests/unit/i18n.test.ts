@@ -64,6 +64,11 @@ describe('language helpers', () => {
     expect(t('en', 'nav.about')).toBe('About');
   });
 
+  it('names the navigation landmark in each language', () => {
+    expect(t('es', 'nav.label')).toBe('Principal');
+    expect(t('en', 'nav.label')).toBe('Main');
+  });
+
   it('formats dates per language, in UTC', () => {
     const date = new Date('2026-12-08T00:00:00Z');
     expect(formatDate(date, 'es')).toBe('8 de diciembre de 2026');
