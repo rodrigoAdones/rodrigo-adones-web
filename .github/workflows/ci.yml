@@ -5,10 +5,11 @@ on:
   push:
     branches: [main]
 
-# PR runs replace each other. Runs on main are serialized in push order and never cancelled, so a release
-# always finishes its smoke test. Accepted limit: while one main run is active, only the newest pending run
-# is kept. That is safe on a linear main: the newest commit contains every skipped merge, and deploys only
-# once it passes verification.
+# PR runs replace each other. Runs on main are serialized (one at a time) and never cancelled, so a release
+# always finishes its smoke test. Accepted limit: while one main run is active, only one pending run is kept,
+# the one that most recently started waiting, which is usually but not always the newest push. On a linear
+# main a newer commit contains every skipped merge; a delayed older run could deploy after a newer one, and
+# the next push corrects it.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -113,13 +114,16 @@ jobs:
       - name: Production smoke test
         run: |
           for path in / /en/ /blog/ /en/blog/; do
-            code=000
+            ok=no
             for attempt in 1 2 3 4 5 6; do
-              # `|| true`: a DNS, TLS or connection error must reach the retry, not stop the step (bash -e).
-              code=$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 15 \
-                "https://rodrigoadones.com${path}" || true)
-              [ "$code" = "200" ] && break
+              # An attempt counts only if curl finished the whole transfer (exit 0) AND the status is 200.
+              # Inside `if`, a curl error (DNS, TLS, dropped body) reaches the retry instead of stopping bash -e.
+              if code=$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 15 \
+                "https://rodrigoadones.com${path}") && [ "$code" = "200" ]; then
+                ok=yes
+                break
+              fi
               sleep 5
             done
-            echo "${path} -> ${code}"; [ "$code" = "200" ] || exit 1
+            echo "${path} -> ${code:-none} (ok: ${ok})"; [ "$ok" = "yes" ] || exit 1
           done

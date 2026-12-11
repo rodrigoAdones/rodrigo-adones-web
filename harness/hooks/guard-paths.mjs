@@ -105,14 +105,21 @@ function tokenize(segment) {
 }
 
 // Destinations of cp/install/ln/mv: `-t DIR`, or the last operand. Into a directory, each source keeps its name.
-function copyDestinations(rest, cwd) {
+// Splits cp/install/ln/mv operands into sources and the paths actually written (`-t DIR` parsed once).
+function copyOperands(rest, cwd) {
   const t = rest.indexOf('-t');
+  const dir = t >= 0 ? rest[t + 1] : undefined;
   const operands = rest.filter((tok, i) => !tok.startsWith('-') && !(t >= 0 && i === t + 1));
-  if (t >= 0 && rest[t + 1]) return operands.map((src) => join(rest[t + 1], basename(src)));
-  if (operands.length < 2) return operands;
+  if (dir)
+    return {
+      sources: operands,
+      written: operands.map((src) => join(dir, basename(src))),
+    };
+  if (operands.length < 2) return { sources: [], written: operands };
   const dest = operands.at(-1);
   const sources = operands.slice(0, -1);
-  return isDir(resolve(cwd, dest)) ? sources.map((src) => join(dest, basename(src))) : [dest];
+  const written = isDir(resolve(cwd, dest)) ? sources.map((src) => join(dest, basename(src))) : [dest];
+  return { sources, written };
 }
 
 export function shellWriteTargets(command, startCwd = ROOT) {
@@ -139,9 +146,10 @@ export function shellWriteTargets(command, startCwd = ROOT) {
       if (args[0] && args[0] !== '-') cwd = resolve(cwd, args[0].replace(/^~(?=\/|$)/, homedir()));
     } else if (ALL_ARGS_WRITTEN.has(name)) args.forEach(add);
     else if (name === 'mv') {
-      args.slice(0, -1).forEach(add); // moved away: also a write to the source
-      copyDestinations(rest, cwd).forEach(add);
-    } else if (COPY_LIKE.has(name)) copyDestinations(rest, cwd).forEach(add);
+      const { sources, written } = copyOperands(rest, cwd);
+      sources.forEach(add); // moved away: also a write to each source
+      written.forEach(add);
+    } else if (COPY_LIKE.has(name)) copyOperands(rest, cwd).written.forEach(add);
     else if (name === 'patch') add(args.find((a) => !a.includes('.patch') && !a.includes('.diff')) ?? REPO);
     else if ((name === 'sed' || name === 'perl') && rest.some((t) => /^-[a-zA-Z]*i/.test(t))) {
       args.slice(1).forEach(add);

@@ -15,6 +15,14 @@ const base = process.argv[2] ?? 'origin/main';
 const PORT = 4322;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const READY_TIMEOUT_MS = 60_000;
+// Positive evidence that a test failed on a check: a Playwright `expect`, a Node assertion, or a DSL step
+// whose element is missing on the base (a locator action timing out: the feature is not there yet).
+const ASSERTION = /\bexpect\(|\bAssertionError\b|\bERR_ASSERTION\b/;
+const LOCATOR_TIMEOUT = /TimeoutError: locator\.\w+: Timeout \d+ms exceeded/;
+// In Playwright's call log, "resolved to" means the element WAS found (then e.g. an overlay blocked the click):
+// that is not "the feature is missing", so it does not count as red.
+const isRed = (text) =>
+  !NOT_AN_ASSERTION.test(text) && (ASSERTION.test(text) || (LOCATOR_TIMEOUT.test(text) && !/resolved to/.test(text)));
 // Failures that say nothing about the feature: the browser, the server or the runner broke.
 const NOT_AN_ASSERTION =
   /ERR_CONNECTION_REFUSED|ECONNREFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|ERR_ADDRESS_UNREACHABLE|browserType\.launch|Executable doesn't exist|Failed to launch|Target page, context or browser has been closed|Browser closed|Test timeout of \d+ms exceeded|worker process exited/i;
@@ -111,7 +119,11 @@ try {
 
   if (controlIds.length) {
     const controls = specs.filter((s) => idsOf(s.title).some((id) => controlIds.includes(id)));
-    if (!controls.some((s) => s.ok)) {
+    // A real pass: not skipped, not an expected failure.
+    const reallyPassed = (s) =>
+      (s.tests ?? []).length > 0 &&
+      s.tests.every((t) => t.status === 'expected' && (t.results ?? []).some((r) => r.status === 'passed'));
+    if (!controls.some(reallyPassed)) {
       throw new Error('no existing criterion passed on the base, so the browser or the server is broken');
     }
   }
@@ -126,7 +138,9 @@ try {
         continue;
       }
       const attempts = (spec.tests ?? []).flatMap((t) => t.results ?? []);
-      const sound = attempts.some((r) => r.status === 'failed' && errorText(r) && !NOT_AN_ASSERTION.test(errorText(r)));
+      // Red only with positive evidence: a failed attempt whose error is an assertion, and nothing that
+      // points at the browser, server or runner. Anything else (fixture crash, timeout, skip) is undecidable.
+      const sound = attempts.some((r) => r.status === 'failed' && isRed(errorText(r)));
       if (!sound) {
         const why = attempts.map((r) => `${r.status}: ${errorText(r).split('\n')[0] || 'no error'}`).join('; ');
         throw new Error(`${spec.title} did not fail on an assertion (${why})`);
