@@ -109,7 +109,9 @@ try {
   try {
     execFileSync('pnpm', ['exec', 'playwright', 'test', '--grep', grep, '--reporter=json'], {
       cwd: ROOT,
-      env: { ...process.env, BASE_URL, PLAYWRIGHT_JSON_OUTPUT_NAME: report },
+      // RED_FIRST_BASE_DIR lets a test that reads repository files (not the served site), such as wrangler.jsonc,
+      // read the base's copy: the specs run from the current checkout, where the change is already applied.
+      env: { ...process.env, BASE_URL, RED_FIRST_BASE_DIR: work, PLAYWRIGHT_JSON_OUTPUT_NAME: report },
       stdio: ['ignore', 'ignore', 'inherit'],
     });
   } catch {
