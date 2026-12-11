@@ -1,11 +1,14 @@
-# Files only a person may change. Replace @YOUR_GITHUB_USERNAME with your username.
-/harness/              @YOUR_GITHUB_USERNAME
-/.github/              @YOUR_GITHUB_USERNAME
-/.claude/              @YOUR_GITHUB_USERNAME
-/AGENTS.md             @YOUR_GITHUB_USERNAME
-/CLAUDE.md             @YOUR_GITHUB_USERNAME
-/CODEOWNERS            @YOUR_GITHUB_USERNAME
-/contracts/            @YOUR_GITHUB_USERNAME
-/design-system/        @YOUR_GITHUB_USERNAME
-/stryker.config.json   @YOUR_GITHUB_USERNAME
-/eslint.config.js      @YOUR_GITHUB_USERNAME
+# Files only a person may change. Keep this list aligned with PROTECTED in harness/scripts/paths.mjs.
+/harness/              @rodrigoAdones
+/.github/              @rodrigoAdones
+/.claude/              @rodrigoAdones
+/AGENTS.md             @rodrigoAdones
+/CLAUDE.md             @rodrigoAdones
+/CODEOWNERS            @rodrigoAdones
+/contracts/            @rodrigoAdones
+/design-system/        @rodrigoAdones
+/stryker.config.json   @rodrigoAdones
+/eslint.config.js      @rodrigoAdones
+/playwright.config.ts  @rodrigoAdones
+/vitest.config.ts      @rodrigoAdones
+/tsconfig.json         @rodrigoAdones

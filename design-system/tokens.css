@@ -23,6 +23,21 @@
   --on-inverse: #151413;
   --data-muted: #6f6a62;
 }
+/* Follow the system setting without JavaScript; an explicit data-theme on <html> wins. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="paper"]) {
+    --paper: #121110;
+    --paper-raised: #1c1a18;
+    --ink: #ece7dd;
+    --ink-muted: #a39d92;
+    --rule: #34302b;
+    --signal: #ef4438;
+    --on-signal: #121110;
+    --inverse: #ece7dd;
+    --on-inverse: #151413;
+    --data-muted: #6f6a62;
+  }
+}
 :root {
   --space-1: 4px;
   --space-2: 8px;

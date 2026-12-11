@@ -2,28 +2,14 @@
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { ROOT } from './paths.mjs';
 
-export const ROOT = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
+// Path rules live in paths.mjs (dependency-free, so the pre-edit guard works before `pnpm install`).
+export { ROOT, PROTECTED, T2_TRIGGERS, matchesAny } from './paths.mjs';
 
 export const STATUSES = ['draft', 'approved', 'in-progress', 'review', 'done'];
 export const PHASES = ['spec', 'tests', 'implementing', 'review', 'closed'];
 export const TIERS = ['T1', 'T2'];
-
-// Paths only a person may change (also enforced by CODEOWNERS).
-export const PROTECTED = [
-  'harness/',
-  '.github/',
-  '.claude/',
-  'AGENTS.md',
-  'CLAUDE.md',
-  'CODEOWNERS',
-  'design-system/',
-  'stryker.config.json',
-  'eslint.config.js',
-];
-
-// Project-specific triggers that escalate work to T2.
-export const T2_TRIGGERS = ['contracts/', 'src/content.config.ts', 'astro.config.mjs', 'wrangler.jsonc'];
 
 // Feature doc section headings the scripts rely on.
 export const SECTIONS = {
@@ -34,10 +20,6 @@ export const SECTIONS = {
 };
 
 export const AC_RE = /AC-\d{3}-\d+/g;
-
-export function matchesAny(path, prefixes) {
-  return prefixes.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p));
-}
 
 export function parseFrontmatter(text) {
   const m = text.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
@@ -80,6 +62,10 @@ export function acceptanceTests(root = ROOT) {
   const re = /test\(\s*['"`](AC-\d{3}-\d+):\s*([^'"`]+)['"`]/g;
   return files.flatMap((file) => {
     const text = readFileSync(file, 'utf8');
-    return [...text.matchAll(re)].map((m) => ({ id: m[1], title: m[2].trim(), file: relative(root, file) }));
+    return [...text.matchAll(re)].map((m) => ({
+      id: m[1],
+      title: m[2].trim(),
+      file: relative(root, file),
+    }));
   });
 }
