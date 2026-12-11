@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { THEME_STORAGE_KEY } from '../lib/theme';
 import { routeFor, otherLocale, t, type Locale } from '../lib/i18n';
 
 interface Props {
@@ -24,6 +25,23 @@ const pageTitle = title === t(locale, 'home.title') ? title : `${title} · Rodri
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Applies a stored theme choice before the body is parsed (ADR 0003). It never sets data-theme otherwise. -->
+    <script is:inline define:vars={{ key: THEME_STORAGE_KEY }}>
+      try {
+        const stored = localStorage.getItem(key);
+        if (stored === 'paper' || stored === 'ink') document.documentElement.setAttribute('data-theme', stored);
+      } catch {
+        // Storage is unavailable: follow the system.
+      }
+    </script>
+    <!-- Without JavaScript the site follows the system through CSS and shows no toggle (ASSUMPTION-24). -->
+    <noscript>
+      <style is:inline>
+        .theme-toggle {
+          display: none;
+        }
+      </style>
+    </noscript>
     <link rel="preload" href="/fonts/newsreader-latin-variable-normal.woff2" as="font" type="font/woff2" crossorigin />
     <title>{pageTitle}</title>
     {description && <meta name="description" content={description} />}
