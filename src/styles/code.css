@@ -19,6 +19,11 @@
   overflow-x: auto;
 }
 
+/* The inner <code> would keep the browser's monospace font: it takes the block's type instead. */
+.code-block code {
+  font: inherit;
+}
+
 .code-keyword {
   font-weight: 500;
 }

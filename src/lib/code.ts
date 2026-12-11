@@ -31,15 +31,33 @@ export function tokenClass(fontStyle: number | undefined): TokenClass | null {
   return null;
 }
 
-const UNLABELLED = new Set(['plaintext', 'text', 'txt']);
+// Markdown gives a fence with no language and a fence written `plaintext` the same language, so a Markdown
+// plugin (below) renames the first to this alias before highlighting. It is an alias of `plaintext` in
+// `shikiConfig.langAlias`, and it is the only fence that gets no label (DECISION-10, DECISION-11).
+export const NO_LANGUAGE = 'no-language';
 
-// The label above a block names its language as written in the fence. Blocks with no language, or in plain
-// text, have nothing to name.
+// The label above a block names its language as written in the fence, including `text`, `txt` and
+// `plaintext`. A fence with no language has nothing to name.
 export function codeLabel(lang?: string): string | null {
   const name = lang?.trim() ?? '';
-  if (name === '' || UNLABELLED.has(name.toLowerCase())) return null;
+  if (name === '' || name === NO_LANGUAGE) return null;
   return name;
 }
+
+// The slice of Sätteri's Markdown (mdast) plugin API this needs, typed here so the logic is testable.
+interface FenceNode {
+  lang?: string | null;
+}
+interface FenceContext {
+  setField(node: FenceNode, key: 'lang', value: string): void;
+}
+
+export const unlabelledFencePlugin = {
+  name: 'unlabelled-fence',
+  code(node: FenceNode, ctx: FenceContext): void {
+    if (!node.lang?.trim()) ctx.setField(node, 'lang', NO_LANGUAGE);
+  },
+};
 
 function addClass(node: HastElement, name: string): void {
   const current = node.properties.class;
@@ -54,6 +72,7 @@ export function codeTransformer(): ShikiTransformer {
     pre(node) {
       delete node.properties.style;
       addClass(node, 'code');
+      if (node.properties.dataLanguage === NO_LANGUAGE) node.properties.dataLanguage = 'plaintext';
     },
     span(node, _line, _col, _lineElement, token) {
       delete node.properties.style;

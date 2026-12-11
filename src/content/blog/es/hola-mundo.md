@@ -14,7 +14,15 @@ Este es un artículo de ejemplo. Se reemplazará por contenido real.
 Lee [el blog](/blog/).
 
 ```ts
-// Lead time in days
+// Tiempo de entrega en días
 const leadTime = 4;
-const unit = 'days';
+const unit = 'días';
+```
+
+```text
+tiempo de entrega: de 9 a 4 días
+```
+
+```
+pnpm build
 ```

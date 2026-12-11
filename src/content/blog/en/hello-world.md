@@ -18,3 +18,11 @@ Read [the blog](/en/blog/).
 const leadTime = 4;
 const unit = 'days';
 ```
+
+```plaintext
+lead time: from 9 to 4 days
+```
+
+```
+pnpm build
+```

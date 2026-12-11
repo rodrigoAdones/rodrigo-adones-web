@@ -37,6 +37,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@astrojs/markdown-satteri": "0.4.10",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.65",
     "@stryker-mutator/core": "10.1.1",

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createHighlighter } from 'shiki';
-import { codeLabel, codeTheme, codeTransformer, tokenClass } from '../../src/lib/code';
+import {
+  NO_LANGUAGE,
+  codeLabel,
+  codeTheme,
+  codeTransformer,
+  tokenClass,
+  unlabelledFencePlugin,
+} from '../../src/lib/code';
 
 describe('tokenClass', () => {
   it('maps bold to keyword and italic to comment', () => {
@@ -29,10 +36,30 @@ describe('codeLabel', () => {
     expect(codeLabel(' ts ')).toBe('ts');
   });
 
-  it('has no label for plain text or a missing language', () => {
-    for (const lang of ['plaintext', 'text', 'txt', 'PlainText', '', '  ', undefined]) {
-      expect(codeLabel(lang), String(lang)).toBeNull();
+  it('labels explicit plain-text fences with the name as written', () => {
+    for (const lang of ['text', 'txt', 'plaintext', 'PlainText']) expect(codeLabel(lang), lang).toBe(lang);
+  });
+
+  it('has no label for a fence with no language', () => {
+    for (const lang of [NO_LANGUAGE, '', '  ', undefined]) expect(codeLabel(lang), String(lang)).toBeNull();
+  });
+});
+
+describe('unlabelledFencePlugin', () => {
+  const run = (lang: string | null | undefined) => {
+    const calls: unknown[][] = [];
+    unlabelledFencePlugin.code({ lang }, { setField: (...args) => void calls.push(args) });
+    return calls;
+  };
+
+  it('gives a fence with no language the no-language alias', () => {
+    for (const lang of [undefined, null, '', '  ']) {
+      expect(run(lang), String(lang)).toEqual([[{ lang }, 'lang', NO_LANGUAGE]]);
     }
+  });
+
+  it('leaves a fence with a language alone', () => {
+    for (const lang of ['ts', 'plaintext', 'text']) expect(run(lang), lang).toEqual([]);
   });
 });
 
@@ -99,13 +126,32 @@ describe('codeTransformer hooks', () => {
     ]);
   });
 
-  it('wraps a plaintext block without a label', () => {
+  it('labels a plaintext block like any other', () => {
     const pre = element('pre');
     const root = { type: 'root', children: [pre] };
     transformer.root!.call(context('plaintext'), root as never);
+    const [figure] = root.children as unknown as { tagName: string; children: { children?: unknown[] }[] }[];
+    expect(figure.tagName).toBe('figure');
+    expect(figure.children).toHaveLength(2);
+    expect(figure.children[0].children).toEqual([{ type: 'text', value: 'plaintext' }]);
+  });
+
+  it('wraps a block with no language without a label', () => {
+    const pre = element('pre');
+    const root = { type: 'root', children: [pre] };
+    transformer.root!.call(context(NO_LANGUAGE), root as never);
     const [figure] = root.children as unknown as { tagName: string; children: unknown[] }[];
     expect(figure.tagName).toBe('figure');
     expect(figure.children).toEqual([pre]);
+  });
+
+  it('reports the no-language alias as plaintext in data-language', () => {
+    const pre = element('pre', { dataLanguage: NO_LANGUAGE });
+    transformer.pre!.call(context(NO_LANGUAGE), pre);
+    expect(pre.properties.dataLanguage).toBe('plaintext');
+    const ts = element('pre', { dataLanguage: 'ts' });
+    transformer.pre!.call(context('ts'), ts);
+    expect(ts.properties.dataLanguage).toBe('ts');
   });
 
   it('leaves a root without a pre alone', () => {
@@ -122,7 +168,11 @@ describe('the real Shiki highlighter with the project theme and transformer', ()
   const snippet = ['// Lead time in days', 'const leadTime = 4;', "const unit = 'days';"].join('\n');
 
   async function render(lang: string, code: string) {
-    const highlighter = await createHighlighter({ themes: [codeTheme], langs: [lang] });
+    const highlighter = await createHighlighter({
+      themes: [codeTheme],
+      langs: [lang === NO_LANGUAGE ? 'plaintext' : lang],
+      langAlias: { [NO_LANGUAGE]: 'plaintext' },
+    });
     return highlighter.codeToHtml(code, { lang, theme: 'monochrome', transformers: [codeTransformer()] });
   }
 
@@ -142,5 +192,14 @@ describe('the real Shiki highlighter with the project theme and transformer', ()
     expect(html.match(/code-comment/g)).toHaveLength(1);
     expect(html).not.toMatch(/<span class="code-\w+">=/);
     expect(html).not.toMatch(/class="code-\w+">[^<]*'days'/);
+  });
+
+  it('wraps explicit plain text with a label and a fence with no language without one', async () => {
+    const text = await render('plaintext', 'lead time: from 9 to 4 days');
+    expect(text).toContain('>plaintext</figcaption>');
+    const bare = await render(NO_LANGUAGE, 'pnpm build');
+    expect(bare).toContain('<figure class="code-block" data-testid="code-block"><pre');
+    expect(bare).not.toContain('figcaption');
+    expect(bare).not.toContain('style=');
   });
 });
