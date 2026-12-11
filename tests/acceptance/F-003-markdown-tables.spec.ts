@@ -399,6 +399,7 @@ test('AC-003-13: the same number is as wide in a table header as in the body', a
     // When the visitor opens it
     await site.visitPost(lang, slug);
     const where = `${slug}`;
+    expect(await site.tablesInPost(), `${slug}: the post has its three tables`).toBe(TABLES_PER_POST);
     // Then the metrics table's header holds a code element `2026`, and its body holds at least one
     const { inHeader, inBody } = await site.codeValueInMetricsTable('2026');
     expect(inHeader.length, `${where}: header code "2026" found`).toBeGreaterThan(0);
