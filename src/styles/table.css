@@ -39,6 +39,12 @@
   color: var(--ink);
 }
 
+/* `.code` declares no letter-spacing (it is `normal`), so code in a header cell resets the label's 0.08em: the same
+   number has the same width in the header and the body (ASSUMPTION-13). The `th` itself keeps the label spacing. */
+.prose th code {
+  letter-spacing: normal;
+}
+
 /* Narrow screens (ASSUMPTION-12): below the 640px layout breakpoint, horizontal cell padding drops to `space-1` so
    a table with many columns still fits the column. First and last insets stay 0; cells keep wrapping. */
 @media (max-width: 639.98px) {

@@ -27,16 +27,16 @@ lead time: from 9 to 4 days
 pnpm build
 ```
 
-| Metric            | Before | After | Source                |
-| :---------------- | -----: | ----: | :-------------------- |
-| Lead time in days |    `9` |   `4` | Deploy log for `2026` |
-| Deploys per week  |    `3` |  `12` | Deploy log for `2026` |
+| Metric            | `2025` | `2026` | Source                |
+| :---------------- | -----: | -----: | :-------------------- |
+| Lead time in days |    `9` |    `4` | Deploy log for `2026` |
+| Deploys per week  |    `3` |   `12` | Deploy log for `2026` |
 
 | Week    | `1` | `2` | `3` | `4` | `5` | `6` | `7` |  `8` |  `9` |
 | :------ | --: | --: | --: | --: | --: | --: | --: | ---: | ---: |
 | Deploys | `3` | `5` | `4` | `6` | `8` | `7` | `9` | `12` | `11` |
 
-| Topic    | Where to read more    |
-| :------- | :-------------------- |
-| Delivery | [the blog](/en/blog/) |
-| Metrics  | This post             |
+| Topic    | Where to read more            |
+| :------- | :---------------------------- |
+| Delivery | More on [the blog](/en/blog/) |
+| Metrics  | This post                     |
