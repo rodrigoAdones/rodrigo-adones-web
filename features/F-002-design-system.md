@@ -1,8 +1,8 @@
 ---
 id: F-002
 tier: T2
-status: review
-phase: review
+status: done
+phase: closed
 triggers: [astro-config]
 flag: null
 links:
