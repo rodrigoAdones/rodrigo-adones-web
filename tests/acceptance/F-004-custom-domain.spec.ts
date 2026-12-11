@@ -8,7 +8,7 @@ const HOSTNAME = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
 test('AC-004-1: the Worker declares rodrigoadones.com as its one custom domain', () => {
   // Given wrangler.jsonc in the repo
   const hosting = new Hosting();
-  // When its routes are read
+  // When its routes and Worker configuration are read
   const routes = hosting.declaredRoutes();
   // Then there is exactly one entry with pattern rodrigoadones.com and custom_domain true
   const matching = routes.filter((r) => r.pattern === APEX && r.customDomain === true);
@@ -23,6 +23,12 @@ test('AC-004-1: the Worker declares rodrigoadones.com as its one custom domain',
   // And the entry has no zone_id or zone_name
   expect(entry.hasZoneId, 'zone_id is absent').toBe(false);
   expect(entry.hasZoneName, 'zone_name is absent').toBe(false);
+  // And the rest of the Worker configuration stays as it was
+  const worker = hosting.workerConfiguration();
+  expect(worker.name, 'Worker name').toBe('rodrigoadones-web');
+  expect(worker.assetsDirectory, 'assets.directory').toBe('./dist');
+  expect(worker.notFoundHandling, 'assets.not_found_handling').toBe('404-page');
+  expect(worker.hasMainScript, 'main key').toBe(false);
 });
 
 test('AC-004-2: no hostname other than rodrigoadones.com is declared as a route', () => {
@@ -57,17 +63,4 @@ test('AC-004-3: the alternate links of both home pages use the declared custom d
       expect(url.protocol, `${lang} home: scheme of ${href}`).toBe('https:');
     }
   }
-});
-
-test('AC-004-4: the existing Worker configuration is unchanged', () => {
-  // Given wrangler.jsonc in the repo
-  const hosting = new Hosting();
-  // When it is read
-  const worker = hosting.workerConfiguration();
-  // Then name is rodrigoadones-web, assets.directory is ./dist, assets.not_found_handling is 404-page
-  expect(worker.name).toBe('rodrigoadones-web');
-  expect(worker.assetsDirectory).toBe('./dist');
-  expect(worker.notFoundHandling).toBe('404-page');
-  // And there is no main key
-  expect(worker.hasMainScript, 'main key').toBe(false);
 });

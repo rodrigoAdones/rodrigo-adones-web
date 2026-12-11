@@ -47,4 +47,3 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-004-1 | the Worker declares rodrigoadones.com as its one custom domain | `tests/acceptance/F-004-custom-domain.spec.ts` |
 | AC-004-2 | no hostname other than rodrigoadones.com is declared as a route | `tests/acceptance/F-004-custom-domain.spec.ts` |
 | AC-004-3 | the alternate links of both home pages use the declared custom domain over https | `tests/acceptance/F-004-custom-domain.spec.ts` |
-| AC-004-4 | the existing Worker configuration is unchanged | `tests/acceptance/F-004-custom-domain.spec.ts` |
