@@ -55,7 +55,12 @@ async function waitUntilReady(url, server) {
 }
 
 const idsOf = (title) => title.match(/AC-\d{3}-\d+/g) ?? [];
-const errorText = (r) => [r.error?.message, ...(r.errors ?? []).map((e) => e.message)].filter(Boolean).join('\n');
+// Playwright colours its messages: `\u001b[2mexpect(` has no word boundary before `expect`, so strip the ANSI codes
+// before matching, or an assertion whose code frame does not show `expect(` would read as undecidable.
+// eslint-disable-next-line no-control-regex
+const ANSI = /\u001b\[[0-9;]*m/g;
+const errorText = (r) =>
+  [r.error?.message, ...(r.errors ?? []).map((e) => e.message)].filter(Boolean).join('\n').replace(ANSI, '');
 
 let baseIds = new Set();
 try {
