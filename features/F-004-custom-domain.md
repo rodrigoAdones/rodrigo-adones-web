@@ -1,8 +1,8 @@
 ---
 id: F-004
 tier: T2
-status: in-progress
-phase: implementing
+status: review
+phase: review
 triggers: [hosting]
 flag: null
 links:
@@ -131,7 +131,7 @@ Owner-only prerequisites. These are done in the Cloudflare dashboard and in GitH
 Repo tasks:
 
 - [x] T1 (test-author, phase `tests`): `tests/acceptance/F-004-custom-domain.spec.ts`, plus any DSL helpers needed to read `wrangler.jsonc` and the home pages' alternate links (covers AC-004-1, AC-004-2, AC-004-3, AC-004-4).
-- [ ] T2 (implementer, phase `implementing`): add the `routes` entry for `rodrigoadones.com` with `custom_domain: true` to `wrangler.jsonc`, with a short comment, leaving every other key as it is (covers AC-004-1, AC-004-2; AC-004-3 holds through the existing `site`).
+- [x] T2 (implementer, phase `implementing`): add the `routes` entry for `rodrigoadones.com` with `custom_domain: true` to `wrangler.jsonc`, with a short comment, leaving every other key as it is (covers AC-004-1, AC-004-2; AC-004-3 holds through the existing `site`).
 - [x] T4 (test-author, phase `tests`; DECISION-4): in `tests/acceptance/F-004-custom-domain.spec.ts`, move the assertions of the old AC-004-4 test (`name`, `assets.directory`, `assets.not_found_handling`, no `main`) into the AC-004-1 test, delete the AC-004-4 test, and run `pnpm behavior:index` to regenerate `behavior-index.md`. No reference to AC-004-4 may remain in tests or the index. The AC-004-1 test must still fail on the base checkout (covers AC-004-1).
 - [ ] T3 (reviewer): Codex review, then record PV-004-1 to PV-004-4 in the Log after the first deploy from `main`.
 
@@ -266,3 +266,4 @@ There is a proposal for a person in the Log. `contracts/content.ts` is unaffecte
   - Task T2's coverage list drops AC-004-4. Task T4 is added for the test-author (merge the assertions, delete the old test, regenerate the behavior index). T1 stays ticked as a record of the original work.
   - Mentions of AC-004-4 in DECISION-2 and the earlier Log are historical and were left as written.
   - Status stays `in-progress`, phase stays `tests`.
+- 2026-12-11: T2 done by the owner (the implementer launch was blocked by the session's safety check). `wrangler.jsonc` gains `"routes": [{ "pattern": "rodrigoadones.com", "custom_domain": true }]`. `pnpm verify` green (43/43 acceptance, mutation 96.23); red-first against origin/main OK.
