@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import ThemeToggle from '../components/ThemeToggle.astro';
 import { THEME_STORAGE_KEY } from '../lib/theme';
 import { routeFor, otherLocale, t, type Locale } from '../lib/i18n';
 
@@ -63,6 +64,7 @@ const pageTitle = title === t(locale, 'home.title') ? title : `${title} · Rodri
         <a class="label nav-link" href={switchHref} hreflang={other} lang={other} data-testid="lang-switch">
           {t(locale, 'lang.switch')}
         </a>
+        <ThemeToggle locale={locale} />
       </nav>
     </header>
     <main>

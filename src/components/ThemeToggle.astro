@@ -1,0 +1,27 @@
+---
+import { t, type Locale } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<button type="button" class="label nav-link theme-toggle" data-testid="theme-toggle" aria-pressed="false">
+  {t(locale, 'theme.toggle')}
+</button>
+
+<script>
+  import { initThemeToggle } from '../lib/theme-toggle';
+
+  const button = document.querySelector('[data-testid="theme-toggle"]');
+  if (button) {
+    initThemeToggle({
+      root: document.documentElement,
+      button,
+      media: window.matchMedia('(prefers-color-scheme: dark)'),
+      getStorage: () => window.localStorage,
+    });
+  }
+</script>

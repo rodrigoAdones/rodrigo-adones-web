@@ -74,6 +74,21 @@ describe('language helpers', () => {
     expect(t('en', 'kicker.site')).toBe('rodrigoadones.com');
   });
 
+  it('names the theme toggle in each language', () => {
+    expect(t('es', 'theme.toggle')).toBe('Tema oscuro');
+    expect(t('en', 'theme.toggle')).toBe('Dark theme');
+  });
+
+  it('has the same keys in both languages', () => {
+    const source = readFileSync('src/lib/i18n.ts', 'utf8');
+    const keys = (block: string) => [...block.matchAll(/^\s+'([\w.]+)':/gm)].map((m) => m[1]).sort();
+    const ui = source.slice(source.indexOf('const UI ='));
+    const es = ui.slice(ui.indexOf('  es: {'), ui.indexOf('  en: {'));
+    const en = ui.slice(ui.indexOf('  en: {'), ui.indexOf('} as const'));
+    expect(keys(es)).toEqual(keys(en));
+    expect(keys(es)).not.toContain('post.published');
+  });
+
   it('formats dates per language, in UTC', () => {
     const date = new Date('2026-12-08T00:00:00Z');
     expect(formatDate(date, 'es')).toBe('8 de diciembre de 2026');

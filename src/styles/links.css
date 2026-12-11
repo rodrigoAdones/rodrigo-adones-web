@@ -51,3 +51,14 @@
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* The theme toggle looks like a navigation item: no fill, no border, square corners. The no-JS rule in the
+   page head hides it, so this file never sets its display. */
+.theme-toggle {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-0);
+  background-color: transparent;
+  cursor: pointer;
+  appearance: none;
+}

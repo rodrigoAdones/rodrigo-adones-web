@@ -29,6 +29,7 @@ export function otherLocale(locale: Locale): Locale {
 
 const UI = {
   es: {
+    'theme.toggle': 'Tema oscuro',
     'kicker.site': 'rodrigoadones.com',
     'nav.label': 'Principal',
     'nav.home': 'Inicio',
@@ -43,6 +44,7 @@ const UI = {
     'notFound.title': 'Página no encontrada',
   },
   en: {
+    'theme.toggle': 'Dark theme',
     'kicker.site': 'rodrigoadones.com',
     'nav.label': 'Main',
     'nav.home': 'Home',
