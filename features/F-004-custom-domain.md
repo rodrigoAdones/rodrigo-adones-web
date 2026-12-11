@@ -1,0 +1,243 @@
+---
+id: F-004
+tier: T2
+status: draft
+phase: spec
+triggers: [hosting]
+flag: null
+links:
+  product_intent: ../intent/product.md
+  adr: [../docs/adr/0001-stack-and-hosting.md, ../docs/adr/0004-production-custom-domain.md]
+---
+
+## Intent
+
+> "move forward with option A"
+
+Context for the quote (owner's decision, 2026-12-11). The production deploy fails its smoke test because nothing answers at https://rodrigoadones.com. Option A was presented to the owner and chosen on 2026-12-11. It attaches `rodrigoadones.com` to the Cloudflare Worker `rodrigoadones-web` as a custom domain, declared in `wrangler.jsonc` so the choice is versioned in the repo:
+
+```jsonc
+"routes": [{ "pattern": "rodrigoadones.com", "custom_domain": true }]
+```
+
+`www.rodrigoadones.com` could optionally be added as well (settled in ASSUMPTION-1).
+
+Desired outcome: every deploy from `main` publishes the site at https://rodrigoadones.com, and the existing production smoke test in CI passes. The custom domain is declared in `wrangler.jsonc` rather than set up by hand in the dashboard.
+
+Tier: T2. It edits `wrangler.jsonc`, a hosting trigger in AGENTS.md. It also changes what is reachable on the public internet, and it depends on Cloudflare account permissions that only the owner controls.
+
+Out of scope:
+
+- `www.rodrigoadones.com`, whether served or redirected (ASSUMPTION-1).
+- `rodrigoadones.dev` and its redirect to `.com` (F-001 ASSUMPTION-1; still an open bet in `intent/product.md`).
+- Redirect rules, Worker code, or any other runtime script. The site stays assets only, with no SSR (ADR 0001).
+- Changing `workers_dev`, `preview_urls` or the preview Worker `rodrigoadones-web-preview` (ASSUMPTION-2, ASSUMPTION-4).
+- Changes to `.github/workflows/ci.yml`. The file is protected. Proposals are in the Log.
+- Changes to `astro.config.mjs`: `site` is already `https://rodrigoadones.com`.
+- Security headers, HSTS, cache rules, analytics.
+
+## Behavior (EARS)
+
+REQ-004-1: The system shall declare `rodrigoadones.com` (apex, no scheme, path or wildcard) as a custom domain of the Worker `rodrigoadones-web` in `wrangler.jsonc`, so that `wrangler deploy` attaches the Worker to that hostname.
+
+REQ-004-2: The system shall declare no other hostname as a route or custom domain in `wrangler.jsonc` (ASSUMPTION-1).
+
+REQ-004-3: The hostname declared as the custom domain shall be the same as the host of the site's canonical origin (`site` in `astro.config.mjs`, which the built pages use in their `hreflang` alternate links). This keeps the address the site is served from and the address it advertises in step.
+
+REQ-004-4: While the custom domain is added, the system shall keep the existing Worker configuration unchanged: Worker name `rodrigoadones-web`, assets served from `./dist`, `not_found_handling: "404-page"`, and no `main` script.
+
+REQ-004-5 (production; verified after deploy, see "Production verification"): When the `deploy` job on `main` has run `wrangler deploy`, the system shall answer `https://rodrigoadones.com/`, `/en/`, `/blog/` and `/en/blog/` with status 200, and a route that does not exist with the not-found page and status 404.
+
+## Acceptance criteria
+
+AC-004-1 to AC-004-4 are checked in the repo, before deploy, by acceptance tests that `pnpm verify` runs. The tests read `wrangler.jsonc` as JSONC, so comments and trailing commas are allowed, and they read the built site. REQ-004-5 cannot be observed before a deploy. It has no AC of its own, because every AC needs a test that `pnpm verify` runs (`harness/scripts/trace.mjs`). It is covered by the PV items below and by the existing smoke test in CI.
+
+AC-004-1 (REQ-004-1)
+Given `wrangler.jsonc` in the repo
+When its `routes` are read
+Then there is exactly one entry with `pattern` equal to `rodrigoadones.com` and `custom_domain` equal to `true`
+And that pattern has no scheme (`https://`), no path (`/`), no port and no wildcard (`*`)
+And the entry has no `zone_id` or `zone_name` (a custom domain resolves its zone from the hostname)
+
+AC-004-2 (REQ-004-2)
+Given `wrangler.jsonc` in the repo
+When its top-level `routes` and `route` keys are read
+Then `routes` holds exactly one entry, the one in AC-004-1, and there is no singular `route` key
+And no entry mentions `www.rodrigoadones.com`, `rodrigoadones.dev` or any other hostname
+
+AC-004-3 (REQ-004-3)
+Given the built site (`pnpm build`) and `wrangler.jsonc`
+When the Spanish home page `/` and the English home page `/en/` are opened
+Then the host of each `link rel="alternate"` `href` equals the custom-domain pattern declared in `wrangler.jsonc`, and the scheme of each is `https`
+
+AC-004-4 (REQ-004-4)
+Given `wrangler.jsonc` in the repo
+When it is read
+Then `name` is `rodrigoadones-web`, `assets.directory` is `./dist`, `assets.not_found_handling` is `404-page`, and there is no `main` key
+
+### Production verification (not ACs; checked after merge)
+
+These items are not traced to tests, and they cannot be checked before deploy. The reviewer records them in the Log after the first deploy from `main`.
+
+- PV-004-1 (REQ-004-5, REQ-004-1): the output of `wrangler deploy` in the `deploy` job lists `rodrigoadones.com (custom domain)` among the triggers it deployed.
+- PV-004-2 (REQ-004-5): the existing "Production smoke test" step in `.github/workflows/ci.yml` prints `-> 200 (ok: yes)` for `/`, `/en/`, `/blog/` and `/en/blog/`, and the `deploy` job is green.
+- PV-004-3 (REQ-004-5): a request for a route that does not exist on `https://rodrigoadones.com` returns status 404 with the not-found page. The CI smoke test does not cover this. The owner checks it by hand (for example `curl -s -o /dev/null -w '%{http_code}' https://rodrigoadones.com/does-not-exist/`), or the smoke test is extended (proposal in the Log).
+- PV-004-4: `https://rodrigoadones.com` serves a valid TLS certificate. The smoke test implies this, since curl fails on an invalid certificate.
+
+## Assumptions
+
+- ASSUMPTION-1 (www): only the apex `rodrigoadones.com` is attached. `www.rodrigoadones.com` is not added, as a custom domain or in any other form. Reasons:
+  1. It is the smallest change that fixes the failing deploy. www does not resolve today, so leaving it out loses nothing.
+  2. Serving the same pages on two hostnames, with no redirect, would publish duplicate URLs, and the site advertises only the apex (`site`, `hreflang`).
+  3. A www-to-apex redirect cannot be done in the wrangler assets config. It needs a Cloudflare redirect rule (dashboard, not versioned here) or Worker code (a runtime script, against ADR 0001's "no script").
+
+  This is reversible: www can be added later as its own feature, together with its redirect. It is still raised as an open question, because the owner offered www as optional.
+
+- ASSUMPTION-2 (`workers_dev` / `preview_urls`): these keys are left as they are (absent). Adding a custom domain does not require changing them. Whether the `*.workers.dev` address of the production Worker should be disabled explicitly is a separate hardening decision for the architect or the owner, not part of option A.
+- ASSUMPTION-3 (contracts): `contracts/routes.json` lists public **paths**, not hosts, and those paths do not change, so it needs no change. `contracts/content.ts` (content schema) is unaffected. No hosting contract exists today. AC-004-1 to AC-004-4 act as the hosting check. The architect may decide instead to record the canonical origin in a contract, for example `"origin": "https://rodrigoadones.com"` in `contracts/routes.json` checked by `pnpm contracts`. That change is allowed in this T2 feature but not required by it.
+- ASSUMPTION-4 (preview isolation): previews run `wrangler versions upload --name rodrigoadones-web-preview` with the same `wrangler.jsonc`. To my knowledge, `versions upload` uploads a version without deploying routes or custom domains, so the preview token, which has no zone access, does not try to claim `rodrigoadones.com`. The architect should confirm this against the installed wrangler 4 before approval. If it does not hold, the plan must keep the custom domain out of the preview upload.
+- ASSUMPTION-5 (smoke test as production gate): the existing smoke test in CI is enough as the production check for this feature. Proposed improvements to it are only recorded in the Log, because `ci.yml` is protected.
+
+## Open questions
+
+- [ ] Owner: confirm apex only (ASSUMPTION-1), with `www.rodrigoadones.com` deferred to a later feature that also decides how it redirects. Answering "also attach www now" adds a second route entry and changes AC-004-1 and AC-004-2, and www would serve duplicate pages until a redirect exists.
+- [ ] Owner: confirm the owner prerequisites O1 to O3 below are done, or will be done before merge. Without them, `wrangler deploy` will fail when it tries to attach the domain, and the deploy stays red as it is today.
+
+## Tasks
+
+Owner-only prerequisites. These are done in the Cloudflare dashboard and in GitHub; no agent can do them.
+
+- [ ] O1: give the production API token (GitHub environment `production`, secret `CLOUDFLARE_API_TOKEN`) these permissions:
+  - Account: Workers Scripts Edit
+  - Zone `rodrigoadones.com`: Workers Routes Edit, DNS Edit and Zone Read (SSL and Certificates Edit if Cloudflare asks for it when it issues the certificate)
+
+  Keep the scope to that single zone.
+
+- [ ] O2: check that the `rodrigoadones.com` zone has no record on the apex that would conflict (A, AAAA or CNAME at `rodrigoadones.com`). The custom domain creates its own record and fails if one exists. Also check that no other Worker already holds a route or custom domain on `rodrigoadones.com`. As of 2026-12-11 there are no A or AAAA records.
+- [ ] O3: check that the zone `rodrigoadones.com` belongs to the same Cloudflare account as `CLOUDFLARE_ACCOUNT_ID` in the `production` environment.
+- [ ] O4: keep the preview token (`CLOUDFLARE_PREVIEW_API_TOKEN`) without any permission on the `rodrigoadones.com` zone.
+- [ ] O5: after merge, watch the `deploy` job and record PV-004-1 to PV-004-4. The first certificate can take longer than the smoke test's retry window (6 attempts, 5 s apart, per path). If the only failure is TLS or DNS right after the first attach, re-run the job once before rolling back.
+
+Repo tasks:
+
+- [ ] T1 (test-author, phase `tests`): `tests/acceptance/F-004-custom-domain.spec.ts`, plus any DSL helpers needed to read `wrangler.jsonc` and the home pages' alternate links (covers AC-004-1, AC-004-2, AC-004-3, AC-004-4).
+- [ ] T2 (implementer, phase `implementing`): add the `routes` entry for `rodrigoadones.com` with `custom_domain: true` to `wrangler.jsonc`, with a short comment, leaving every other key as it is (covers AC-004-1, AC-004-2, AC-004-4; AC-004-3 holds through the existing `site`).
+- [ ] T3 (reviewer): Codex review, then record PV-004-1 to PV-004-4 in the Log after the first deploy from `main`.
+
+Rollback (for the plan to confirm):
+
+1. Remove the `routes` entry from `wrangler.jsonc` and merge.
+2. Detach the custom domain from the Worker if `wrangler deploy` leaves it in place. Use Workers & Pages, `rodrigoadones-web`, Settings, Domains & Routes. To my knowledge `wrangler deploy` does not always remove a custom domain that is missing from the config, so the architect should confirm this.
+3. When the custom domain is detached, Cloudflare deletes the DNS record and certificate it created for it.
+
+`wrangler rollback` restores Worker code versions only, not routes or domains.
+
+## Plan
+
+Architect, 2026-12-11. The decision is recorded in ADR 0004 (`docs/adr/0004-production-custom-domain.md`, status proposed).
+
+### Design
+
+The whole repo change is one key in `wrangler.jsonc`. Every existing key stays as it is:
+
+```jsonc
+// Production hostname: wrangler deploy attaches it as a Custom Domain (DNS record + certificate). See ADR 0004.
+"routes": [{ "pattern": "rodrigoadones.com", "custom_domain": true }],
+```
+
+- No `zone_id` or `zone_name`, and no `enabled` or `previews_enabled`. The defaults apply (production on, previews off).
+- No `workers_dev` and no `preview_urls` key (ASSUMPTION-2, kept). The effect of leaving them out changes; see V4 and D1.
+- No change to `astro.config.mjs`, `contracts/`, `src/` or `.github/`.
+- Tests: AC-004-1 to AC-004-4, as the analyst wrote them, with no AC changes. A suggestion for the test-author: wrangler exports `experimental_readRawConfig` and `unstable_readConfig` (`wrangler-dist/cli.d.ts`, line 5009). The DSL helper can read `wrangler.jsonc` with wrangler's own JSONC reader, which avoids a new dependency. A small local parser that strips comments and trailing commas also works. Either is fine, as long as it goes through `tests/acceptance/dsl/`.
+
+### What I verified in the installed wrangler
+
+Version checked: wrangler **4.171.1** (`node_modules/.pnpm/wrangler@4.171.1_…/node_modules/wrangler/`). I read `config-schema.json` and `wrangler-dist/cli.js` statically and ran nothing. "cli.js:N" below means a line in that file.
+
+- **V1. ASSUMPTION-4 holds. `wrangler versions upload` never touches routes or custom domains.**
+  - `versionsUploadHandler` (cli.js:209355) calls `versionsUpload`, then `uploadWorkerVersion` (cli.js:70896). That function only syncs assets and POSTs to `…/scripts/<name>/versions` (cli.js:71013).
+  - It never calls `triggersDeploy` (the function that publishes routes, custom domains and workers.dev; cli.js:60729). Its own output says so: "Changes to triggers (routes, custom domains, cron schedules, etc) must be applied with the command wrangler triggers deploy" (cli.js:71115).
+  - Route validation (`validateRoutes`) runs only when `props.command === "deploy"` (cli.js:70247-70250).
+  - The pre-upload check passes an empty route list for any command other than `deploy` (cli.js:70297).
+  - Result: the preview job (`versions upload --name rodrigoadones-web-preview`) makes no zone call and does not try to claim `rodrigoadones.com`. O4 (the preview token has no zone permission) stays correct, and it acts as a second safeguard.
+- **V2. Rollback: removing the `routes` entry does NOT detach the custom domain.**
+  - `triggersDeploy` calls `publishCustomDomains` only `if (customDomainsOnly.length > 0)` (cli.js:60845).
+  - With no custom-domain entries, no domain API call is made, so the domain stays attached to `rodrigoadones-web`.
+  - wrangler 4.171.1 has no command that deletes a custom domain (I searched for a DELETE on `workers/domains`).
+  - So rollback step 2 is **required**, not conditional. The owner detaches the domain in the dashboard (Workers & Pages, `rodrigoadones-web`, Settings, Domains & Routes).
+  - A side effect of step 1: once `routes` is empty again, the default `workers_dev` goes back to `true` (V4), so the `*.workers.dev` address is re-enabled, with a warning.
+  - `wrangler rollback` only changes versions. The Tasks section already says this.
+- **V3. `zone_name` and `zone_id` are not needed for a custom domain, so AC-004-1 is right as written.**
+  - In `config-schema.json`, `CustomDomainRoute` requires only `pattern` and `custom_domain`, and its optional properties are `enabled` and `previews_enabled`. `ZoneIdRoute` and `ZoneNameRoute` are separate variants.
+  - `publishCustomDomains` (cli.js:60368-60382) sends `zone_id: undefined` and `zone_name: undefined` when the config leaves them out. The API resolves the zone from the hostname.
+  - The zone lookup (`getZoneForRoute`) runs only for ordinary routes (`routesOnly`, cli.js:60788-60816), not for custom domains.
+  - `validateRoutes` rejects `*` and `/` in a custom-domain pattern (cli.js:70179-70187). AC-004-1 forbids both, so it is consistent with wrangler.
+  - Forbidding `zone_name` and `zone_id` has a benefit: the entry cannot point at a zone that does not match the hostname. **I propose no AC change.**
+- **V4. Adding `routes` changes the default for workers.dev. ASSUMPTION-2's premise needs a correction; its decision (no key) stands.**
+  - `getSubdomainValues` (cli.js:61107-61112) computes `workers_dev: config.workers_dev ?? (routes.length === 0)` and `preview_urls: config.preview_urls ?? undefined`.
+  - Today (no routes), workers.dev is **on** by default.
+  - With the custom domain declared, it turns **off**, and the deploy POSTs `{ enabled: false }` to `…/subdomain` (cli.js:61169-61179).
+  - The production Worker's `rodrigoadones-web.<subdomain>.workers.dev` address therefore stops answering.
+  - This is not a first deploy and the key is absent, so `wrangler deploy` prints a warning (cli.js:61180, text from cli.js:61135): "Because 'workers_dev' is not in your wrangler.jsonc, it will be disabled for this deployment by default. To override this setting, you can enable workers.dev by explicitly setting '…' in your wrangler.jsonc."
+  - A second warning appears if the server's `previews_enabled` changes as a result (cli.js:61181-61186). Whether it changes depends on the Cloudflare API when `previews_enabled` is omitted, and I cannot check that statically.
+  - The prompt about a mixed workers.dev and Preview URLs state is skipped in CI (`isNonInteractiveOrCI`, cli.js:61140).
+  - None of this touches the preview Worker. `versions upload` only _reads_ the subdomain, to print a preview URL (cli.js:71098).
+  - A factual correction to the Log: "Deployed rodrigoadones-web triggers" is printed only when at least one target exists (cli.js:60959-60962). With no routes, that target can only be the workers.dev hostname (cli.js:61165-61167). So the earlier deploys most likely did publish `https://rodrigoadones-web.<subdomain>.workers.dev`. The owner can confirm this in the old job logs. Nothing in this plan depends on it.
+- **V5. In CI, wrangler overrides conflicts silently. This makes O2 a hard pre-merge check.**
+  - When stdout is not a TTY (GitHub Actions), `publishCustomDomains` sets `override_existing_origin = true` and `override_existing_dns_record = true` without asking (cli.js:60417-60419). It also swallows a failed changeset preview (cli.js:60390-60398).
+  - So an existing A, AAAA or CNAME record on the apex is **replaced**, and a custom domain held by another Worker in the account is **reassigned**, with no error.
+  - O2 says "fails if one exists". That is true only in an interactive terminal. In CI the conflict is overwritten.
+  - Permission errors still fail loudly. The final PUT to `…/domains/records` throws, `triggersDeploy` raises "Trigger configuration … was only partially updated" (cli.js:60997), and the job turns red before the smoke test runs.
+- **Not verifiable from wrangler: O1's exact token permissions.** wrangler only shows which endpoints it calls: account-scoped `…/workers/scripts/<name>/domains/changeset` and `…/domains/records`, plus `…/subdomain`. The zone permissions in O1 come from Cloudflare's documentation, not from this code. If the first deploy fails with an authorization error, the error names the endpoint that failed.
+
+### Contracts
+
+**No change (ASSUMPTION-3 confirmed).** Reasons:
+
+1. `pnpm contracts` (`harness/scripts/contracts.mjs`) only checks that the public paths in `routes.json` and the post patterns exist in `dist/`, plus `404.html`. An `origin` key would not be read by anything, so it would be a third, unchecked copy of the host, next to `astro.config.mjs` `site` and `wrangler.jsonc`.
+2. `harness/` is protected, so I cannot make the checker read the key.
+3. AC-004-3 already ties the wrangler pattern to the host of `site`, through the built `hreflang` links. That is the drift check the analyst asked about, and it already exists.
+
+There is a proposal for a person in the Log. `contracts/content.ts` is unaffected. No migration is needed: the public paths do not change.
+
+### Rollback (confirmed, with the V2 and V5 corrections)
+
+1. Remove the `routes` entry from `wrangler.jsonc` (T2 change), then merge. The next deploy re-enables workers.dev by default (V4).
+2. **Always** detach `rodrigoadones.com` in the dashboard (Workers & Pages, `rodrigoadones-web`, Settings, Domains & Routes). wrangler does not do it (V2).
+3. Cloudflare then removes the DNS record and certificate it created. This is Cloudflare's documented behaviour, not verified here.
+
+### Decisions for the owner (defaults apply unless the owner says otherwise at approval)
+
+- **D1 (workers.dev):** default: leave `workers_dev` out, as in ASSUMPTION-2. workers.dev becomes disabled implicitly, with the V4 warning in the deploy log. That is also the restrained outcome: one public hostname for the site. The alternative is an explicit `"workers_dev": false`: same effect, no warning, and a rollback would not re-expose workers.dev. It would widen the scope and change AC-004-4. Say so if you prefer it.
+- **D2 (O2 is a hard gate):** because of V5, check O2 _before_ merge. Do not rely on a failed deploy to reveal a conflict.
+
+### Production verification additions (for the reviewer, with PV-004-1 to PV-004-4)
+
+- Record any workers.dev or Preview URLs warning that `wrangler deploy` prints (V4). The expected one is "workers_dev … disabled for this deployment by default".
+- PV-004-1 expects the target line `rodrigoadones.com (custom domain)`. That matches `renderRoute` exactly (cli.js:60276). After this change, no workers.dev URL should appear among the targets.
+
+## Log
+
+- 2026-12-11: facts at the time of writing:
+  - The `deploy` job (`pnpm exec wrangler deploy`, then the smoke test with curl against https://rodrigoadones.com) fails with `/ -> 000`. It also failed on F-002's merge.
+  - `wrangler deploy` itself succeeds ("Uploaded rodrigoadones-web", "Deployed rodrigoadones-web triggers") but lists no URL, because `wrangler.jsonc` declares no route or custom domain and workers.dev does not seem to be in use.
+  - `rodrigoadones.com` has Cloudflare nameservers (anuj/clarissa.ns.cloudflare.com) but no A or AAAA records, and `curl` reports "Could not resolve host". The same holds for www.
+  - The permissions of the production API token are unknown.
+- 2026-12-11: the owner chose option A (quoted under Intent). The feature doc was written by the analyst on branch `f004/custom-domain` and left at `status: draft`, `phase: spec` for the architect.
+- 2026-12-11: `contracts/` reviewed. `routes.json` (paths) and `content.ts` (schema) need no change (ASSUMPTION-3).
+- 2026-12-11 (proposal for a person; `.github/workflows/ci.yml` is protected):
+  1. Add a 404 check to the production smoke test, for example `/does-not-exist/` expecting 404, so PV-004-3 is automated.
+  2. Consider a longer retry window on the first deploy after a domain change, for certificate issuance.
+  3. Consider making the smoke-test host a single variable, shared with `wrangler.jsonc`.
+- 2026-12-11 (architect): Plan written. ADR 0004 created (proposed). No contract change. Checked statically against wrangler 4.171.1:
+  - ASSUMPTION-4 holds (V1).
+  - Rollback always needs a manual detach in the dashboard (V2).
+  - AC-004-1 is right to forbid `zone_id` and `zone_name` (V3).
+  - Adding `routes` turns workers.dev off by default and prints a warning (V4).
+  - In CI, wrangler silently overrides conflicting DNS records and other Workers' domains (V5), so O2 must be checked before merge.
+  - Corrections to analyst text are recorded in the Plan only, not edited in place: O2's "fails if one exists" holds only in an interactive terminal, and the earlier deploy most likely listed a workers.dev URL.
+- 2026-12-11 (architect; proposal for a person, `harness/` is protected): if a contract for the canonical origin is wanted later, extend `harness/scripts/contracts.mjs` to read an `origin` key in `contracts/routes.json` and compare it with `site` and with the `wrangler.jsonc` custom-domain pattern. Until a checker reads it, adding the key would be an unchecked third copy, so this plan does not add it.
+- 2026-12-11: **BLOCKED: waiting for the person's approval of the plan** (T2 rule). The doc stays at `status: draft`, `phase: spec`. Before approving, Rodrigo should:
+  - answer both open questions (www; O1 to O3);
+  - accept or override D1 (workers.dev) and D2 (O2 before merge);
+  - set `status: in-progress`, `phase: tests`.
