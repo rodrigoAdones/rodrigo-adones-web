@@ -10,3 +10,9 @@ tags: [delivery]
 This is a sample post. It will be replaced with real content.
 
 Read [the blog](/en/blog/).
+
+```ts
+// Lead time in days
+const leadTime = 4;
+const unit = 'days';
+```

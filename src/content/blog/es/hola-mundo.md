@@ -10,3 +10,9 @@ tags: [delivery]
 Este es un artículo de ejemplo. Se reemplazará por contenido real.
 
 Lee [el blog](/blog/).
+
+```ts
+// Lead time in days
+const leadTime = 4;
+const unit = 'days';
+```
