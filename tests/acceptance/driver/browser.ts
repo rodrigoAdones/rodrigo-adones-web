@@ -105,22 +105,36 @@ export class BrowserDriver {
 
   async recordThemeAttribute(): Promise<void> {
     await this.page.addInitScript(() => {
-      const record = { atBody: '__unset__', everSet: false };
-      (window as unknown as { __themeRecord: typeof record }).__themeRecord = record;
-      let attached = false;
-      const attributes = new MutationObserver(() => {
-        if (document.documentElement.hasAttribute('data-theme')) record.everSet = true;
-      });
+      type Mutation = { oldValue: string | null; value: string | null };
+      const record = { atBody: '__unset__', mutations: [] as Mutation[] };
+      const w = window as unknown as {
+        __themeRecord: typeof record;
+        __themeObserver: MutationObserver | null;
+      };
+      w.__themeRecord = record;
+      const collect = (records: MutationRecord[]) => {
+        for (const r of records) {
+          record.mutations.push({
+            oldValue: r.oldValue,
+            value: (r.target as Element).getAttribute('data-theme'),
+          });
+        }
+      };
+      let attributes: MutationObserver | null = null;
+      w.__themeObserver = null;
       const check = () => {
         const html = document.documentElement;
-        if (html && !attached) {
-          attached = true;
-          attributes.observe(html, { attributes: true, attributeFilter: ['data-theme'] });
-          if (html.hasAttribute('data-theme')) record.everSet = true;
+        if (html && !attributes) {
+          attributes = new MutationObserver(collect);
+          w.__themeObserver = attributes;
+          attributes.observe(html, { attributes: true, attributeFilter: ['data-theme'], attributeOldValue: true });
+          // An attribute already present when the observer starts is a change nobody can see the old value of.
+          if (html.hasAttribute('data-theme')) {
+            record.mutations.push({ oldValue: null, value: html.getAttribute('data-theme') });
+          }
         }
         if (html && document.body && record.atBody === '__unset__') {
           record.atBody = html.getAttribute('data-theme') ?? '__none__';
-          if (html.hasAttribute('data-theme')) record.everSet = true;
         }
       };
       new MutationObserver(check).observe(document, { childList: true, subtree: true });
@@ -136,10 +150,21 @@ export class BrowserDriver {
     return value === '__none__' ? null : value;
   }
 
-  async themeAttributeWasEverSet(): Promise<boolean> {
-    return this.page.evaluate(
-      () => (window as unknown as { __themeRecord: { everSet: boolean } }).__themeRecord.everSet,
-    );
+  // Every change of data-theme on <html> since the start of the navigation, including undone ones.
+  async themeAttributeMutations(): Promise<{ oldValue: string | null; value: string | null }[]> {
+    return this.page.evaluate(() => {
+      const w = window as unknown as {
+        __themeRecord: { mutations: { oldValue: string | null; value: string | null }[] };
+        __themeObserver: MutationObserver | null;
+      };
+      for (const r of w.__themeObserver?.takeRecords() ?? []) {
+        w.__themeRecord.mutations.push({
+          oldValue: r.oldValue,
+          value: (r.target as Element).getAttribute('data-theme'),
+        });
+      }
+      return w.__themeRecord.mutations;
+    });
   }
 
   async htmlAttribute(name: string): Promise<string | null> {
@@ -181,11 +206,46 @@ export class BrowserDriver {
     return this.siteOrigin;
   }
 
-  async loadFont(family: string, weight: number, style: 'normal' | 'italic') {
+  // Loads the face for the request, then looks for a declared face that really covers it: same family,
+  // same declared style, a declared weight (single value or range) that includes the weight, status loaded.
+  // The browser substituting another face does not count.
+  async declaredFaceFor(family: string, weight: number, style: 'normal' | 'italic') {
     return this.page.evaluate(
       async ([f, w, s]) => {
-        const faces = await document.fonts.load(`${s} ${w} 16px "${f}"`, 'Hola ñ');
-        return { matched: faces.length, allLoaded: faces.every((face) => face.status === 'loaded') };
+        await document.fonts.load(`${s} ${w} 16px "${f}"`, 'Hola ñ');
+        const target = Number(w);
+        const unquote = (v: string) => v.trim().replace(/^["']|["']$/g, '');
+        const covers = (declared: string) => {
+          const words: Record<string, number> = { normal: 400, bold: 700 };
+          const nums = declared
+            .trim()
+            .split(/\s+/)
+            .map((x) => words[x] ?? Number(x));
+          const [min, max] = nums.length === 1 ? [nums[0], nums[0]] : [nums[0], nums[1]];
+          return min <= target && target <= max;
+        };
+        const loadedFaces = [...document.fonts].filter(
+          (face) => unquote(face.family) === f && face.style === s && covers(face.weight) && face.status === 'loaded',
+        ).length;
+        const urls: string[] = [];
+        for (const sheet of [...document.styleSheets]) {
+          let rules: CSSRule[];
+          try {
+            rules = [...sheet.cssRules];
+          } catch {
+            continue;
+          }
+          for (const rule of rules) {
+            if (!(rule instanceof CSSFontFaceRule)) continue;
+            const style2 = rule.style.getPropertyValue('font-style').trim() || 'normal';
+            const weight2 = rule.style.getPropertyValue('font-weight').trim() || 'normal';
+            if (unquote(rule.style.getPropertyValue('font-family')) !== f || style2 !== s || !covers(weight2)) continue;
+            for (const m of rule.style.getPropertyValue('src').matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
+              urls.push(new URL(m[1], sheet.href ?? location.href).href);
+            }
+          }
+        }
+        return { loadedFaces, urls };
       },
       [family, String(weight), style] as const,
     );
@@ -536,6 +596,23 @@ export class BrowserDriver {
       };
     });
     return { text, style, ...geometry };
+  }
+
+  // Inline code spans containing the text, in the first paragraph of the post body.
+  async inlineCodeInFirstParagraph(text: string) {
+    const code = this.page.getByTestId('running-text').locator('p').first().locator('code', { hasText: text });
+    return code.evaluateAll((els) =>
+      els.map((el) => {
+        const cs = getComputedStyle(el);
+        return {
+          text: (el.textContent ?? '').trim(),
+          fontFamily: cs.fontFamily,
+          fontSize: cs.fontSize,
+          lineHeight: cs.lineHeight,
+          fontWeight: cs.fontWeight,
+        };
+      }),
+    );
   }
 
   async postSectionHeadings() {

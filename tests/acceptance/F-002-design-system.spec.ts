@@ -285,6 +285,7 @@ test('AC-002-9: the resolved theme is in place before the body exists, with no s
       await site.visitPost('es', 'hola-mundo');
       // Then data-theme already carries the stored value when body first exists
       expect(await site.themeAttributeWhenBodyAppeared(), `stored ${stored}, system ${system}`).toBe(stored);
+      expect((await site.themeAttributeMutations()).at(-1)?.value, `stored ${stored}: final value`).toBe(stored);
       expect(await site.activeTheme()).toBe(stored);
     } finally {
       await site.leave();
@@ -298,7 +299,8 @@ test('AC-002-9: the resolved theme is in place before the body exists, with no s
     await site.watchThemeWhileLoading();
     await site.visitPost('es', 'hola-mundo');
     expect(await site.themeAttributeWhenBodyAppeared()).toBeNull();
-    expect(await site.themeAttributeWasEverSet()).toBe(false);
+    // every mutation of data-theme is recorded with its old value, and there are none, not even a transient one
+    expect(await site.themeAttributeMutations()).toEqual([]);
     expect(await site.activeTheme()).toBe('ink');
   } finally {
     await site.leave();
@@ -541,6 +543,26 @@ test('AC-002-20: plain-text fences are labelled with their name, a fence with no
   }
 });
 
+test('AC-002-21: inline code in the post text uses the code type style', async ({ page }) => {
+  const site = new Site(page);
+  // Given the inline code span astro.config.mjs in the first paragraph of both fixture posts, in both themes
+  for (const theme of THEMES) {
+    for (const { lang, slug } of FIXTURE_POSTS) {
+      await site.systemPrefers(systemFor(theme));
+      // When a visitor opens the post
+      await site.visitPost(lang, slug);
+      // Then the span is found, in IBM Plex Mono at 15px/24px, weight 400
+      const spans = await site.inlineCodeInFirstParagraph('astro.config.mjs');
+      expect(spans.length, `${slug} in ${theme}: inline code span found`).toBe(1);
+      const [span] = spans;
+      expect(span.fontFamily.replace(/"/g, '').startsWith('IBM Plex Mono'), `${slug} in ${theme}: font`).toBe(true);
+      expect(span.fontSize, `${slug} in ${theme}: size`).toBe('15px');
+      expect(span.lineHeight, `${slug} in ${theme}: line height`).toBe('24px');
+      expect(span.fontWeight, `${slug} in ${theme}: weight`).toBe('400');
+    }
+  }
+});
+
 test('AC-002-15: links follow the Links and focus rules of the design system', async ({ page }) => {
   test.slow();
   const site = new Site(page);
@@ -642,7 +664,7 @@ test('AC-002-16: fonts come from the site origin and nothing is requested from a
   await site.reload();
   // Then every request goes to the site origin
   expect(site.requestOrigins()).toEqual([site.ownOrigin()]);
-  // And every required weight and style can be loaded
+  // And each of the nine required faces is matched by a declared, loaded face of the same family and style whose weight range includes it
   const required = [
     ...[400, 500, 600].flatMap((w) => (['normal', 'italic'] as const).map((s) => ['Newsreader', w, s] as const)),
     ['IBM Plex Mono', 400, 'normal'] as const,
@@ -650,9 +672,17 @@ test('AC-002-16: fonts come from the site origin and nothing is requested from a
     ['IBM Plex Mono', 400, 'italic'] as const,
   ];
   for (const [family, weight, style] of required) {
-    const result = await site.loadFont(family, weight, style);
-    expect(result.matched, `${family} ${weight} ${style}: a face is declared`).toBeGreaterThan(0);
-    expect(result.allLoaded, `${family} ${weight} ${style}: loaded`).toBe(true);
+    const face = await site.declaredFaceFor(family, weight, style);
+    const which = `${family} ${weight} ${style}`;
+    expect(face.loadedFaces, `${which}: a loaded declared face covers it`).toBeGreaterThan(0);
+    expect(face.urls.length, `${which}: the declared face has a source`).toBeGreaterThan(0);
+    for (const url of face.urls) {
+      expect(url.startsWith(`${site.ownOrigin()}/`), `${which}: ${url} is on the site origin`).toBe(true);
+    }
+    expect(
+      face.urls.some((url) => site.fontRequestUrls().includes(url)),
+      `${which}: its file was requested`,
+    ).toBe(true);
   }
   // And the font files, however many, come from the site origin
   const fontRequests = site.fontRequestUrls();

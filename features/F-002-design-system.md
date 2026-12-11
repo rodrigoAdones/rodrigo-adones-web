@@ -1,8 +1,8 @@
 ---
 id: F-002
 tier: T2
-status: review
-phase: review
+status: in-progress
+phase: tests
 triggers: [astro-config]
 flag: null
 links:
@@ -113,7 +113,7 @@ AC-002-9 (REQ-002-7)
 Given a stored choice that differs from the system (a stored `ink` with the system set to light, and a stored `paper` with the system set to dark)
 When a visitor opens `/blog/hola-mundo/`
 Then by the time the page `<body>` element first exists, `<html>` already carries `data-theme` with the stored value, so no frame is painted in the system theme first
-And given no stored choice with the system set to dark, `<html>` never receives a `data-theme` attribute during the load and the page is in `ink` once loaded: the theme comes from the stylesheet, not from a script that switches it after rendering
+And given no stored choice with the system set to dark, every mutation of the `data-theme` attribute on `<html>` (each one recorded with its old value) from the start of the navigation until the page has loaded is recorded, and there are none: not even a transient one, such as the attribute being set and removed again within the same task. The page is in `ink` once loaded: the theme comes from the stylesheet, not from a script that switches it after rendering
 
 AC-002-10 (REQ-002-8)
 Given any page in Spanish and in English
@@ -168,7 +168,7 @@ AC-002-16 (REQ-002-13)
 Given an empty browser cache
 When a visitor opens every view, activates the theme toggle and reloads
 Then every network request goes to the site's own origin, with none to any other origin (Google Fonts included)
-And Newsreader can be loaded at weights 400, 500 and 600, each in normal and italic, and IBM Plex Mono at 400 and 500 normal and at 400 italic, all from the site's own origin. One variable face may cover several weights of the same style (DECISION-8, DECISION-9)
+And each of these nine required faces is matched by a declared font face that has loaded from the site's own origin: Newsreader 400, 500 and 600 normal; Newsreader 400, 500 and 600 italic; IBM Plex Mono 400 and 500 normal; IBM Plex Mono 400 italic. A declared face matches a required face only when its family is the same, its declared style is the same (`normal` or `italic`), and its declared weight (a single value, or a range such as `200 800`) includes the required weight. A face of the other style, or one whose weight does not include the required weight, does not count, even if the browser would substitute it when rendering. So removing any one of the declared faces (for example IBM Plex Mono 500 normal) makes the check fail. One variable face may cover several weights of the same style (DECISION-8, DECISION-9)
 
 AC-002-17 (REQ-002-14)
 Given any view in both themes, with the theme toggle focused and not focused, and with the pointer over a navigation link
@@ -199,6 +199,13 @@ And the block whose fence has no language has no label above it
 And all three kinds of block have the same block styling as AC-002-14 (background, border, radius, padding, and IBM Plex Mono at 15px/24px on the rendered text)
 (Source: README, Code: "Label every block with a `label` above it naming the file or language". Owner decisions: DECISION-10, DECISION-11; label text: ASSUMPTION-25.)
 
+AC-002-21 (REQ-002-1)
+Given the inline code span `astro.config.mjs` in the first paragraph of `/blog/hola-mundo/` and of `/en/blog/hello-world/` (ASSUMPTION-12), in both themes
+When a visitor opens the post
+Then the rendered inline code element has a computed font family whose first entry is IBM Plex Mono, at 15px with a 24px line height and weight 400 (the `code` type style in `tokens.css`)
+And the check fails if the inline code span is not found, so it cannot pass vacuously
+(Source: README, Typography: "`code` for code blocks, inline code and every number in a table". The README sets no background, padding, border or colour for inline code; see ASSUMPTION-27.)
+
 ## Assumptions
 
 - ASSUMPTION-1: the site imports `design-system/tokens.css` directly (it does not copy it) and uses its type style classes instead of restating sizes. Without an override, `<html>` has no `data-theme` and the `prefers-color-scheme` block in `tokens.css` picks the theme. An explicit choice sets `data-theme="paper"` or `data-theme="ink"` on `<html>`, which wins over the system. Reversible.
@@ -208,11 +215,13 @@ And all three kinds of block have the same block styling as AC-002-14 (backgroun
 - ASSUMPTION-8: post titles use `display` (or `h1` below 640px) and page titles use `h1`, all inside an `<h1>` element (a single `<h1>` per page, which the existing DSL's `title()` relies on). The home title is the name "Rodrigo Adones" in Newsreader 500, as "Name and logo" requires.
 - ASSUMPTION-9: the text column sits on the left page margin and is not centred on wide screens ("Align everything to a left edge"). The header aligns to the same left edge.
 - ASSUMPTION-11: the site header is separated from the content by a `hairline` rule in `rule`, and post list items by `hairline` rules. No boxes or cards.
-- ASSUMPTION-12 (confirmed by the owner after review 1, DECISION-13; fixture revised after review 1): there is no real post with code, section headings or inline links yet, so the published placeholder posts `src/content/blog/es/hola-mundo.md` and `src/content/blog/en/hello-world.md` are the acceptance fixtures. They must stay until real posts take over that role. Each keeps `tags: [delivery]`. The body of each, in this order, after the existing first paragraph:
+- ASSUMPTION-12 (confirmed by the owner after review 1, DECISION-13; fixture revised after reviews 1 and 2): there is no real post with code, section headings or inline links yet, so the published placeholder posts `src/content/blog/es/hola-mundo.md` and `src/content/blog/en/hello-world.md` are the acceptance fixtures. They must stay until real posts take over that role. Each keeps `tags: [delivery]`. The full body of each, in this order. The first paragraph is the existing one plus one sentence with an inline code span, added after review 2:
 
   Spanish (`hola-mundo.md`):
 
   ````md
+  Este es un artículo de ejemplo. Se reemplazará por contenido real. La configuración vive en `astro.config.mjs`.
+
   ## Qué mido
 
   Lee [el blog](/blog/).
@@ -235,6 +244,8 @@ And all three kinds of block have the same block styling as AC-002-14 (backgroun
   English (`hello-world.md`):
 
   ````md
+  This is a sample post. It will be replaced with real content. The configuration lives in `astro.config.mjs`.
+
   ## What I measure
 
   Read [the blog](/en/blog/).
@@ -254,7 +265,7 @@ And all three kinds of block have the same block styling as AC-002-14 (backgroun
   ```
   ````
 
-  The Spanish comment and string are in Spanish, so the post stays in one language (README, Content fundamentals). Identifiers and the command are code, not prose, and are the same in both. The Spanish post uses `text` and the English one `plaintext`, so both explicit plain-text spellings are covered by an acceptance test; `txt` is covered by the unit test of the label function. The fixture text avoids characters outside the Latin font subset (for example `→`).
+  The Spanish comment and string are in Spanish, so the post stays in one language (README, Content fundamentals). Identifiers and the command are code, not prose, and are the same in both. The Spanish post uses `text` and the English one `plaintext`, so both explicit plain-text spellings are covered by an acceptance test; `txt` is covered by the unit test of the label function. The fixture text avoids characters outside the Latin font subset (for example `→`). The inline code span is a file name, the same in both languages, and it appears nowhere else in the posts, so tests cannot confuse it with text inside a code block.
 
 - ASSUMPTION-13: the code block label shows only the fence language in uppercase (`TS`). File names ("DEPLOY.YML") would need a Markdown meta syntax and are deferred.
 - ASSUMPTION-14: fonts are WOFF2 files committed to the repo (or taken from an npm package at build time) and served from the site's origin, with `font-display: swap`, a `preload` only for Newsreader 400 normal, and the Latin subset, which covers Spanish (á, é, í, ó, ú, ñ, ¿, ¡). Characters outside the subset fall back to the next font in the token stack. The SIL OFL licence files are shipped alongside the fonts. Downloading files at build time is not a request "from the site", because visitors' browsers never contact a third party. (Partly superseded: DECISION-8 replaces the static Newsreader weights with variable files and moves the preload to the roman variable file. DECISION-9 adds IBM Plex Mono 400 italic.)
@@ -262,6 +273,8 @@ And all three kinds of block have the same block styling as AC-002-14 (backgroun
 - ASSUMPTION-16: theme resolution (stored value + system preference → theme, and the next theme on toggle) and kicker formatting live as pure functions in `src/lib/`, covered by unit and mutation tests. The inline script and the toggle are plain scripts, not a React island, because they must run before first paint and need no React.
 - ASSUMPTION-17: superseded after review 1 by DECISION-12.
 - ASSUMPTION-25 (after review 1): the label of an explicit plain-text fence follows the same rule as every other label (ASSUMPTION-13): the fence identifier as written, set in `label` and so uppercased by CSS. `text` reads "TEXT", `txt` reads "TXT" and `plaintext` reads "PLAINTEXT". It is not translated, because it names a code format, like "TS", rather than being prose, and the Markdown highlighter does not know the post's language. Reversible: a single normalised label (for example "TEXT" for all three) is a one-line change in the label function.
+- ASSUMPTION-26: accepted by the owner; now DECISION-14.
+- ASSUMPTION-27 (after review 2): the README gives inline code only its type (`code`). So inline code gets the `code` type style and nothing else: no background, no padding, no border, no radius, and the colour inherited from the surrounding text (`--ink` in a paragraph, `--signal` inside a running-text link). This is the most restrained option: it adds no surface or box, which "Editorial calm" and "no boxes" favour, and it spends no colour. If inline code later needs a ground, `paper-raised` (as on code blocks) would be the natural proposal for a person. Like ASSUMPTION-18 and DECISION-14, applying `code` to Markdown output that cannot take the `.code` class may restate its values, with tokens only and a sync comment.
 
 ## Decisions
 
@@ -285,6 +298,11 @@ Owner's answers to the questions in review 1 (`reports/review/F-002.md`), verbat
 - DECISION-12 (was ASSUMPTION-17; owner: "2. ok", with the review's suggestion): Blog keeps the active (`--ink`) styling while reading a post, but `aria-current="page"` goes only on an exact page match (Home on the home pages, Blog on the blog indexes, About on the about pages). On post routes no navigation link has any `aria-current` attribute. Omitting it, rather than using `aria-current="true"`, was chosen because it is the most conservative option: no screen-reader announcement that following the link would contradict. The visual active state is a class, not an ARIA state. Nothing is current on the not-found page, and the language switch is never current.
 - DECISION-13 (confirms ASSUMPTION-12; owner: "3. as a test"): the published placeholder posts stay as the acceptance fixtures, with the revised content in ASSUMPTION-12. Replacing their copy later needs coordinated test edits.
 
+Owner's reply to review 2 (`reports/review/F-002.md`, "approve with changes"), verbatim: "fix them". On ASSUMPTION-26, which he accepted when he approved the revision after review 1, verbatim: "I am ok".
+
+- DECISION-14 (was ASSUMPTION-26; owner: "I am ok"): Markdown `##` headings in post bodies cannot take the `.h2` class, so `.prose h2` restates the `.h2` values from `tokens.css` (Newsreader via `var(--font-serif)`, 28px/34px, weight 500), with a comment to keep the two in sync. Keeping those values in two places is accepted until the design system offers type styles usable outside classes (log proposal (c)).
+- DECISION-15 (implementation level, review 2 finding 4; owner: "fix them"): an author-written `no-language` fence identifier is an explicit identifier like any other, so it is labelled "NO-LANGUAGE" (the identifier as written, uppercased by CSS, per ASSUMPTION-25). Whether a fence had an identifier at all must be tracked apart from the language passed to the highlighter, through a marker an author cannot write as a fence identifier (for example a separate property or data attribute set by the Markdown plugin, not a language alias). An author cannot then collide with it. DECISION-10 still holds: only a fence with no identifier gets no label. One regression unit test covers both inputs, a fence with no identifier (no label) and a fence written as `no-language` (label "NO-LANGUAGE"). No AC is added: this is a robustness case of AC-002-20, and a `no-language` fixture block would only add noise to the placeholder posts.
+
 ## Open questions
 
 None.
@@ -306,6 +324,10 @@ Revision after review 1 (redo; the test-author first updates the tests for AC-00
 - [ ] T2-R1 (redoes part of T2): Markdown `##` headings in post bodies render with the `h2` type style, 28px/34px, weight 500, in both themes; the `## Qué mido` / `## What I measure` headings are added to the fixtures (covers AC-002-1)
 - [ ] T3-R1 (redoes part of T3): `aria-current="page"` only on an exact page match, with no `aria-current` on post routes, keeping the Blog link's active styling there (covers AC-002-15)
 - [ ] T7-R1 (redoes part of T7): the inner `<code>` and its tokens inherit the block's `code` typography (IBM Plex Mono 15px/24px); explicit `text`, `txt` and `plaintext` fences are labelled with their identifier, a fence with no language gets no label; the fixture comment and string are translated in the Spanish post, and the `text`, `plaintext` and no-language fixture blocks are added (covers AC-002-14, AC-002-20)
+
+Revision after review 2 (redo; the test-author first tightens the tests for AC-002-9 and AC-002-16 and writes the one for AC-002-21):
+
+- [ ] T7-R2 (redoes part of T7): inline Markdown code in post bodies gets the `code` type style (IBM Plex Mono 15px/24px, weight 400) and nothing else (ASSUMPTION-27); the `astro.config.mjs` sentence is added to the first paragraph of both fixture posts (ASSUMPTION-12); the omitted-language marker no longer collides with an author-written `no-language` identifier, with one regression unit test for both inputs (DECISION-15) (covers AC-002-21, AC-002-20)
 
 ## Plan
 
@@ -411,7 +433,7 @@ markdown: {
 - **Fallback:** if the Shiki `root` hook cannot replace the `<pre>` with a `<figure>` under Sätteri, the wrapping moves to a Sätteri `hastPlugins` entry (`ctx.wrapNode`) in the same `markdown` block. Record that in the log.
 - **CSS (`code.css`):** `.code-block { margin: 0; }` (same edges as the paragraphs). `pre` gets `background-color: var(--paper-raised)`, `border: var(--hairline) solid var(--rule)`, `border-radius: var(--radius-sm)`, `padding: var(--space-4)`, `color: var(--ink)` and `overflow-x: auto`. `.code-keyword { font-weight: 500; }`, `.code-comment { color: var(--ink-muted); font-style: italic; }`. The label gets `margin-block-end: var(--space-2)` and `--ink-muted`.
 - **Fixture block:** added to the two fixture posts (below).
-- **Out of scope:** inline `code` and Markdown `##` headings inside posts are not styled by F-002 (no fixture uses them). Proposal in the log. **Revised after review 1:** Markdown `##` headings are now in scope (AC-002-1, T2-R1), and the inner `<code>` must carry the block typography (AC-002-14, T7-R1). Inline `code` stays out of scope.
+- **Out of scope:** inline `code` and Markdown `##` headings inside posts are not styled by F-002 (no fixture uses them). Proposal in the log. **Revised after review 1:** Markdown `##` headings are now in scope (AC-002-1, T2-R1), and the inner `<code>` must carry the block typography (AC-002-14, T7-R1). Inline `code` stays out of scope. **Revised after review 2:** inline `code` is now in scope too (AC-002-21, ASSUMPTION-27, T7-R2).
 
 ### Pure functions in `src/lib/` and their unit tests
 
@@ -658,3 +680,17 @@ Still open, and none of these is a question about the plan:
   - T3-R1: `src/lib/nav.ts` (`navLinkState`) decides `active` (class `is-active`, `--ink`) and `aria-current`. `Base.astro` takes `exact` (default true); posts pass `exact={false}`, so Blog stays active with no `aria-current`.
   - T7-R1, no-language fences: Markdown gives a fence with no language and an explicit `plaintext` fence the same language, so the label cannot tell them apart in the Shiki transformer. A small Markdown plugin (`unlabelledFencePlugin` in `src/lib/code.ts`) renames a fence with no language to the alias `no-language`, `shikiConfig.langAlias` maps it to `plaintext`, and `codeLabel` returns no label for it. The transformer still wraps it in `code-block` and reports `data-language="plaintext"`. Markdown plugins are passed through `markdown.processor: satteri({ mdastPlugins })`, which needed `@astrojs/markdown-satteri` as a devDependency pinned to 0.4.10 (the version Astro already resolves; pnpm does not let the config import it otherwise). This is another `astro.config.mjs` change inside the approved `markdown` block, and a new devDependency for Rodrigo to confirm.
   - T7-R1, inner code font: `.code-block code { font: inherit }`, so `<code>` and its tokens take the block's IBM Plex Mono 15px/24px.
+- 2026-12-10: **revision after review 2.** Codex approved with changes (`reports/review/F-002.md`). Rodrigo: "fix them". He accepted ASSUMPTION-26 with "I am ok", so it is now DECISION-14. Spec changes, finding by finding:
+  - **Finding 1 (medium, inline code):** new AC-002-21 (REQ-002-1). Inline Markdown code in the fixture posts renders in IBM Plex Mono at 15px/24px, weight 400 (`code`), in both themes, and the check fails if the span is missing. The README states only the type for inline code, so everything else (no background, padding, border or radius; inherited colour) is ASSUMPTION-27. Both fixtures get the sentence with `astro.config.mjs` in their first paragraph (ASSUMPTION-12).
+  - **Finding 2 (medium, font faces):** AC-002-16 now requires each of the nine required faces to be matched by a loaded, declared face with the same family and style and a weight (or range) that includes it. A substituted face does not count, so removing any one declared face fails the test.
+  - **Finding 3 (medium, transient theme):** AC-002-9 now requires that a load with no stored choice produce no `data-theme` mutation at all on `<html>` (each mutation recorded with its old value), not even one set and removed within the same task.
+  - **Finding 4 (low, `no-language` collision):** DECISION-15. An author-written `no-language` identifier is labelled "NO-LANGUAGE". An omitted language is tracked through a marker an author cannot write, not through a language alias. It is covered by one regression unit test with both inputs; no AC is added. This supersedes the `no-language` alias described in the implementer's T7-R1 entry above.
+  - **Plan:** the T7 "Out of scope" line is marked "Revised after review 2" (inline `code` now in scope). The rest of the plan needs no change. The `##` mechanism is DECISION-14, and the font-face and mutation checks are test-side.
+  - **Tasks to redo:** T7 (as T7-R2: inline code style, the fixture sentence, the omitted-language marker and its regression unit test). No other implementation task is affected. Findings 2 and 3 are test-only: the current implementation is expected to pass the tightened tests.
+  - **Tests to redo first:** tighten AC-002-9 and AC-002-16 in the DSL/driver, and write AC-002-21. Until then, `pnpm trace` reports AC-002-21 as untested.
+  - **Still open for Rodrigo (carried over):** confirming the `@astrojs/markdown-satteri` devDependency from the T7-R1 entry.
+  - **Status and phase:** left at `status: review`, `phase: review` for Rodrigo, who switches the feature to `status: in-progress`, `phase: tests` (as after review 1).
+- 2026-12-10: test-author, revision after review 2. AC-002-9 now records every `data-theme` mutation on `<html>` with its old value (a MutationObserver with `attributeOldValue`, started when `<html>` appears and drained with `takeRecords` on read); a load with no stored choice must give none. AC-002-16 now requires, for each of the nine faces, a loaded `FontFace` with the same family and declared style whose declared weight (single value or range) includes the weight, plus its `@font-face` source URLs on the site origin and requested. AC-002-21 is new (inline code span `astro.config.mjs`, first paragraph of both fixtures, both themes, fails if not found).
+  - **Results on the current build:** AC-002-9 and AC-002-16 pass (no defect found); AC-002-21 fails because the fixture sentence is missing (0 spans found). All other tests pass.
+  - **Sharpness checks (temporary edits in `dist/`, rebuilt afterwards):** removing each of the five `@font-face` rules in turn made AC-002-16 fail, including IBM Plex Mono 500 normal. Injecting a head script that set and removed `data-theme` in the same task made AC-002-9 fail with two recorded mutations.
+  - **Limits:** the recorder starts when `<html>` exists; the init script runs before page scripts, so it cannot miss a head script, but the old value of an attribute present at start is reported as `null`. The font check reads declared faces from same-origin stylesheets only (cross-origin sheets are unreadable, and a third-party sheet would also fail the origin check).

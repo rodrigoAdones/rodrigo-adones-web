@@ -167,8 +167,9 @@ export class Site {
     return this.driver.themeAttributeWhenBodyAppeared();
   }
 
-  themeAttributeWasEverSet() {
-    return this.driver.themeAttributeWasEverSet();
+  // Every change of data-theme on <html> since the navigation started, each with its old value.
+  themeAttributeMutations() {
+    return this.driver.themeAttributeMutations();
   }
 
   themeAttribute() {
@@ -282,6 +283,11 @@ export class Site {
     return this.driver.codeLabel(index);
   }
 
+  // Inline code spans with this text in the first paragraph of the post body.
+  inlineCodeInFirstParagraph(text: string) {
+    return this.driver.inlineCodeInFirstParagraph(text);
+  }
+
   // Section headings (h2) inside the post body.
   postSectionHeadings() {
     return this.driver.postSectionHeadings();
@@ -343,7 +349,8 @@ export class Site {
     return this.driver.fontRequestUrls();
   }
 
-  loadFont(family: FontSystem, weight: number, style: 'normal' | 'italic') {
-    return this.driver.loadFont(family, weight, style);
+  // A loaded, declared font face of the site that covers this family, weight and style; and where it came from.
+  declaredFaceFor(family: FontSystem, weight: number, style: 'normal' | 'italic') {
+    return this.driver.declaredFaceFor(family, weight, style);
   }
 }
