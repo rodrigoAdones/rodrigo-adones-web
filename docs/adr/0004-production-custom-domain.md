@@ -1,6 +1,6 @@
 # 0004. Production hostname as a Worker Custom Domain declared in wrangler.jsonc
 
-Date: 2026-12-11 · Status: proposed
+Date: 2026-12-11 · Status: accepted
 
 ## Context
 

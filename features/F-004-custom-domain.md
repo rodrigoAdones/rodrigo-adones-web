@@ -1,8 +1,8 @@
 ---
 id: F-004
 tier: T2
-status: review
-phase: review
+status: in-progress
+phase: tests
 triggers: [hosting]
 flag: null
 links:
@@ -55,9 +55,9 @@ AC-004-1 to AC-004-3 are checked in the repo, before deploy, by acceptance tests
 AC-004-1 (REQ-004-1)
 Given `wrangler.jsonc` in the repo
 When its `routes` are read
-Then there is exactly one entry with `pattern` equal to `rodrigoadones.com` and `custom_domain` equal to `true`
-And that pattern has no scheme (`https://`), no path (`/`), no port and no wildcard (`*`)
-And the entry has no `zone_id` or `zone_name` (a custom domain resolves its zone from the hostname)
+Then there is exactly one entry with `pattern` equal to `rodrigoadones.com` and `custom_domain` equal to `true` (exact equality with the apex already rules out a scheme, path, port or wildcard)
+And the entry has no `zone_id` or `zone_name` key (a custom domain resolves its zone from the hostname)
+And the entry has no `enabled` key (the Plan specifies none; `"enabled": false` would leave the hostname declared but the production binding off)
 And the rest of the Worker configuration stays as it was (REQ-004-4): `name` is `rodrigoadones-web`, `assets.directory` is `./dist`, `assets.not_found_handling` is `404-page`, and there is no `main` key
 
 AC-004-2 (REQ-004-2)
@@ -77,7 +77,13 @@ These items are not traced to tests, and they cannot be checked before deploy. T
 
 - PV-004-1 (REQ-004-5, REQ-004-1): the output of `wrangler deploy` in the `deploy` job lists `rodrigoadones.com (custom domain)` among the triggers it deployed.
 - PV-004-2 (REQ-004-5): the existing "Production smoke test" step in `.github/workflows/ci.yml` prints `-> 200 (ok: yes)` for `/`, `/en/`, `/blog/` and `/en/blog/`, and the `deploy` job is green.
-- PV-004-3 (REQ-004-5): a request for a route that does not exist on `https://rodrigoadones.com` returns status 404 with the not-found page. The CI smoke test does not cover this. The owner checks it by hand (for example `curl -s -o /dev/null -w '%{http_code}' https://rodrigoadones.com/does-not-exist/`), or the smoke test is extended (proposal in the Log).
+- PV-004-3 (REQ-004-5): a request for a route that does not exist on `https://rodrigoadones.com` returns status 404 **and** the site's own not-found page, not a generic Cloudflare 404. The Spanish not-found page (`dist/404.html`, built from `src/pages/404.astro`) has the heading `<h1 class="h1" data-testid="not-found">Página no encontrada`. The CI smoke test does not cover this. The owner checks both by hand, or the smoke test is extended (proposal in the Log):
+
+  ```sh
+  curl -s -o 404-body.html -w '%{http_code}\n' https://rodrigoadones.com/does-not-exist/   # expect 404
+  grep -c 'data-testid="not-found">Página no encontrada' 404-body.html                    # expect 1
+  ```
+
 - PV-004-4: `https://rodrigoadones.com` serves a valid TLS certificate. The smoke test implies this, since curl fails on an invalid certificate.
 
 ## Assumptions
@@ -123,7 +129,10 @@ Owner-only prerequisites. These are done in the Cloudflare dashboard and in GitH
 
   Keep the scope to that single zone.
 
-- [ ] O2: check that the `rodrigoadones.com` zone has no record on the apex that would conflict (A, AAAA or CNAME at `rodrigoadones.com`). The custom domain creates its own record and fails if one exists. Also check that no other Worker already holds a route or custom domain on `rodrigoadones.com`. As of 2026-12-11 there are no A or AAAA records.
+- [ ] O2: check that the `rodrigoadones.com` zone has no record on the apex that would conflict (A, AAAA or CNAME at `rodrigoadones.com`), and that no other Worker already holds a route or custom domain on `rodrigoadones.com`. The deploy will **not** fail on a conflict: in CI (no TTY) wrangler silently overwrites a conflicting A, AAAA or CNAME record and reassigns a custom domain held by another Worker (Plan, V5). Nothing catches a conflict except this check. As of 2026-12-11 there are no A or AAAA records.
+
+**Merge hold:** the PR is not merged until the owner confirms O1 (production token permissions), O2 (no conflicting apex records and no other Worker bound to `rodrigoadones.com`) and O3 (zone in the same account). O1 to O4 are owner tasks and stay unticked until the owner confirms them.
+
 - [ ] O3: check that the zone `rodrigoadones.com` belongs to the same Cloudflare account as `CLOUDFLARE_ACCOUNT_ID` in the `production` environment.
 - [ ] O4: keep the preview token (`CLOUDFLARE_PREVIEW_API_TOKEN`) without any permission on the `rodrigoadones.com` zone.
 - [ ] O5: after merge, watch the `deploy` job and record PV-004-1 to PV-004-4. The first certificate can take longer than the smoke test's retry window (6 attempts, 5 s apart, per path). If the only failure is TLS or DNS right after the first attach, re-run the job once before rolling back.
@@ -133,6 +142,7 @@ Repo tasks:
 - [x] T1 (test-author, phase `tests`): `tests/acceptance/F-004-custom-domain.spec.ts`, plus any DSL helpers needed to read `wrangler.jsonc` and the home pages' alternate links (covers AC-004-1, AC-004-2, AC-004-3, AC-004-4).
 - [x] T2 (implementer, phase `implementing`): add the `routes` entry for `rodrigoadones.com` with `custom_domain: true` to `wrangler.jsonc`, with a short comment, leaving every other key as it is (covers AC-004-1, AC-004-2; AC-004-3 holds through the existing `site`).
 - [x] T4 (test-author, phase `tests`; DECISION-4): in `tests/acceptance/F-004-custom-domain.spec.ts`, move the assertions of the old AC-004-4 test (`name`, `assets.directory`, `assets.not_found_handling`, no `main`) into the AC-004-1 test, delete the AC-004-4 test, and run `pnpm behavior:index` to regenerate `behavior-index.md`. No reference to AC-004-4 may remain in tests or the index. The AC-004-1 test must still fail on the base checkout (covers AC-004-1).
+- [ ] T5 (test-author, phase `tests`; Codex review fix round): in the AC-004-1 test of `tests/acceptance/F-004-custom-domain.spec.ts`, assert that the route entry has no `enabled` key, through the DSL. The four punctuation assertions (no scheme, path, port or wildcard) may be removed, since exact equality with `rodrigoadones.com` already implies them. The AC-004-1 test must still fail on the base checkout (covers AC-004-1).
 - [ ] T3 (reviewer): Codex review, then record PV-004-1 to PV-004-4 in the Log after the first deploy from `main`.
 
 Rollback (for the plan to confirm):
@@ -145,7 +155,7 @@ Rollback (for the plan to confirm):
 
 ## Plan
 
-Architect, 2026-12-11. The decision is recorded in ADR 0004 (`docs/adr/0004-production-custom-domain.md`, status proposed).
+Architect, 2026-12-11. The decision is recorded in ADR 0004 (`docs/adr/0004-production-custom-domain.md`; written as proposed, accepted by the owner on 2026-12-11).
 
 ### Design
 
@@ -267,3 +277,13 @@ There is a proposal for a person in the Log. `contracts/content.ts` is unaffecte
   - Mentions of AC-004-4 in DECISION-2 and the earlier Log are historical and were left as written.
   - Status stays `in-progress`, phase stays `tests`.
 - 2026-12-11: T2 done by the owner (the implementer launch was blocked by the session's safety check). `wrangler.jsonc` gains `"routes": [{ "pattern": "rodrigoadones.com", "custom_domain": true }]`. `pnpm verify` green (43/43 acceptance, mutation 96.23); red-first against origin/main OK.
+- 2026-12-11: Codex review (`reports/review/F-004.md`): **approve with changes**. The owner approved a fix round and accepted ADR 0004 the same day (the ADR's status line now says `accepted`; the Plan's reference was updated to say so; earlier Log mentions of "proposed" are historical and left as written).
+- 2026-12-11 (analyst; fix round, doc changes):
+  - [high] O2 rewritten: a conflict does not make the deploy fail; in CI wrangler silently overwrites a conflicting A/AAAA/CNAME record or reassigns a domain held by another Worker (V5). A **merge hold** is stated under O2: no merge until the owner confirms O1 to O3. O1 to O4 stay unticked (owner tasks).
+  - [medium] PV-004-3 now checks both the 404 status and the not-found heading `Página no encontrada` (`data-testid="not-found"`, taken from the built `dist/404.html`), so a generic Cloudflare 404 no longer passes.
+  - [medium] AC-004-1 gains "the entry has no `enabled` key" to match the Plan (ID kept). Its punctuation clause is folded into the equality clause, since exact equality with the apex implies it. Task T5 is added for the test-author.
+  - Status `in-progress`, phase `tests`.
+- 2026-12-11 (harness changes on this branch; answers the review's red-first finding): the `harness/scripts/red-first.mjs` change on this branch (commit a198c61, "red-first exposes the base checkout as RED_FIRST_BASE_DIR") was made by the owner, who ran the drafted apply script personally on 2026-12-11. The earlier ANSI fix to the same script is already on `main`. No agent edited `harness/`.
+- 2026-12-11 (owner follow-ups from the review's assumptions to confirm):
+  - O4 / ASSUMPTION-4: wrangler's preview behaviour was checked statically (V1), but the owner still has to confirm that `CLOUDFLARE_PREVIEW_API_TOKEN` has no access to the `rodrigoadones.com` zone.
+  - PV-004-3 / ASSUMPTION-5: the smoke test covers TLS and the four 200 responses only. Before F-004 is closed, the owner (or reviewer, T3) runs the PV-004-3 status-and-content check after the first production deploy and records the result here.
