@@ -7,6 +7,7 @@ export interface DeclaredRoute {
   customDomain: unknown;
   hasZoneId: boolean;
   hasZoneName: boolean;
+  hasEnabled: boolean;
   // Every string the entry holds, wherever it is.
   strings: string[];
 }
@@ -40,6 +41,7 @@ export class Hosting {
         customDomain: e.custom_domain,
         hasZoneId: 'zone_id' in e,
         hasZoneName: 'zone_name' in e,
+        hasEnabled: 'enabled' in e,
         strings: stringsIn(entry),
       };
     });

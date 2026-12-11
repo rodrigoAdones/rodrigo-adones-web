@@ -1,8 +1,8 @@
 ---
 id: F-004
 tier: T2
-status: in-progress
-phase: tests
+status: review
+phase: review
 triggers: [hosting]
 flag: null
 links:
@@ -142,7 +142,7 @@ Repo tasks:
 - [x] T1 (test-author, phase `tests`): `tests/acceptance/F-004-custom-domain.spec.ts`, plus any DSL helpers needed to read `wrangler.jsonc` and the home pages' alternate links (covers AC-004-1, AC-004-2, AC-004-3, AC-004-4).
 - [x] T2 (implementer, phase `implementing`): add the `routes` entry for `rodrigoadones.com` with `custom_domain: true` to `wrangler.jsonc`, with a short comment, leaving every other key as it is (covers AC-004-1, AC-004-2; AC-004-3 holds through the existing `site`).
 - [x] T4 (test-author, phase `tests`; DECISION-4): in `tests/acceptance/F-004-custom-domain.spec.ts`, move the assertions of the old AC-004-4 test (`name`, `assets.directory`, `assets.not_found_handling`, no `main`) into the AC-004-1 test, delete the AC-004-4 test, and run `pnpm behavior:index` to regenerate `behavior-index.md`. No reference to AC-004-4 may remain in tests or the index. The AC-004-1 test must still fail on the base checkout (covers AC-004-1).
-- [ ] T5 (test-author, phase `tests`; Codex review fix round): in the AC-004-1 test of `tests/acceptance/F-004-custom-domain.spec.ts`, assert that the route entry has no `enabled` key, through the DSL. The four punctuation assertions (no scheme, path, port or wildcard) may be removed, since exact equality with `rodrigoadones.com` already implies them. The AC-004-1 test must still fail on the base checkout (covers AC-004-1).
+- [x] T5 (test-author, phase `tests`; Codex review fix round): in the AC-004-1 test of `tests/acceptance/F-004-custom-domain.spec.ts`, assert that the route entry has no `enabled` key, through the DSL. The four punctuation assertions (no scheme, path, port or wildcard) may be removed, since exact equality with `rodrigoadones.com` already implies them. The AC-004-1 test must still fail on the base checkout (covers AC-004-1).
 - [ ] T3 (reviewer): Codex review, then record PV-004-1 to PV-004-4 in the Log after the first deploy from `main`.
 
 Rollback (for the plan to confirm):

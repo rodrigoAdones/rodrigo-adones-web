@@ -14,15 +14,11 @@ test('AC-004-1: the Worker declares rodrigoadones.com as its one custom domain',
   const matching = routes.filter((r) => r.pattern === APEX && r.customDomain === true);
   expect(matching, 'entries for rodrigoadones.com as a custom domain').toHaveLength(1);
   const [entry] = matching;
-  // And that pattern has no scheme, no path, no port and no wildcard
-  const pattern = String(entry.pattern);
-  expect(pattern, 'no scheme').not.toContain('://');
-  expect(pattern, 'no path').not.toContain('/');
-  expect(pattern, 'no port').not.toContain(':');
-  expect(pattern, 'no wildcard').not.toContain('*');
   // And the entry has no zone_id or zone_name
   expect(entry.hasZoneId, 'zone_id is absent').toBe(false);
   expect(entry.hasZoneName, 'zone_name is absent').toBe(false);
+  // And the entry has no enabled key
+  expect(entry.hasEnabled, 'enabled is absent').toBe(false);
   // And the rest of the Worker configuration stays as it was
   const worker = hosting.workerConfiguration();
   expect(worker.name, 'Worker name').toBe('rodrigoadones-web');
