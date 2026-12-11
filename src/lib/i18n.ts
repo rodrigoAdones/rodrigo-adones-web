@@ -29,6 +29,9 @@ export function otherLocale(locale: Locale): Locale {
 
 const UI = {
   es: {
+    'theme.toggle': 'Tema oscuro',
+    'kicker.site': 'rodrigoadones.com',
+    'nav.label': 'Principal',
     'nav.home': 'Inicio',
     'nav.about': 'Sobre mí',
     'nav.blog': 'Blog',
@@ -38,10 +41,12 @@ const UI = {
     'blog.title': 'Blog',
     'blog.empty': 'Todavía no hay artículos.',
     'about.title': 'Sobre mí',
-    'post.published': 'Publicado el',
     'notFound.title': 'Página no encontrada',
   },
   en: {
+    'theme.toggle': 'Dark theme',
+    'kicker.site': 'rodrigoadones.com',
+    'nav.label': 'Main',
     'nav.home': 'Home',
     'nav.about': 'About',
     'nav.blog': 'Blog',
@@ -51,7 +56,6 @@ const UI = {
     'blog.title': 'Blog',
     'blog.empty': 'No posts yet.',
     'about.title': 'About',
-    'post.published': 'Published on',
     'notFound.title': 'Page not found',
   },
 } as const satisfies Record<Locale, Record<string, string>>;

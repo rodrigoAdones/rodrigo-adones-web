@@ -1,11 +1,17 @@
 ---
+import PageHeader from '../components/PageHeader.astro';
 import Base from '../layouts/Base.astro';
 import { t } from '../lib/i18n';
 ---
 
 <Base locale="es" title={t('es', 'notFound.title')}>
-  <h1 data-testid="not-found">{t('es', 'notFound.title')}</h1>
-  <p>
+  <PageHeader
+    variant="page"
+    kicker={t('es', 'kicker.site')}
+    title={t('es', 'notFound.title')}
+    titleTestId="not-found"
+  />
+  <p class="prose" data-testid="running-text">
     <a href="/">{t('es', 'nav.home')}</a> ·{' '}
     <a href="/en/" lang="en">
       {t('en', 'nav.home')}

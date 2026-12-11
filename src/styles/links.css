@@ -1,0 +1,64 @@
+/* Links and focus (README, "Links and focus"). */
+
+/* Running text: signal, always underlined, ink on hover. No :visited rule, so visited looks the same. */
+.prose a {
+  color: var(--signal);
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: 3px;
+}
+
+.prose a:hover {
+  color: var(--ink);
+}
+
+/* Navigation, footer and standalone links: label, ink-muted, no underline, ink on hover and when current. */
+.nav-link {
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.nav-link:hover,
+.nav-link.is-active {
+  color: var(--ink);
+}
+
+/* Post lists: titles keep the serif type in ink, underlined, unchanged on hover (DECISION-5). */
+.post-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.post-list li {
+  padding-block: var(--space-4);
+  border-bottom: var(--hairline) solid var(--rule);
+}
+
+.post-link {
+  color: var(--ink);
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: 3px;
+}
+
+.post-date {
+  display: block;
+}
+
+/* Focus: a solid 2px ink outline offset 2px on every link and control. Never removed. */
+:where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* The theme toggle looks like a navigation item: no fill, no border, square corners. The no-JS rule in the
+   page head hides it, so this file never sets its display. */
+.theme-toggle {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-0);
+  background-color: transparent;
+  cursor: pointer;
+  appearance: none;
+}

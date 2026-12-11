@@ -1,7 +1,9 @@
 ---
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import { formatDate, otherLocale, postPath, t } from '../../lib/i18n';
+import PageHeader from '../PageHeader.astro';
+import { otherLocale, postPath } from '../../lib/i18n';
+import { LABEL_SEPARATOR, postKicker } from '../../lib/kicker';
 import { findTranslation, slugFromId } from '../../lib/posts';
 
 interface Props {
@@ -12,16 +14,27 @@ const { post } = Astro.props;
 const locale = post.data.lang;
 const translation = findTranslation(await getCollection('blog'), post, otherLocale(locale));
 const alternatePath = translation ? postPath(slugFromId(translation.id), translation.data.lang) : undefined;
+const kicker = postKicker(post.data, locale);
 const { Content } = await render(post);
 ---
 
-<Base locale={locale} title={post.data.title} description={post.data.description} alternatePath={alternatePath}>
+<Base
+  locale={locale}
+  section="blog"
+  exact={false}
+  title={post.data.title}
+  description={post.data.description}
+  alternatePath={alternatePath}
+>
   <article>
-    <h1>{post.data.title}</h1>
-    <p>
-      {t(locale, 'post.published')}
-      <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate, locale)}</time>
-    </p>
-    <Content />
+    <PageHeader variant="post" title={post.data.title}>
+      <Fragment slot="kicker">
+        <time datetime={post.data.pubDate.toISOString()}>{kicker.date}</time>
+        {kicker.pillar && `${LABEL_SEPARATOR}${kicker.pillar}`}
+      </Fragment>
+    </PageHeader>
+    <div class="prose" data-testid="running-text">
+      <Content />
+    </div>
   </article>
 </Base>

@@ -1,13 +1,273 @@
 // Driver: the only layer that knows how to talk to the system (a browser).
 // If the way the site is served changes, only this file changes.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+
+export type ColourScheme = 'dark' | 'light' | 'no-preference';
+export type Style = Record<string, string>;
+
+export interface Rect {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  width: number;
+  height: number;
+}
+
+export interface LinkSnapshot {
+  text: string;
+  href: string | null;
+  ariaCurrent: string | null;
+  color: string;
+  textDecorationLine: string;
+  textDecorationThickness: string;
+  textUnderlineOffset: string;
+  fontFamily: string;
+  fontSize: string;
+  lineHeight: string;
+  fontWeight: string;
+  textTransform: string;
+  letterSpacing: string;
+}
+
+export interface FocusedElement {
+  tag: string;
+  testId: string | null;
+  outlineStyle: string;
+  outlineWidth: string;
+  outlineColor: string;
+  outlineOffset: string;
+}
+
+const LINK_PROPS = [
+  'color',
+  'text-decoration-line',
+  'text-decoration-thickness',
+  'text-underline-offset',
+  'font-family',
+  'font-size',
+  'line-height',
+  'font-weight',
+  'text-transform',
+  'letter-spacing',
+] as const;
 
 export class BrowserDriver {
-  constructor(private readonly page: Page) {}
+  private readonly requests: { url: string; type: string }[] = [];
+  private readonly errors: string[] = [];
+  private siteOrigin: string | null = null;
+
+  constructor(private readonly page: Page) {
+    page.on('request', (request) => {
+      if (/^https?:/.test(request.url())) this.requests.push({ url: request.url(), type: request.resourceType() });
+    });
+    page.on('pageerror', (error) => this.errors.push(`pageerror: ${error.message}`));
+    page.on('console', (message) => {
+      if (message.type() !== 'error') return;
+      if (message.location().url.endsWith('/favicon.ico')) return;
+      this.errors.push(`console: ${message.text()}`);
+    });
+  }
+
+  // ---- navigation and environment -------------------------------------------------------------
 
   async open(path: string): Promise<number | null> {
     const response = await this.page.goto(path);
+    if (!this.siteOrigin) this.siteOrigin = new URL(this.page.url()).origin;
     return response?.status() ?? null;
+  }
+
+  async reload(): Promise<void> {
+    await this.page.reload();
+  }
+
+  async setViewportWidth(width: number): Promise<void> {
+    await this.page.setViewportSize({ width, height: 900 });
+  }
+
+  async emulateColourScheme(scheme: ColourScheme): Promise<void> {
+    await this.page.emulateMedia({ colorScheme: scheme });
+  }
+
+  async refuseStorage(mode: 'property' | 'methods'): Promise<void> {
+    await this.page.addInitScript((m) => {
+      const refuse = () => {
+        throw new DOMException('The operation is insecure.', 'SecurityError');
+      };
+      if (m === 'property') {
+        Object.defineProperty(window, 'localStorage', { configurable: true, get: refuse });
+      } else {
+        Storage.prototype.getItem = refuse;
+        Storage.prototype.setItem = refuse;
+      }
+    }, mode);
+  }
+
+  async recordThemeAttribute(): Promise<void> {
+    await this.page.addInitScript(() => {
+      type Mutation = { oldValue: string | null; value: string | null };
+      const record = { atBody: '__unset__', mutations: [] as Mutation[] };
+      const w = window as unknown as {
+        __themeRecord: typeof record;
+        __themeObserver: MutationObserver | null;
+      };
+      w.__themeRecord = record;
+      const collect = (records: MutationRecord[]) => {
+        for (const r of records) {
+          record.mutations.push({
+            oldValue: r.oldValue,
+            value: (r.target as Element).getAttribute('data-theme'),
+          });
+        }
+      };
+      let attributes: MutationObserver | null = null;
+      w.__themeObserver = null;
+      const check = () => {
+        const html = document.documentElement;
+        if (html && !attributes) {
+          attributes = new MutationObserver(collect);
+          w.__themeObserver = attributes;
+          attributes.observe(html, { attributes: true, attributeFilter: ['data-theme'], attributeOldValue: true });
+          // An attribute already present when the observer starts is a change nobody can see the old value of.
+          if (html.hasAttribute('data-theme')) {
+            record.mutations.push({ oldValue: null, value: html.getAttribute('data-theme') });
+          }
+        }
+        if (html && document.body && record.atBody === '__unset__') {
+          record.atBody = html.getAttribute('data-theme') ?? '__none__';
+        }
+      };
+      new MutationObserver(check).observe(document, { childList: true, subtree: true });
+      check();
+    });
+  }
+
+  async themeAttributeWhenBodyAppeared(): Promise<string | null> {
+    const value = await this.page.evaluate(
+      () => (window as unknown as { __themeRecord: { atBody: string } }).__themeRecord.atBody,
+    );
+    if (value === '__unset__') throw new Error('The theme recorder never saw <body> appear');
+    return value === '__none__' ? null : value;
+  }
+
+  // Every change of data-theme on <html> since the start of the navigation, including undone ones.
+  async themeAttributeMutations(): Promise<{ oldValue: string | null; value: string | null }[]> {
+    return this.page.evaluate(() => {
+      const w = window as unknown as {
+        __themeRecord: { mutations: { oldValue: string | null; value: string | null }[] };
+        __themeObserver: MutationObserver | null;
+      };
+      for (const r of w.__themeObserver?.takeRecords() ?? []) {
+        w.__themeRecord.mutations.push({
+          oldValue: r.oldValue,
+          value: (r.target as Element).getAttribute('data-theme'),
+        });
+      }
+      return w.__themeRecord.mutations;
+    });
+  }
+
+  async htmlAttribute(name: string): Promise<string | null> {
+    return this.page.locator('html').getAttribute(name);
+  }
+
+  async readStorage(key: string): Promise<string | null> {
+    return this.page.evaluate((k) => {
+      try {
+        return window.localStorage.getItem(k);
+      } catch {
+        return null;
+      }
+    }, key);
+  }
+
+  async writeStorage(key: string, value: string): Promise<void> {
+    // Storage needs a real origin: go to the site first when nothing is open yet.
+    if (this.page.url() === 'about:blank') await this.open('/');
+    await this.page.evaluate(([k, v]) => window.localStorage.setItem(k, v), [key, value]);
+  }
+
+  consoleErrors(): string[] {
+    return [...this.errors];
+  }
+
+  // ---- network ----------------------------------------------------------------------------------
+
+  requestOrigins(): string[] {
+    return [...new Set(this.requests.map((r) => new URL(r.url).origin))];
+  }
+
+  fontRequestUrls(): string[] {
+    return this.requests.filter((r) => r.type === 'font').map((r) => r.url);
+  }
+
+  ownOrigin(): string {
+    if (!this.siteOrigin) throw new Error('No page has been opened yet');
+    return this.siteOrigin;
+  }
+
+  // Loads the face for the request, then looks for a declared face that really covers it: same family,
+  // same declared style, a declared weight (single value or range) that includes the weight, status loaded.
+  // The browser substituting another face does not count.
+  async declaredFaceFor(family: string, weight: number, style: 'normal' | 'italic') {
+    return this.page.evaluate(
+      async ([f, w, s]) => {
+        await document.fonts.load(`${s} ${w} 16px "${f}"`, 'Hola ñ');
+        const target = Number(w);
+        const unquote = (v: string) => v.trim().replace(/^["']|["']$/g, '');
+        const covers = (declared: string) => {
+          const words: Record<string, number> = { normal: 400, bold: 700 };
+          const nums = declared
+            .trim()
+            .split(/\s+/)
+            .map((x) => words[x] ?? Number(x));
+          const [min, max] = nums.length === 1 ? [nums[0], nums[0]] : [nums[0], nums[1]];
+          return min <= target && target <= max;
+        };
+        const loadedFaces = [...document.fonts].filter(
+          (face) => unquote(face.family) === f && face.style === s && covers(face.weight) && face.status === 'loaded',
+        ).length;
+        const urls: string[] = [];
+        for (const sheet of [...document.styleSheets]) {
+          let rules: CSSRule[];
+          try {
+            rules = [...sheet.cssRules];
+          } catch {
+            continue;
+          }
+          for (const rule of rules) {
+            if (!(rule instanceof CSSFontFaceRule)) continue;
+            const style2 = rule.style.getPropertyValue('font-style').trim() || 'normal';
+            const weight2 = rule.style.getPropertyValue('font-weight').trim() || 'normal';
+            if (unquote(rule.style.getPropertyValue('font-family')) !== f || style2 !== s || !covers(weight2)) continue;
+            for (const m of rule.style.getPropertyValue('src').matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
+              urls.push(new URL(m[1], sheet.href ?? location.href).href);
+            }
+          }
+        }
+        return { loadedFaces, urls };
+      },
+      [family, String(weight), style] as const,
+    );
+  }
+
+  // ---- generic reading --------------------------------------------------------------------------
+
+  private async styles(locator: Locator, props: readonly string[]): Promise<Style> {
+    return locator.evaluate(
+      (el, names) => {
+        const cs = getComputedStyle(el);
+        return Object.fromEntries(names.map((n) => [n, cs.getPropertyValue(n)]));
+      },
+      [...props],
+    );
+  }
+
+  private async rectOf(locator: Locator): Promise<Rect> {
+    return locator.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+    });
   }
 
   async documentLang(): Promise<string | null> {
@@ -16,6 +276,10 @@ export class BrowserDriver {
 
   async textOf(testId: string): Promise<string> {
     return (await this.page.getByTestId(testId).first().textContent())?.trim() ?? '';
+  }
+
+  async renderedTextOf(testId: string): Promise<string> {
+    return (await this.page.getByTestId(testId).first().innerText({ timeout: 5000 })).trim();
   }
 
   async textsOf(testId: string): Promise<string[]> {
@@ -36,5 +300,467 @@ export class BrowserDriver {
 
   currentPath(): string {
     return new URL(this.page.url()).pathname;
+  }
+
+  // ---- theme ------------------------------------------------------------------------------------
+
+  async pageColours(): Promise<{ background: string; text: string }> {
+    const html = await this.styles(this.page.locator('html'), ['background-color']);
+    const body = await this.styles(this.page.locator('body'), ['background-color', 'color']);
+    const transparent = (c: string) => c === 'rgba(0, 0, 0, 0)' || c === 'transparent';
+    return {
+      background: transparent(body['background-color']) ? html['background-color'] : body['background-color'],
+      text: body['color'],
+    };
+  }
+
+  async metadataColours(): Promise<string[]> {
+    const kickers = await this.page
+      .getByTestId('kicker')
+      .evaluateAll((els) => els.map((e) => getComputedStyle(e).color));
+    const times = await this.page.locator('time').evaluateAll((els) => els.map((e) => getComputedStyle(e).color));
+    return [...kickers, ...times];
+  }
+
+  // ---- theme toggle -----------------------------------------------------------------------------
+
+  async toggleState(): Promise<{ visible: boolean; role: string | null; name: string | null; pressed: string | null }> {
+    const toggle = this.page.getByTestId('theme-toggle');
+    if ((await toggle.count()) === 0) return { visible: false, role: null, name: null, pressed: null };
+    const visible = await toggle.first().isVisible();
+    const snapshot = await toggle.first().ariaSnapshot({ timeout: 5000 });
+    return {
+      visible,
+      role: snapshot.match(/^- (\w+)/)?.[1] ?? null,
+      name: snapshot.match(/^- \w+ "([^"]*)"/)?.[1] ?? null,
+      pressed: await toggle.first().getAttribute('aria-pressed'),
+    };
+  }
+
+  async activateToggle(how: 'click' | 'Enter' | 'Space'): Promise<void> {
+    const toggle = this.page.getByTestId('theme-toggle').first();
+    if (how === 'click') {
+      await toggle.click({ timeout: 5000 });
+      return;
+    }
+    const focused = await toggle.evaluate((el) => el === document.activeElement);
+    if (!focused) await toggle.focus({ timeout: 5000 });
+    await this.page.keyboard.press(how === 'Space' ? 'Space' : 'Enter');
+  }
+
+  async tabUntilToggleFocused(): Promise<boolean> {
+    return this.tabUntil({ testId: 'theme-toggle', href: null });
+  }
+
+  async tabUntilLinkFocused(href: string): Promise<boolean> {
+    return this.tabUntil({ testId: null, href });
+  }
+
+  private async tabUntil(target: { testId: string | null; href: string | null }): Promise<boolean> {
+    await this.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    for (let i = 0; i < 40; i += 1) {
+      await this.page.keyboard.press('Tab');
+      const found = await this.page.evaluate((t) => {
+        const el = document.activeElement;
+        if (!el) return false;
+        if (t.testId !== null) return el.getAttribute('data-testid') === t.testId;
+        return el.tagName === 'A' && el.getAttribute('href') === t.href;
+      }, target);
+      if (found) return true;
+    }
+    return false;
+  }
+
+  async focusedElement(): Promise<FocusedElement> {
+    return this.page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      const cs = getComputedStyle(el);
+      return {
+        tag: el.tagName,
+        testId: el.getAttribute('data-testid'),
+        outlineStyle: cs.outlineStyle,
+        outlineWidth: cs.outlineWidth,
+        outlineColor: cs.outlineColor,
+        outlineOffset: cs.outlineOffset,
+      };
+    });
+  }
+
+  async tabThroughEverything(): Promise<FocusedElement[]> {
+    await this.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    const seen = new Set<string>();
+    const result: FocusedElement[] = [];
+    for (let i = 0; i < 60; i += 1) {
+      await this.page.keyboard.press('Tab');
+      const key = await this.page.evaluate(() => {
+        const all = [...document.querySelectorAll('*')];
+        return document.activeElement === document.body ? 'body' : String(all.indexOf(document.activeElement!));
+      });
+      if (key === 'body' || seen.has(key)) break;
+      seen.add(key);
+      result.push(await this.focusedElement());
+    }
+    return result;
+  }
+
+  async pointerAwayFromEverything(): Promise<void> {
+    await this.page.mouse.move(0, 0);
+  }
+
+  // ---- type -------------------------------------------------------------------------------------
+
+  private typographyLocator(kind: string): Locator {
+    switch (kind) {
+      case 'body paragraph':
+        return this.page.locator('main p:not([data-testid="kicker"])');
+      case 'post title':
+      case 'page title':
+        return this.page.locator('h1');
+      case 'section heading':
+        return this.page.locator('main h2');
+      case 'kicker':
+        return this.page.getByTestId('kicker');
+      case 'navigation item':
+        return this.page.getByRole('navigation').locator('a, button');
+      default:
+        throw new Error(`Unknown text kind: ${kind}`);
+    }
+  }
+
+  async typographyOf(kind: string) {
+    const locator = this.typographyLocator(kind);
+    return locator.evaluateAll((els) =>
+      els.map((el) => {
+        const cs = getComputedStyle(el);
+        return {
+          text: (el.textContent ?? '').trim(),
+          fontFamily: cs.fontFamily,
+          fontSize: cs.fontSize,
+          lineHeight: cs.lineHeight,
+          fontWeight: cs.fontWeight,
+          textTransform: cs.textTransform,
+          letterSpacing: cs.letterSpacing,
+          color: cs.color,
+        };
+      }),
+    );
+  }
+
+  // ---- layout -----------------------------------------------------------------------------------
+
+  async textColumn() {
+    const main = this.page.getByRole('main');
+    const rect = await this.rectOf(main);
+    const style = await this.styles(main, ['text-align']);
+    return { width: rect.width, left: rect.left, right: rect.right, textAlign: style['text-align'] };
+  }
+
+  async headerLeftEdge(): Promise<number> {
+    return (await this.rectOf(this.page.getByRole('banner').first())).left;
+  }
+
+  async scrollsHorizontally(): Promise<boolean> {
+    return this.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  }
+
+  // ---- headers ----------------------------------------------------------------------------------
+
+  async signatureRules() {
+    const rules = this.page.getByTestId('signature-rule');
+    return rules.evaluateAll((els) =>
+      els.map((el) => {
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return {
+          width: r.width,
+          height: r.height,
+          background: cs.backgroundColor,
+          radii: [
+            cs.borderTopLeftRadius,
+            cs.borderTopRightRadius,
+            cs.borderBottomLeftRadius,
+            cs.borderBottomRightRadius,
+          ],
+        };
+      }),
+    );
+  }
+
+  async headerStack() {
+    return this.page.evaluate(() => {
+      const rule = document.querySelector('[data-testid="signature-rule"]');
+      const kicker = document.querySelector('[data-testid="kicker"]');
+      const title = document.querySelector('h1');
+      if (!rule || !kicker || !title) return null;
+      return {
+        kickerFollowsRule: rule.nextElementSibling === kicker,
+        titleFollowsKicker: kicker.nextElementSibling === title,
+        gapKickerToTitle: title.getBoundingClientRect().top - kicker.getBoundingClientRect().bottom,
+        ruleAboveKicker: rule.getBoundingClientRect().bottom <= kicker.getBoundingClientRect().top,
+      };
+    });
+  }
+
+  // ---- code -------------------------------------------------------------------------------------
+
+  async codeBlockCount(): Promise<number> {
+    return this.page.getByTestId('code-block').count();
+  }
+
+  private preOfBlock(index: number): Locator {
+    return this.page.getByTestId('code-block').nth(index).locator('pre');
+  }
+
+  async codeBlock(index = 0) {
+    const pre = this.preOfBlock(index);
+    const style = await this.styles(pre, [
+      'background-color',
+      'border-top-width',
+      'border-top-style',
+      'border-top-color',
+      'border-right-width',
+      'border-bottom-width',
+      'border-left-width',
+      'border-top-left-radius',
+      'border-top-right-radius',
+      'border-bottom-left-radius',
+      'border-bottom-right-radius',
+      'padding-top',
+      'padding-right',
+      'padding-bottom',
+      'padding-left',
+      'font-family',
+      'font-size',
+      'line-height',
+    ]);
+    const rect = await this.rectOf(pre);
+    return { style, left: rect.left, right: rect.right, top: rect.top };
+  }
+
+  // The deepest rendered element holding the text (a token span, or the code element for plain text).
+  async codeToken(text: string, index = 0) {
+    const pre = this.preOfBlock(index);
+    return pre.evaluate((el, wanted) => {
+      const leaves = [el, ...el.querySelectorAll('*')].filter((n) => n.children.length === 0);
+      const hit =
+        leaves.find((s) => (s.textContent ?? '').trim() === wanted) ??
+        leaves.find((s) => (s.textContent ?? '').includes(wanted));
+      if (!hit) return null;
+      const cs = getComputedStyle(hit);
+      return {
+        color: cs.color,
+        fontWeight: cs.fontWeight,
+        fontStyle: cs.fontStyle,
+        fontFamily: cs.fontFamily,
+        fontSize: cs.fontSize,
+        lineHeight: cs.lineHeight,
+      };
+    }, text);
+  }
+
+  async coloursInsideCodeBlock(index = 0) {
+    const pre = this.preOfBlock(index);
+    return pre.evaluate((el) => {
+      const all = [el, ...el.querySelectorAll('*')];
+      const text = new Set<string>();
+      const backgrounds = new Set<string>();
+      for (const node of all) {
+        const cs = getComputedStyle(node);
+        text.add(cs.color);
+        if (node !== el && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') backgrounds.add(cs.backgroundColor);
+      }
+      return { text: [...text], backgrounds: [...backgrounds] };
+    });
+  }
+
+  // The label of the index-th code block, or null when that block has none.
+  async codeLabel(index = 0) {
+    const block = this.page.getByTestId('code-block').nth(index);
+    const label = block.getByTestId('code-label');
+    if ((await label.count()) === 0) return null;
+    const text = (await label.first().innerText({ timeout: 5000 })).trim();
+    const style = await this.styles(label.first(), [
+      'font-family',
+      'font-size',
+      'line-height',
+      'font-weight',
+      'text-transform',
+    ]);
+    const geometry = await block.evaluate((figure) => {
+      const l = figure.querySelector('[data-testid="code-label"]')!;
+      const pre = figure.querySelector('pre')!;
+      return {
+        directlyAbove: l.nextElementSibling === pre,
+        bottom: l.getBoundingClientRect().bottom,
+        blockTop: pre.getBoundingClientRect().top,
+      };
+    });
+    return { text, style, ...geometry };
+  }
+
+  // Inline code spans containing the text, in the first paragraph of the post body.
+  async inlineCodeInFirstParagraph(text: string) {
+    const code = this.page.getByTestId('running-text').locator('p').first().locator('code', { hasText: text });
+    return code.evaluateAll((els) =>
+      els.map((el) => {
+        const cs = getComputedStyle(el);
+        return {
+          text: (el.textContent ?? '').trim(),
+          fontFamily: cs.fontFamily,
+          fontSize: cs.fontSize,
+          lineHeight: cs.lineHeight,
+          fontWeight: cs.fontWeight,
+        };
+      }),
+    );
+  }
+
+  async postSectionHeadings() {
+    return this.page
+      .getByTestId('running-text')
+      .locator('h2')
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const cs = getComputedStyle(el);
+          return {
+            text: (el.textContent ?? '').trim(),
+            fontFamily: cs.fontFamily,
+            fontSize: cs.fontSize,
+            lineHeight: cs.lineHeight,
+            fontWeight: cs.fontWeight,
+          };
+        }),
+      );
+  }
+
+  async paragraphEdges() {
+    const p = this.page.getByTestId('running-text').first().locator('p').first();
+    const rect = await this.rectOf(p);
+    return { left: rect.left, right: rect.right };
+  }
+
+  // ---- links ------------------------------------------------------------------------------------
+
+  private async snapshotLinks(locator: Locator, hovering: boolean): Promise<LinkSnapshot[]> {
+    const count = await locator.count();
+    const result: LinkSnapshot[] = [];
+    for (let i = 0; i < count; i += 1) {
+      const link = locator.nth(i);
+      if (hovering) await link.hover();
+      const style = await this.styles(link, LINK_PROPS);
+      result.push({
+        text: ((await link.textContent()) ?? '').trim(),
+        href: await link.getAttribute('href'),
+        ariaCurrent: await link.getAttribute('aria-current'),
+        color: style['color'],
+        textDecorationLine: style['text-decoration-line'],
+        textDecorationThickness: style['text-decoration-thickness'],
+        textUnderlineOffset: style['text-underline-offset'],
+        fontFamily: style['font-family'],
+        fontSize: style['font-size'],
+        lineHeight: style['line-height'],
+        fontWeight: style['font-weight'],
+        textTransform: style['text-transform'],
+        letterSpacing: style['letter-spacing'],
+      });
+    }
+    if (hovering) await this.pointerAwayFromEverything();
+    return result;
+  }
+
+  runningTextLinks(hovering: boolean) {
+    return this.snapshotLinks(this.page.getByTestId('running-text').locator('a'), hovering);
+  }
+
+  navigationLinks(hovering: boolean) {
+    return this.snapshotLinks(this.page.getByRole('navigation').locator('a'), hovering);
+  }
+
+  postListTitleLinks(hovering: boolean) {
+    return this.snapshotLinks(this.page.getByTestId('post-link'), hovering);
+  }
+
+  homeBlogLink(hovering: boolean) {
+    return this.snapshotLinks(this.page.getByTestId('blog-link'), hovering);
+  }
+
+  async hoverNavigationLink(): Promise<void> {
+    await this.page.getByRole('navigation').locator('a').first().hover();
+  }
+
+  // Chrome hides :visited from getComputedStyle, so this compares pixels of the same link before and after
+  // it has been followed (a real click, which is what Chrome records for styling) and the post reopened.
+  async visitedLinkLooksUnvisited(linkIndex: number): Promise<boolean> {
+    const link = this.page.getByTestId('running-text').locator('a').nth(linkIndex);
+    const start = this.page.url();
+    await this.page.evaluate(() => document.fonts.ready);
+    await this.pointerAwayFromEverything();
+    const before = await link.screenshot();
+    await link.click();
+    await this.page.waitForURL((url) => url.href !== start);
+    await this.page.goto(start);
+    await this.page.evaluate(() => document.fonts.ready);
+    await this.pointerAwayFromEverything();
+    const after = await this.page.getByTestId('running-text').locator('a').nth(linkIndex).screenshot();
+    return before.equals(after);
+  }
+
+  // ---- budget and bans --------------------------------------------------------------------------
+
+  async elementsUsingColour(colour: string): Promise<string[]> {
+    return this.page.evaluate((target) => {
+      const props = [
+        'color',
+        'backgroundColor',
+        'borderTopColor',
+        'borderRightColor',
+        'borderBottomColor',
+        'borderLeftColor',
+        'outlineColor',
+        'textDecorationColor',
+      ] as const;
+      const found: string[] = [];
+      for (const el of document.body.querySelectorAll('*')) {
+        if (el.getClientRects().length === 0) continue;
+        if (el.closest('[data-testid="running-text"] a')) continue;
+        const cs = getComputedStyle(el);
+        if (props.some((p) => cs[p] === target)) found.push(el.getAttribute('data-testid') ?? el.tagName.toLowerCase());
+      }
+      return found;
+    }, colour);
+  }
+
+  async designViolations() {
+    return this.page.evaluate(() => {
+      const banned = ['inter', 'roboto', 'poppins', 'space grotesk', 'montserrat'];
+      const out = {
+        shadows: [] as string[],
+        gradients: [] as string[],
+        radii: [] as string[],
+        bannedFonts: [] as string[],
+      };
+      for (const el of [document.documentElement, ...document.querySelectorAll('*')]) {
+        if (el !== document.documentElement && el.getClientRects().length === 0) continue;
+        const cs = getComputedStyle(el);
+        const name = el.getAttribute('data-testid') ?? el.tagName.toLowerCase();
+        if (cs.boxShadow !== 'none' || cs.textShadow !== 'none') out.shadows.push(name);
+        if (cs.backgroundImage.includes('gradient')) out.gradients.push(name);
+        const radii = [
+          cs.borderTopLeftRadius,
+          cs.borderTopRightRadius,
+          cs.borderBottomLeftRadius,
+          cs.borderBottomRightRadius,
+        ];
+        const isCode = el.tagName === 'PRE' && !!el.closest('[data-testid="code-block"]');
+        const expected = isCode ? '2px' : '0px';
+        if (radii.some((r) => r !== expected)) out.radii.push(`${name}: ${radii.join(' ')}`);
+        const families = cs.fontFamily
+          .toLowerCase()
+          .split(',')
+          .map((f) => f.trim().replace(/^["']|["']$/g, ''));
+        if (families.some((f) => banned.includes(f))) out.bannedFonts.push(`${name}: ${cs.fontFamily}`);
+      }
+      return out;
+    });
   }
 }

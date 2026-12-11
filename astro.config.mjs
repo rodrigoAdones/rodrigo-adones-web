@@ -1,6 +1,8 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
+import { satteri } from '@astrojs/markdown-satteri';
+import { codeShikiConfig, unlabelledFencePlugin } from './src/lib/code.ts';
 
 // ASSUMPTION-1 (F-001): rodrigoadones.com is the primary domain; .dev redirects.
 export default defineConfig({
@@ -8,6 +10,12 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'always',
   integrations: [react()],
+  // ADR 0002: monochrome, class-based highlighting, no inline colours.
+  markdown: {
+    // Astro's default processor, with one Markdown plugin (the options go to the processor, not to `markdown`).
+    processor: satteri({ mdastPlugins: [unlabelledFencePlugin] }),
+    shikiConfig: codeShikiConfig,
+  },
   i18n: {
     locales: ['es', 'en'],
     defaultLocale: 'es',

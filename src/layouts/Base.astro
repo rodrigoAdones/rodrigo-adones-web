@@ -1,4 +1,8 @@
 ---
+import '../styles/global.css';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import { navLinkState, type NavSection } from '../lib/nav';
+import { THEME_STORAGE_KEY } from '../lib/theme';
 import { routeFor, otherLocale, t, type Locale } from '../lib/i18n';
 
 interface Props {
@@ -7,9 +11,14 @@ interface Props {
   description?: string;
   // Equivalent route in the other language; if missing, the switch goes to the home page.
   alternatePath?: string;
+  // Current section of the navigation; nothing is current on the not-found page.
+  section?: NavSection;
+  // The page is the section's own page (an index), not something inside it (a post). Default: true.
+  exact?: boolean;
 }
 
-const { locale, title, description, alternatePath } = Astro.props;
+const { locale, title, description, alternatePath, section, exact = true } = Astro.props;
+const state = (key: NavSection) => navLinkState(key, section, exact);
 const other = otherLocale(locale);
 const switchHref = alternatePath ?? routeFor('home', other);
 const pageTitle = title === t(locale, 'home.title') ? title : `${title} · Rodrigo Adones`;
@@ -20,20 +29,57 @@ const pageTitle = title === t(locale, 'home.title') ? title : `${title} · Rodri
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Applies a stored theme choice before the body is parsed (ADR 0003). It never sets data-theme otherwise. -->
+    <script is:inline define:vars={{ key: THEME_STORAGE_KEY }}>
+      try {
+        const stored = localStorage.getItem(key);
+        if (stored === 'paper' || stored === 'ink') document.documentElement.setAttribute('data-theme', stored);
+      } catch {
+        // Storage is unavailable: follow the system.
+      }
+    </script>
+    <!-- Without JavaScript the site follows the system through CSS and shows no toggle (ASSUMPTION-24). -->
+    <noscript>
+      <style is:inline>
+        .theme-toggle {
+          display: none;
+        }
+      </style>
+    </noscript>
+    <link rel="preload" href="/fonts/newsreader-latin-variable-normal.woff2" as="font" type="font/woff2" crossorigin />
     <title>{pageTitle}</title>
     {description && <meta name="description" content={description} />}
     <link rel="alternate" hreflang={locale} href={new URL(Astro.url.pathname, Astro.site)} />
     {alternatePath && <link rel="alternate" hreflang={other} href={new URL(alternatePath, Astro.site)} />}
   </head>
-  <body>
-    <header>
-      <nav aria-label="principal">
-        <a href={routeFor('home', locale)}>{t(locale, 'nav.home')}</a>
-        <a href={routeFor('blog', locale)}>{t(locale, 'nav.blog')}</a>
-        <a href={routeFor('about', locale)}>{t(locale, 'nav.about')}</a>
-        <a href={switchHref} hreflang={other} lang={other} data-testid="lang-switch">
+  <body class="body">
+    <header class="site-header">
+      <nav class="site-nav" aria-label={t(locale, 'nav.label')}>
+        <a
+          class:list={['label', 'nav-link', { 'is-active': state('home').active }]}
+          href={routeFor('home', locale)}
+          aria-current={state('home').ariaCurrent}
+        >
+          {t(locale, 'nav.home')}
+        </a>
+        <a
+          class:list={['label', 'nav-link', { 'is-active': state('blog').active }]}
+          href={routeFor('blog', locale)}
+          aria-current={state('blog').ariaCurrent}
+        >
+          {t(locale, 'nav.blog')}
+        </a>
+        <a
+          class:list={['label', 'nav-link', { 'is-active': state('about').active }]}
+          href={routeFor('about', locale)}
+          aria-current={state('about').ariaCurrent}
+        >
+          {t(locale, 'nav.about')}
+        </a>
+        <a class="label nav-link" href={switchHref} hreflang={other} lang={other} data-testid="lang-switch">
           {t(locale, 'lang.switch')}
         </a>
+        <ThemeToggle locale={locale} />
       </nav>
     </header>
     <main>

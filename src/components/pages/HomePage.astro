@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import PageHeader from '../PageHeader.astro';
 import Base from '../../layouts/Base.astro';
 import PostList from '../PostList.astro';
 import { otherLocale, routeFor, t, type Locale } from '../../lib/i18n';
@@ -13,12 +14,17 @@ const { locale } = Astro.props;
 const latest = publishedPosts(await getCollection('blog'), locale).slice(0, 3);
 ---
 
-<Base locale={locale} title={t(locale, 'home.title')} alternatePath={routeFor('home', otherLocale(locale))}>
-  <h1>{t(locale, 'home.title')}</h1>
+<Base
+  locale={locale}
+  section="home"
+  title={t(locale, 'home.title')}
+  alternatePath={routeFor('home', otherLocale(locale))}
+>
+  <PageHeader variant="page" kicker={t(locale, 'kicker.site')} title={t(locale, 'home.title')} />
   <section>
-    <h2>{t(locale, 'home.latest')}</h2>
+    <h2 class="h2">{t(locale, 'home.latest')}</h2>
     <PostList locale={locale} posts={latest} />
-    <a href={routeFor('blog', locale)} data-testid="blog-link">
+    <a class="label nav-link" href={routeFor('blog', locale)} data-testid="blog-link">
       {t(locale, 'nav.blog')}
     </a>
   </section>

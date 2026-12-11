@@ -1,4 +1,5 @@
 ---
+import PageHeader from '../PageHeader.astro';
 import Base from '../../layouts/Base.astro';
 import { otherLocale, routeFor, t, type Locale } from '../../lib/i18n';
 
@@ -9,7 +10,14 @@ interface Props {
 const { locale } = Astro.props;
 ---
 
-<Base locale={locale} title={t(locale, 'about.title')} alternatePath={routeFor('about', otherLocale(locale))}>
-  <h1>{t(locale, 'about.title')}</h1>
-  <slot />
+<Base
+  locale={locale}
+  section="about"
+  title={t(locale, 'about.title')}
+  alternatePath={routeFor('about', otherLocale(locale))}
+>
+  <PageHeader variant="page" kicker={t(locale, 'kicker.site')} title={t(locale, 'about.title')} />
+  <div class="prose" data-testid="running-text">
+    <slot />
+  </div>
 </Base>

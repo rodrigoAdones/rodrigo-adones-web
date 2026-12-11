@@ -10,3 +10,24 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-001-4 | switching language on a translated post leads to its translation | `tests/acceptance/F-001-base.spec.ts` |
 | AC-001-5 | switching language on an untranslated post leads to the home page of the other language | `tests/acceptance/F-001-base.spec.ts` |
 | AC-001-6 | a missing route shows the not-found page | `tests/acceptance/F-001-base.spec.ts` |
+| AC-002-1 | text uses the design system type styles, and post titles shrink below 640px | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-2 | the paper theme uses the paper ground, ink text and ink-muted metadata | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-3 | the ink theme uses the ink ground, light text, ink-muted metadata and its own signal red | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-4 | one left-aligned text column, at most 680px, with margins that narrow with the screen | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-5 | with no stored choice the page follows the system and leaves data-theme unset | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-6 | with no stored choice the page switches live when the system preference changes | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-7 | activating the toggle switches the theme and the choice is remembered on the device | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-8 | a stored choice wins over later changes of the system preference | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-9 | the resolved theme is in place before the body exists, with no script switching it later | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-10 | the theme toggle is a named, keyboard-operable button that reports its pressed state | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-11 | when device storage is refused the toggle still works on the page and nothing is remembered | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-12 | every header has one signature rule directly above a kicker, directly above the title | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-13 | kickers read the site name on pages and the date and pillar on posts | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-14 | code blocks follow the design system code style with a language label | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-15 | links follow the Links and focus rules of the design system | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-16 | fonts come from the site origin and nothing is requested from a third party | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-17 | the signature rule is the only red element, whatever is focused or hovered | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-18 | no shadows, gradients, rounded corners other than code blocks, or banned fonts | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-19 | without JavaScript the pages follow the system and the toggle is hidden | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-20 | plain-text fences are labelled with their name, a fence with no language is not, and all are styled | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-21 | inline code in the post text uses the code type style | `tests/acceptance/F-002-design-system.spec.ts` |

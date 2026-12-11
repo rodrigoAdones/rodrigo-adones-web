@@ -1,7 +1,14 @@
 // Domain DSL: what a visitor does and sees, in business language.
 // Acceptance tests use only this; never the driver or raw selectors.
-import type { Page } from '@playwright/test';
-import { BrowserDriver } from '../driver/browser';
+import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { BrowserDriver, type ColourScheme } from '../driver/browser';
+import { palette, type Palette, type Theme } from './palette';
+
+export { palette };
+export type { Palette, Theme, ColourScheme };
 
 type Lang = 'es' | 'en';
 
@@ -10,12 +17,80 @@ const PATHS: Record<Lang, { home: string; blog: string; about: string }> = {
   en: { home: '/en/', blog: '/en/blog/', about: '/en/about/' },
 };
 
+const THEME_KEY = 'theme';
+
+export interface View {
+  name: string;
+  lang: Lang;
+  kind: 'page' | 'post' | 'not-found';
+  // null opens the missing route.
+  path: string | null;
+  // Link target of the navigation item styled as the current section, if any (on a post this is Blog).
+  currentNavTarget: string | null;
+}
+
+// "Every view" of F-002.
+export const EVERY_VIEW: View[] = [
+  { name: 'home (es)', lang: 'es', kind: 'page', path: '/', currentNavTarget: '/' },
+  { name: 'about (es)', lang: 'es', kind: 'page', path: '/sobre-mi/', currentNavTarget: '/sobre-mi/' },
+  { name: 'blog (es)', lang: 'es', kind: 'page', path: '/blog/', currentNavTarget: '/blog/' },
+  { name: 'hola-mundo', lang: 'es', kind: 'post', path: '/blog/hola-mundo/', currentNavTarget: '/blog/' },
+  { name: 'segundo-articulo', lang: 'es', kind: 'post', path: '/blog/segundo-articulo/', currentNavTarget: '/blog/' },
+  { name: 'home (en)', lang: 'en', kind: 'page', path: '/en/', currentNavTarget: '/en/' },
+  { name: 'about (en)', lang: 'en', kind: 'page', path: '/en/about/', currentNavTarget: '/en/about/' },
+  { name: 'blog (en)', lang: 'en', kind: 'page', path: '/en/blog/', currentNavTarget: '/en/blog/' },
+  { name: 'hello-world', lang: 'en', kind: 'post', path: '/en/blog/hello-world/', currentNavTarget: '/en/blog/' },
+  { name: 'not-found', lang: 'es', kind: 'not-found', path: null, currentNavTarget: null },
+];
+
+export function viewNamed(name: string): View {
+  const view = EVERY_VIEW.find((v) => v.name === name);
+  if (!view) throw new Error(`Unknown view: ${name}`);
+  return view;
+}
+
+export type TextKind =
+  'body paragraph' | 'post title' | 'page title' | 'section heading' | 'kicker' | 'navigation item';
+
+export type FontSystem = 'Newsreader' | 'IBM Plex Mono';
+
 export class Site {
   private readonly driver: BrowserDriver;
+  private context: BrowserContext | null = null;
+  private profileDir: string | null = null;
 
   constructor(page: Page) {
     this.driver = new BrowserDriver(page);
   }
+
+  // A visitor in a brand new browser profile (empty storage and cache), optionally without JavaScript.
+  static async freshVisitor(browser: Browser, baseURL: string, options: { javaScript: boolean }): Promise<Site> {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: options.javaScript });
+    const site = new Site(await context.newPage());
+    site.context = context;
+    return site;
+  }
+
+  // A visitor with a brand new profile that records browsing history, which Chrome needs to style visited
+  // links. Plain test contexts never do, so this one is launched with its own profile directory.
+  static async freshVisitorWithHistory(baseURL: string): Promise<Site> {
+    const profileDir = mkdtempSync(join(tmpdir(), 'visitor-'));
+    const context = await chromium.launchPersistentContext(profileDir, {
+      baseURL,
+      ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chromium' }),
+    });
+    const site = new Site(await context.newPage());
+    site.context = context;
+    site.profileDir = profileDir;
+    return site;
+  }
+
+  async leave() {
+    await this.context?.close();
+    if (this.profileDir) rmSync(this.profileDir, { recursive: true, force: true });
+  }
+
+  // ---- visiting -----------------------------------------------------------------------------
 
   async visitHome(lang: Lang) {
     await this.driver.open(PATHS[lang].home);
@@ -25,12 +100,29 @@ export class Site {
     await this.driver.open(PATHS[lang].blog);
   }
 
+  async visitAbout(lang: Lang) {
+    await this.driver.open(PATHS[lang].about);
+  }
+
   async visitPost(lang: Lang, slug: string) {
     await this.driver.open(`${PATHS[lang].blog}${slug}/`);
   }
 
   async visitMissingPage(): Promise<number | null> {
     return this.driver.open('/esta-pagina-no-existe/');
+  }
+
+  async visitView(view: View) {
+    if (view.path === null) await this.visitMissingPage();
+    else await this.driver.open(view.path);
+  }
+
+  async visitPath(path: string) {
+    await this.driver.open(path);
+  }
+
+  async reload() {
+    await this.driver.reload();
   }
 
   async switchLanguage() {
@@ -59,5 +151,225 @@ export class Site {
 
   currentPath() {
     return this.driver.currentPath();
+  }
+
+  // ---- environment --------------------------------------------------------------------------
+
+  systemPrefers(scheme: ColourScheme) {
+    return this.driver.emulateColourScheme(scheme);
+  }
+
+  atViewport(width: number) {
+    return this.driver.setViewportWidth(width);
+  }
+
+  // Call before visiting: the browser refuses every use of device storage.
+  deviceStorageRefused(how: 'property' | 'methods' = 'property') {
+    return this.driver.refuseStorage(how);
+  }
+
+  storedTheme() {
+    return this.driver.readStorage(THEME_KEY);
+  }
+
+  // For setup only: pretend the visitor chose a theme earlier.
+  rememberTheme(theme: Theme) {
+    return this.driver.writeStorage(THEME_KEY, theme);
+  }
+
+  // Call before visiting: records what <html> says at the moment <body> first exists.
+  watchThemeWhileLoading() {
+    return this.driver.recordThemeAttribute();
+  }
+
+  themeAttributeWhenBodyAppeared() {
+    return this.driver.themeAttributeWhenBodyAppeared();
+  }
+
+  // Every change of data-theme on <html> since the navigation started, each with its old value.
+  themeAttributeMutations() {
+    return this.driver.themeAttributeMutations();
+  }
+
+  themeAttribute() {
+    return this.driver.htmlAttribute('data-theme');
+  }
+
+  consoleErrors() {
+    return this.driver.consoleErrors();
+  }
+
+  // ---- theme --------------------------------------------------------------------------------
+
+  async activeTheme(): Promise<Theme | 'unknown'> {
+    const { background, text } = await this.driver.pageColours();
+    for (const theme of ['paper', 'ink'] as const) {
+      const p = palette(theme);
+      if (background === p.paper && text === p.ink) return theme;
+    }
+    return 'unknown';
+  }
+
+  pageColours() {
+    return this.driver.pageColours();
+  }
+
+  metadataColours() {
+    return this.driver.metadataColours();
+  }
+
+  themeToggle() {
+    return this.driver.toggleState();
+  }
+
+  activateThemeToggle(how: 'click' | 'Enter' | 'Space') {
+    return this.driver.activateToggle(how);
+  }
+
+  // Moves through the page with Tab until the theme toggle has focus. False if it never does.
+  tabToThemeToggle() {
+    return this.driver.tabUntilToggleFocused();
+  }
+
+  tabToLink(target: string) {
+    return this.driver.tabUntilLinkFocused(target);
+  }
+
+  focusRing() {
+    return this.driver.focusedElement();
+  }
+
+  // Every link and button reached by Tab, in order, with its focus outline.
+  async keyboardStops() {
+    const stops = await this.driver.tabThroughEverything();
+    return stops.filter((s) => s.tag === 'A' || s.tag === 'BUTTON');
+  }
+
+  // ---- type and layout ----------------------------------------------------------------------
+
+  typographyOf(kind: TextKind) {
+    return this.driver.typographyOf(kind);
+  }
+
+  textColumn() {
+    return this.driver.textColumn();
+  }
+
+  headerLeftEdge() {
+    return this.driver.headerLeftEdge();
+  }
+
+  scrollsHorizontally() {
+    return this.driver.scrollsHorizontally();
+  }
+
+  // ---- headers ------------------------------------------------------------------------------
+
+  signatureRules() {
+    return this.driver.signatureRules();
+  }
+
+  headerStack() {
+    return this.driver.headerStack();
+  }
+
+  kickerText() {
+    return this.driver.renderedTextOf('kicker');
+  }
+
+  // ---- code ---------------------------------------------------------------------------------
+
+  codeBlockCount() {
+    return this.driver.codeBlockCount();
+  }
+
+  // Code blocks are addressed in document order: 0 is the ts block, 1 the plain-text block, 2 the block with no language.
+  codeBlock(index = 0) {
+    return this.driver.codeBlock(index);
+  }
+
+  // Style of the rendered text inside the block (a token, or the plain text itself).
+  codeToken(text: string, index = 0) {
+    return this.driver.codeToken(text, index);
+  }
+
+  coloursInsideCodeBlock(index = 0) {
+    return this.driver.coloursInsideCodeBlock(index);
+  }
+
+  // Null when the block has no label.
+  codeLabel(index = 0) {
+    return this.driver.codeLabel(index);
+  }
+
+  // Inline code spans with this text in the first paragraph of the post body.
+  inlineCodeInFirstParagraph(text: string) {
+    return this.driver.inlineCodeInFirstParagraph(text);
+  }
+
+  // Section headings (h2) inside the post body.
+  postSectionHeadings() {
+    return this.driver.postSectionHeadings();
+  }
+
+  paragraphEdges() {
+    return this.driver.paragraphEdges();
+  }
+
+  // ---- links --------------------------------------------------------------------------------
+
+  runningTextLinks(options: { hovering?: boolean } = {}) {
+    return this.driver.runningTextLinks(options.hovering ?? false);
+  }
+
+  navigationLinks(options: { hovering?: boolean } = {}) {
+    return this.driver.navigationLinks(options.hovering ?? false);
+  }
+
+  postListTitleLinks(options: { hovering?: boolean } = {}) {
+    return this.driver.postListTitleLinks(options.hovering ?? false);
+  }
+
+  homeBlogLink(options: { hovering?: boolean } = {}) {
+    return this.driver.homeBlogLink(options.hovering ?? false);
+  }
+
+  pointerOverNavigationLink() {
+    return this.driver.hoverNavigationLink();
+  }
+
+  // Visits the first running-text link's target, comes back, and compares the pixels of the link.
+  firstRunningTextLinkLooksTheSameOnceVisited() {
+    return this.driver.visitedLinkLooksUnvisited(0);
+  }
+
+  // ---- budget and bans ----------------------------------------------------------------------
+
+  // Rendered elements, other than running-text links, that use the given theme's signal colour.
+  elementsUsingSignal(theme: Theme) {
+    return this.driver.elementsUsingColour(palette(theme).signal);
+  }
+
+  designViolations() {
+    return this.driver.designViolations();
+  }
+
+  // ---- network and fonts --------------------------------------------------------------------
+
+  requestOrigins() {
+    return this.driver.requestOrigins();
+  }
+
+  ownOrigin() {
+    return this.driver.ownOrigin();
+  }
+
+  fontRequestUrls() {
+    return this.driver.fontRequestUrls();
+  }
+
+  // A loaded, declared font face of the site that covers this family, weight and style; and where it came from.
+  declaredFaceFor(family: FontSystem, weight: number, style: 'normal' | 'italic') {
+    return this.driver.declaredFaceFor(family, weight, style);
   }
 }

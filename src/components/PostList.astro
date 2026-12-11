@@ -14,13 +14,15 @@ const { locale, posts } = Astro.props;
 {posts.length === 0 ? (
   <p>{t(locale, 'blog.empty')}</p>
 ) : (
-  <ul data-testid="post-list">
+  <ul class="post-list" data-testid="post-list">
     {posts.map((post) => (
       <li>
-        <a href={postPath(slugFromId(post.id), locale)} data-testid="post-link">
+        <a class="post-link" href={postPath(slugFromId(post.id), locale)} data-testid="post-link">
           {post.data.title}
         </a>
-        <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate, locale)}</time>
+        <time class="small post-date" datetime={post.data.pubDate.toISOString()}>
+          {formatDate(post.data.pubDate, locale)}
+        </time>
       </li>
     ))}
   </ul>
