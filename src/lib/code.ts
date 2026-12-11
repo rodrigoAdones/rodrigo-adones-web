@@ -64,12 +64,18 @@ interface FenceContext {
   setField(node: FenceNode, key: 'lang' | 'meta', value: string): void;
 }
 
+// Languages Astro never sends to Shiki (its `defaultExcludeLanguages`, which `excludeLangs` cannot override):
+// their fences would skip the transformer and render as a bare <pre>. The plugin highlights them as plain text
+// instead, and the header keeps the identifier as written for the label. The end-to-end tests render each one.
+export const HIGHLIGHT_BYPASS_LANGUAGES = ['math'];
+
 export const unlabelledFencePlugin = {
   name: 'unlabelled-fence',
   code(node: FenceNode, ctx: FenceContext): void {
     ctx.setField(node, 'meta', encodeFenceMeta(node.lang, node.meta));
-    // The highlighter needs some language for a fence that has none.
-    if (!node.lang?.trim()) ctx.setField(node, 'lang', 'plaintext');
+    // The highlighter needs some language for a fence that has none, and must not skip one that bypasses it.
+    const lang = node.lang?.trim() ?? '';
+    if (lang === '' || HIGHLIGHT_BYPASS_LANGUAGES.includes(lang.toLowerCase())) ctx.setField(node, 'lang', 'plaintext');
   },
 };
 

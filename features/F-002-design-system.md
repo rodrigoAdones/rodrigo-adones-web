@@ -1,8 +1,8 @@
 ---
 id: F-002
 tier: T2
-status: in-progress
-phase: tests
+status: review
+phase: review
 triggers: [astro-config]
 flag: null
 links:
@@ -707,3 +707,4 @@ Still open, and none of these is a question about the plan:
   - **(2) AC-002-9 checked only the last mutation (medium, test-author, fixed):** for both stored choices the test now asserts the complete `data-theme` history: exactly one mutation, from no attribute to the stored value. Sharpness: a head script in the built `hola-mundo` page that set the opposite theme and then the stored one made it fail ("stored ink: mutation history").
   - **(3) AC-002-4 missed the right margin (low, test-author, fixed):** at 375px the text column's right edge must be 375 - 16 = 359px. It is checked at 375px only: at 800px the column is capped at 680px, so its right edge is not a margin, and the AC states no right edge there. Sharpness: `body{padding-right:0}` below 640px in the built CSS made it fail ("home (es) at 375px: right edge").
   - **Visited-link sharpness in `ink` (review 3 follow-up):** `@media (prefers-color-scheme: dark){a:visited{color:#00f !important}}` appended to the built CSS made AC-002-15 fail on `hola-mundo in ink` after the `paper` runs had passed. All `dist/` edits were reverted and the site rebuilt.
+- 2026-12-11: implementer, T7-R4 (review 4, finding 1). Astro's Sätteri highlighter skips its `defaultExcludeLanguages`, which is only `math`, and applies that list even when `excludeLangs` is set, so it cannot be configured away. A `math` fence therefore skipped the transformer and rendered a bare `<pre><code class="language-math">`. No other identifier bypasses highlighting in Astro 7.4.14 / Sätteri 0.11.7 (`mermaid` and `latex` go through Shiki and fall back to plain text). Fix: the Markdown plugin already records the author's identifier in the meta header, so for any identifier in `HIGHLIGHT_BYPASS_LANGUAGES` (`math`, case-insensitive) it now sets the highlighter language to `plaintext`. The fence then gets the same `code-block` wrapper, monochrome styling and caption, and the caption is the identifier as written ("MATH"). The list is one constant, no special case in the transformer, and `astro.config.mjs` is unchanged. End-to-end tests now render `math`, `Math`, `mermaid` and `latex` and check the wrapper, the caption, no `language-` class and no inline style (verified to fail without the fix). A future Astro that adds another bypass language would need that constant extended.

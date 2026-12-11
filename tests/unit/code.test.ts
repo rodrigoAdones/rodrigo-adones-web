@@ -89,6 +89,16 @@ describe('unlabelledFencePlugin', () => {
     }
   });
 
+  it('highlights a language that bypasses Shiki as plaintext, keeping its identifier in the meta', () => {
+    for (const lang of ['math', 'Math']) {
+      const node = { lang };
+      expect(run(node), lang).toEqual([
+        [node, 'meta', `${lang}\n`],
+        [node, 'lang', 'plaintext'],
+      ]);
+    }
+  });
+
   it('records the identifier of a fence that has one, and keeps its language', () => {
     const node = { lang: 'no-language', meta: 'title="x"' };
     expect(run(node)).toEqual([[node, 'meta', 'no-language\ntitle="x"']]);
@@ -255,10 +265,12 @@ describe('through the configured Markdown processor (Sätteri, the plugin, Shiki
   const caption = (html: string) => html.match(/<figcaption[^>]*>([^<]*)<\/figcaption>/)?.[1] ?? null;
 
   it('labels a fence with the identifier as written', async () => {
-    for (const id of ['ts', 'text', 'plaintext', 'txt', 'no-language']) {
+    for (const id of ['ts', 'text', 'plaintext', 'txt', 'no-language', 'math', 'Math', 'mermaid', 'latex']) {
       const html = await render('```' + id + '\nconst a = 1;\n```\n');
       expect(caption(html), id).toBe(id);
       expect(html, id).toContain('data-testid="code-block"');
+      expect(html, id).not.toContain('language-');
+      expect(html, id).not.toContain('style=');
     }
   });
 
