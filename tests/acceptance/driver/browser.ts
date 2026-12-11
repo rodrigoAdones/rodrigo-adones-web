@@ -716,6 +716,15 @@ export class BrowserDriver {
     return this.tables().count();
   }
 
+  // Every <link rel="alternate"> in the document head, as the page declares it.
+  async alternateLinks(): Promise<{ hreflang: string | null; href: string }[]> {
+    return this.page
+      .locator('link[rel="alternate"]')
+      .evaluateAll((els) =>
+        els.map((e) => ({ hreflang: e.getAttribute('hreflang'), href: e.getAttribute('href') ?? '' })),
+      );
+  }
+
   async hrefsOf(testId: string): Promise<string[]> {
     return this.page.getByTestId(testId).evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''));
   }

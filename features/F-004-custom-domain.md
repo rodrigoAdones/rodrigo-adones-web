@@ -128,7 +128,7 @@ Owner-only prerequisites. These are done in the Cloudflare dashboard and in GitH
 
 Repo tasks:
 
-- [ ] T1 (test-author, phase `tests`): `tests/acceptance/F-004-custom-domain.spec.ts`, plus any DSL helpers needed to read `wrangler.jsonc` and the home pages' alternate links (covers AC-004-1, AC-004-2, AC-004-3, AC-004-4).
+- [x] T1 (test-author, phase `tests`): `tests/acceptance/F-004-custom-domain.spec.ts`, plus any DSL helpers needed to read `wrangler.jsonc` and the home pages' alternate links (covers AC-004-1, AC-004-2, AC-004-3, AC-004-4).
 - [ ] T2 (implementer, phase `implementing`): add the `routes` entry for `rodrigoadones.com` with `custom_domain: true` to `wrangler.jsonc`, with a short comment, leaving every other key as it is (covers AC-004-1, AC-004-2, AC-004-4; AC-004-3 holds through the existing `site`).
 - [ ] T3 (reviewer): Codex review, then record PV-004-1 to PV-004-4 in the Log after the first deploy from `main`.
 
