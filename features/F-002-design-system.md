@@ -1,8 +1,8 @@
 ---
 id: F-002
 tier: T2
-status: in-progress
-phase: tests
+status: review
+phase: review
 triggers: [astro-config]
 flag: null
 links:
@@ -327,7 +327,7 @@ Revision after review 1 (redo; the test-author first updates the tests for AC-00
 
 Revision after review 2 (redo; the test-author first tightens the tests for AC-002-9 and AC-002-16 and writes the one for AC-002-21):
 
-- [ ] T7-R2 (redoes part of T7): inline Markdown code in post bodies gets the `code` type style (IBM Plex Mono 15px/24px, weight 400) and nothing else (ASSUMPTION-27); the `astro.config.mjs` sentence is added to the first paragraph of both fixture posts (ASSUMPTION-12); the omitted-language marker no longer collides with an author-written `no-language` identifier, with one regression unit test for both inputs (DECISION-15) (covers AC-002-21, AC-002-20)
+- [x] T7-R2 (redoes part of T7): inline Markdown code in post bodies gets the `code` type style (IBM Plex Mono 15px/24px, weight 400) and nothing else (ASSUMPTION-27); the `astro.config.mjs` sentence is added to the first paragraph of both fixture posts (ASSUMPTION-12); the omitted-language marker no longer collides with an author-written `no-language` identifier, with one regression unit test for both inputs (DECISION-15) (covers AC-002-21, AC-002-20)
 
 ## Plan
 
@@ -694,3 +694,6 @@ Still open, and none of these is a question about the plan:
   - **Results on the current build:** AC-002-9 and AC-002-16 pass (no defect found); AC-002-21 fails because the fixture sentence is missing (0 spans found). All other tests pass.
   - **Sharpness checks (temporary edits in `dist/`, rebuilt afterwards):** removing each of the five `@font-face` rules in turn made AC-002-16 fail, including IBM Plex Mono 500 normal. Injecting a head script that set and removed `data-theme` in the same task made AC-002-9 fail with two recorded mutations.
   - **Limits:** the recorder starts when `<html>` exists; the init script runs before page scripts, so it cannot miss a head script, but the old value of an attribute present at start is reported as `null`. The font check reads declared faces from same-origin stylesheets only (cross-origin sheets are unreadable, and a third-party sheet would also fail the origin check).
+- 2026-12-10: implementer, T7-R2. Rodrigo confirmed the `@astrojs/markdown-satteri` devDependency (pinned 0.4.10) and the second `markdown` change in `astro.config.mjs` (`processor: satteri({ mdastPlugins })`): "I am ok, mov forward with review". That open item is closed. `pnpm build` and `pnpm acceptance` pass 27 of 27.
+  - **Inline code (AC-002-21):** `.prose :not(pre) > code` in `base.css` restates the `.code` values (IBM Plex Mono via `var(--font-mono)`, 15px/24px, weight 400), with a sync comment and nothing else (ASSUMPTION-27). Both fixtures carry the `astro.config.mjs` sentence in the first paragraph.
+  - **Missing-language marker (DECISION-15):** the `no-language` alias and `langAlias` are gone. For a fence with no identifier, the Markdown plugin sets the language to `plaintext` and the meta string to `OMITTED_LANGUAGE_MARKER`, which contains a line break that an author cannot write in a fence's info line. The transformer reads it from `this.options.meta`, so an author-written `no-language` fence is labelled "NO-LANGUAGE". `astro.config.mjs` only loses the `langAlias` line and one import name. `data-language` now reads `plaintext` without any special case. Regression unit tests cover both inputs.

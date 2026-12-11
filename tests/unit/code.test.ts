@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHighlighter } from 'shiki';
 import {
-  NO_LANGUAGE,
+  OMITTED_LANGUAGE_MARKER,
   codeLabel,
   codeTheme,
   codeTransformer,
@@ -40,8 +40,19 @@ describe('codeLabel', () => {
     for (const lang of ['text', 'txt', 'plaintext', 'PlainText']) expect(codeLabel(lang), lang).toBe(lang);
   });
 
-  it('has no label for a fence with no language', () => {
-    for (const lang of [NO_LANGUAGE, '', '  ', undefined]) expect(codeLabel(lang), String(lang)).toBeNull();
+  it('has no label for a blank language or an omitted one', () => {
+    for (const lang of ['', '  ', undefined]) expect(codeLabel(lang), String(lang)).toBeNull();
+    expect(codeLabel('plaintext', OMITTED_LANGUAGE_MARKER)).toBeNull();
+  });
+
+  it('labels an author-written no-language fence like any other identifier', () => {
+    expect(codeLabel('no-language')).toBe('no-language');
+    expect(codeLabel('no-language', 'title="x"')).toBe('no-language');
+    expect(codeLabel('plaintext', undefined)).toBe('plaintext');
+  });
+
+  it('uses a marker no fence info line can contain', () => {
+    expect(OMITTED_LANGUAGE_MARKER).toContain('\n');
   });
 });
 
@@ -52,9 +63,13 @@ describe('unlabelledFencePlugin', () => {
     return calls;
   };
 
-  it('gives a fence with no language the no-language alias', () => {
+  it('gives a fence with no language plaintext and the omitted-language marker', () => {
     for (const lang of [undefined, null, '', '  ']) {
-      expect(run(lang), String(lang)).toEqual([[{ lang }, 'lang', NO_LANGUAGE]]);
+      const node = { lang };
+      expect(run(lang), String(lang)).toEqual([
+        [node, 'lang', 'plaintext'],
+        [node, 'meta', OMITTED_LANGUAGE_MARKER],
+      ]);
     }
   });
 
@@ -70,7 +85,8 @@ const element = (tagName: string, properties: Record<string, unknown> = {}, chil
 
 describe('codeTransformer hooks', () => {
   const transformer = codeTransformer();
-  const context = (lang: string) => ({ options: { lang } }) as never;
+  const context = (lang: string, meta?: string) =>
+    ({ options: { lang, meta: meta === undefined ? undefined : { __raw: meta } } }) as never;
 
   it('strips the inline style from the pre and adds the code class, keeping the rest', () => {
     const pre = element('pre', {
@@ -139,19 +155,21 @@ describe('codeTransformer hooks', () => {
   it('wraps a block with no language without a label', () => {
     const pre = element('pre');
     const root = { type: 'root', children: [pre] };
-    transformer.root!.call(context(NO_LANGUAGE), root as never);
+    transformer.root!.call(context('plaintext', OMITTED_LANGUAGE_MARKER), root as never);
     const [figure] = root.children as unknown as { tagName: string; children: unknown[] }[];
     expect(figure.tagName).toBe('figure');
     expect(figure.children).toEqual([pre]);
   });
 
-  it('reports the no-language alias as plaintext in data-language', () => {
-    const pre = element('pre', { dataLanguage: NO_LANGUAGE });
-    transformer.pre!.call(context(NO_LANGUAGE), pre);
-    expect(pre.properties.dataLanguage).toBe('plaintext');
-    const ts = element('pre', { dataLanguage: 'ts' });
-    transformer.pre!.call(context('ts'), ts);
-    expect(ts.properties.dataLanguage).toBe('ts');
+  it('labels a fence written no-language, and a fence with a meta string', () => {
+    for (const meta of [undefined, 'title="x"']) {
+      const pre = element('pre');
+      const root = { type: 'root', children: [pre] };
+      transformer.root!.call(context('no-language', meta), root as never);
+      const [figure] = root.children as unknown as { children: { children?: unknown[] }[] }[];
+      expect(figure.children).toHaveLength(2);
+      expect(figure.children[0].children).toEqual([{ type: 'text', value: 'no-language' }]);
+    }
   });
 
   it('leaves a root without a pre alone', () => {
@@ -167,13 +185,14 @@ describe('codeTransformer hooks', () => {
 describe('the real Shiki highlighter with the project theme and transformer', () => {
   const snippet = ['// Lead time in days', 'const leadTime = 4;', "const unit = 'days';"].join('\n');
 
-  async function render(lang: string, code: string) {
-    const highlighter = await createHighlighter({
-      themes: [codeTheme],
-      langs: [lang === NO_LANGUAGE ? 'plaintext' : lang],
-      langAlias: { [NO_LANGUAGE]: 'plaintext' },
+  async function render(lang: string, code: string, meta?: string) {
+    const highlighter = await createHighlighter({ themes: [codeTheme], langs: [lang] });
+    return highlighter.codeToHtml(code, {
+      lang,
+      theme: 'monochrome',
+      meta: meta === undefined ? undefined : { __raw: meta },
+      transformers: [codeTransformer()],
     });
-    return highlighter.codeToHtml(code, { lang, theme: 'monochrome', transformers: [codeTransformer()] });
   }
 
   it('writes no inline style anywhere', async () => {
@@ -197,7 +216,7 @@ describe('the real Shiki highlighter with the project theme and transformer', ()
   it('wraps explicit plain text with a label and a fence with no language without one', async () => {
     const text = await render('plaintext', 'lead time: from 9 to 4 days');
     expect(text).toContain('>plaintext</figcaption>');
-    const bare = await render(NO_LANGUAGE, 'pnpm build');
+    const bare = await render('plaintext', 'pnpm build', OMITTED_LANGUAGE_MARKER);
     expect(bare).toContain('<figure class="code-block" data-testid="code-block"><pre');
     expect(bare).not.toContain('figcaption');
     expect(bare).not.toContain('style=');

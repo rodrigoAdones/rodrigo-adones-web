@@ -51,3 +51,13 @@ time {
   line-height: 34px;
   font-weight: 500;
 }
+
+/* Inline Markdown code cannot take the `.code` class either, so this restates the `.code` values from the
+   design-system tokens (ASSUMPTION-27): type only, no background, padding, border or radius, and the colour
+   of the surrounding text. Keep it in sync with `.code`. Fenced blocks are styled in code.css. */
+.prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 400;
+}

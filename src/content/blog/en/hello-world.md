@@ -7,7 +7,7 @@ translationKey: hola-mundo
 tags: [delivery]
 ---
 
-This is a sample post. It will be replaced with real content.
+This is a sample post. It will be replaced with real content. The configuration lives in `astro.config.mjs`.
 
 ## What I measure
 

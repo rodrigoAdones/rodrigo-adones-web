@@ -2,7 +2,7 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import { satteri } from '@astrojs/markdown-satteri';
-import { NO_LANGUAGE, codeTheme, codeTransformer, unlabelledFencePlugin } from './src/lib/code.ts';
+import { codeTheme, codeTransformer, unlabelledFencePlugin } from './src/lib/code.ts';
 
 // ASSUMPTION-1 (F-001): rodrigoadones.com is the primary domain; .dev redirects.
 export default defineConfig({
@@ -17,7 +17,6 @@ export default defineConfig({
     shikiConfig: {
       theme: codeTheme,
       transformers: [codeTransformer()],
-      langAlias: { [NO_LANGUAGE]: 'plaintext' },
     },
   },
   i18n: {

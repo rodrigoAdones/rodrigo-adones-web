@@ -31,16 +31,16 @@ export function tokenClass(fontStyle: number | undefined): TokenClass | null {
   return null;
 }
 
-// Markdown gives a fence with no language and a fence written `plaintext` the same language, so a Markdown
-// plugin (below) renames the first to this alias before highlighting. It is an alias of `plaintext` in
-// `shikiConfig.langAlias`, and it is the only fence that gets no label (DECISION-10, DECISION-11).
-export const NO_LANGUAGE = 'no-language';
+// Markdown gives a fence with no identifier and a fence written `plaintext` the same language, so a Markdown
+// plugin (below) marks the first one through the fence's meta string. The marker contains a line break, which
+// an author cannot write in a fence's info line, so no fence can collide with it (DECISION-15).
+export const OMITTED_LANGUAGE_MARKER = 'omitted-language\n';
 
-// The label above a block names its language as written in the fence, including `text`, `txt` and
-// `plaintext`. A fence with no language has nothing to name.
-export function codeLabel(lang?: string): string | null {
+// The label above a block names its language as written in the fence, including `text`, `txt`, `plaintext`
+// and `no-language`. A fence with no identifier has nothing to name (DECISION-10, DECISION-11).
+export function codeLabel(lang?: string, meta?: string): string | null {
   const name = lang?.trim() ?? '';
-  if (name === '' || name === NO_LANGUAGE) return null;
+  if (name === '' || meta === OMITTED_LANGUAGE_MARKER) return null;
   return name;
 }
 
@@ -49,13 +49,15 @@ interface FenceNode {
   lang?: string | null;
 }
 interface FenceContext {
-  setField(node: FenceNode, key: 'lang', value: string): void;
+  setField(node: FenceNode, key: 'lang' | 'meta', value: string): void;
 }
 
 export const unlabelledFencePlugin = {
   name: 'unlabelled-fence',
   code(node: FenceNode, ctx: FenceContext): void {
-    if (!node.lang?.trim()) ctx.setField(node, 'lang', NO_LANGUAGE);
+    if (node.lang?.trim()) return;
+    ctx.setField(node, 'lang', 'plaintext');
+    ctx.setField(node, 'meta', OMITTED_LANGUAGE_MARKER);
   },
 };
 
@@ -72,7 +74,6 @@ export function codeTransformer(): ShikiTransformer {
     pre(node) {
       delete node.properties.style;
       addClass(node, 'code');
-      if (node.properties.dataLanguage === NO_LANGUAGE) node.properties.dataLanguage = 'plaintext';
     },
     span(node, _line, _col, _lineElement, token) {
       delete node.properties.style;
@@ -82,7 +83,8 @@ export function codeTransformer(): ShikiTransformer {
     root(root: HastRoot) {
       const pre = root.children[0];
       if (!pre || pre.type !== 'element') return;
-      const label = codeLabel(this.options.lang);
+      const meta = this.options.meta as { __raw?: string } | undefined;
+      const label = codeLabel(this.options.lang, meta?.__raw);
       const caption: HastElement[] =
         label === null
           ? []

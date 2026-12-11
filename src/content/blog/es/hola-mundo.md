@@ -7,7 +7,7 @@ translationKey: hola-mundo
 tags: [delivery]
 ---
 
-Este es un artículo de ejemplo. Se reemplazará por contenido real.
+Este es un artículo de ejemplo. Se reemplazará por contenido real. La configuración vive en `astro.config.mjs`.
 
 ## Qué mido
 
