@@ -11,12 +11,14 @@ const FIXTURE_POSTS = [
     slug: 'hola-mundo',
     plainText: ['Tiempo de entrega en días', 'Despliegues por semana', 'Registro de despliegues de'],
     cellLink: { text: 'el blog', href: '/blog/', cellText: 'Más en el blog' },
+    headerText: 'FUENTE (deployLog)',
   },
   {
     lang: 'en',
     slug: 'hello-world',
     plainText: ['Lead time in days', 'Deploys per week', 'Deploy log for'],
     cellLink: { text: 'the blog', href: '/en/blog/', cellText: 'More on the blog' },
+    headerText: 'SOURCE (deployLog)',
   },
 ] as const;
 
@@ -86,6 +88,17 @@ test('AC-003-2: rows are separated by hairline rules in rule, with no boxes, sha
         // And the table has no outer border
         for (const side of ['borderTop', 'borderRight', 'borderBottom', 'borderLeft'] as const) {
           expect(boxes.table[side][0], `${where}: table ${side}`).toBe('0px');
+        }
+        // And every row group and every row has a border width of 0 on all four sides, so no frame or extra rule
+        // can come from them through the collapsed border model
+        for (const [name, box] of [
+          ...boxes.headGroups.map((g) => ['thead', g] as const),
+          ...boxes.bodyGroups.map((g) => ['tbody', g] as const),
+          ...boxes.rows.map((r, i) => [`row ${i}`, r] as const),
+        ] as const) {
+          for (const side of ['borderTop', 'borderRight', 'borderBottom', 'borderLeft'] as const) {
+            expect(box[side][0], `${where}: ${name} ${side} width`).toBe('0px');
+          }
         }
         // And the table, its row groups, its rows and its cells are transparent, flat and square; a table with
         // no thead or no tbody fails, so a shaded row group cannot hide behind transparent rows and cells
@@ -238,28 +251,46 @@ test('AC-003-7: the columns keep the alignment the author set', async ({ page })
   }
 });
 
-test('AC-003-8: on narrow screens every table wraps inside the column and the page does not scroll sideways', async ({
+test('AC-003-8: on narrow screens every table of every published post wraps inside the column and the page does not scroll sideways', async ({
   page,
 }) => {
   const site = new Site(page);
-  // Given each fixture post at a 320px-wide and at a 375px-wide viewport
+  // Given every published post listed on the Spanish and the English blog indexes, at 320px and at 375px
+  const paths = [...(await site.publishedPostPaths('es')), ...(await site.publishedPostPaths('en'))];
+  expect(paths.length, 'posts are listed').toBeGreaterThan(0);
+  let tablesSeen = 0;
+  const fixtureTables: Record<string, number> = {};
   for (const width of [320, 375]) {
     await site.atViewport(width);
-    for (const { lang, slug } of FIXTURE_POSTS) {
-      // When the visitor opens it
-      await site.visitPost(lang, slug);
-      const where = `${slug} at ${width}px`;
-      const tables = await site.tableEdges();
-      expect(tables.length, `${where}: the post has its three tables`).toBe(TABLES_PER_POST);
+    for (const path of paths) {
+      // When the visitor opens each post that contains at least one table
+      await site.visitPath(path);
+      const count = await site.tablesInPost();
+      if (count === 0) continue;
+      const where = `${path} at ${width}px`;
+      tablesSeen += count;
+      if (FIXTURE_POSTS.some(({ slug }) => path.includes(`/${slug}/`))) fixtureTables[`${path} at ${width}px`] = count;
       // Then the document is not horizontally scrollable
       expect(await site.scrollsHorizontally(), `${where}: horizontal scroll`).toBe(false);
       // And no table's right edge passes the paragraphs' right edge
+      const tables = await site.tableEdges();
       const paragraphs = await site.paragraphEdges();
       tables.forEach((edges, i) => {
         expect(edges.right, `${where}: table ${i} right edge`).toBeLessThanOrEqual(paragraphs.right + 1);
       });
       // And in every table every cell's full text is visible, horizontally and vertically
       expect(await site.tableCellsHidingContent(), `${where}: cells hiding content`).toEqual([]);
+    }
+  }
+  // And at least one table was found, and both fixture posts were scanned with their three tables at both widths
+  expect(tablesSeen, 'tables found across all posts').toBeGreaterThan(0);
+  for (const { slug } of FIXTURE_POSTS) {
+    for (const width of [320, 375]) {
+      const entries = Object.entries(fixtureTables).filter(
+        ([k]) => k.includes(`/${slug}/`) && k.endsWith(`at ${width}px`),
+      );
+      expect(entries.length, `${slug} at ${width}px: fixture post scanned`).toBe(1);
+      expect(entries[0][1], `${slug} at ${width}px: fixture post tables`).toBe(TABLES_PER_POST);
     }
   }
 });
@@ -380,5 +411,28 @@ test('AC-003-13: the same number is as wide in a table header as in the body', a
     // And both have a computed letter-spacing of normal
     expect(inHeader[0].letterSpacing, `${where}: header letter spacing`).toBe('normal');
     expect(inBody[0].letterSpacing, `${where}: body letter spacing`).toBe('normal');
+  }
+});
+
+test('AC-003-14: code in a table header keeps the case the author wrote', async ({ page }) => {
+  const site = new Site(page);
+  // Given each fixture post at a 1280px-wide viewport in the paper theme
+  await site.atViewport(1280);
+  await site.systemPrefers('light');
+  for (const { lang, slug, headerText } of FIXTURE_POSTS) {
+    // When the visitor opens it
+    await site.visitPost(lang, slug);
+    const where = `${slug}`;
+    // Then the metrics table's last header cell holds exactly one code element whose source text is deployLog
+    const cell = await site.lastHeaderCellOfMetricsTable();
+    expect(cell, `${where}: the metrics table has a last header cell`).not.toBeNull();
+    expect(cell!.codes.length, `${where}: code elements in the last header cell`).toBe(1);
+    const code = cell!.codes[0];
+    expect(code.sourceText, `${where}: code source text`).toBe('deployLog');
+    // And its rendered text is exactly deployLog, with no text transform
+    expect(code.renderedText, `${where}: code rendered text`).toBe('deployLog');
+    expect(code.textTransform, `${where}: code text transform`).toBe('none');
+    // And the label text around it stays uppercase
+    expect(cell!.renderedText.replace(/\s+/g, ' ').trim(), `${where}: header cell text`).toBe(headerText);
   }
 });

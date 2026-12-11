@@ -425,6 +425,12 @@ export class Site {
     return this.driver.codeValueInFirstTable(value);
   }
 
+  // The last header cell of the metrics table (the first table): its code elements (source text, rendered
+  // text, text transform) and its own rendered text. Null when there is no table or no header cell.
+  lastHeaderCellOfMetricsTable() {
+    return this.driver.lastHeaderCellOfFirstTable();
+  }
+
   // Elements in every table that use signal, apart from the text and underline colour of links in cells.
   tableElementsUsingSignal(theme: Theme) {
     return this.driver.tableElementsUsingColour(palette(theme).signal);

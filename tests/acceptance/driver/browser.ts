@@ -1067,6 +1067,27 @@ export class BrowserDriver {
       }, value);
   }
 
+  // The last header cell of the first table (the metrics table): its code elements with their source and
+  // rendered text and text transform, and the cell's own rendered text. Null when the post has no table.
+  async lastHeaderCellOfFirstTable() {
+    if ((await this.tables().count()) === 0) return null;
+    return this.tables()
+      .first()
+      .evaluate((table) => {
+        const cells = [...table.querySelectorAll('thead th')];
+        const cell = cells[cells.length - 1] as HTMLElement | undefined;
+        if (!cell) return null;
+        return {
+          renderedText: cell.innerText,
+          codes: [...cell.querySelectorAll('code')].map((code) => ({
+            sourceText: code.textContent ?? '',
+            renderedText: (code as HTMLElement).innerText,
+            textTransform: getComputedStyle(code).textTransform,
+          })),
+        };
+      });
+  }
+
   // ---- budget and bans --------------------------------------------------------------------------
 
   async elementsUsingColour(colour: string): Promise<string[]> {

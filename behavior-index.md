@@ -38,8 +38,9 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-003-5 | every digit in every published table is set in the full code style | `tests/acceptance/F-003-markdown-tables.spec.ts` |
 | AC-003-6 | header cells of every table use the label style in ink | `tests/acceptance/F-003-markdown-tables.spec.ts` |
 | AC-003-7 | the columns keep the alignment the author set | `tests/acceptance/F-003-markdown-tables.spec.ts` |
-| AC-003-8 | on narrow screens every table wraps inside the column and the page does not scroll sideways | `tests/acceptance/F-003-markdown-tables.spec.ts` |
+| AC-003-8 | on narrow screens every table of every published post wraps inside the column and the page does not scroll sideways | `tests/acceptance/F-003-markdown-tables.spec.ts` |
 | AC-003-9 | no table uses signal, apart from links in cells | `tests/acceptance/F-003-markdown-tables.spec.ts` |
 | AC-003-11 | the ten-column table fits the column on narrow screens | `tests/acceptance/F-003-markdown-tables.spec.ts` |
 | AC-003-12 | the link in a table cell keeps the running-text link style | `tests/acceptance/F-003-markdown-tables.spec.ts` |
 | AC-003-13 | the same number is as wide in a table header as in the body | `tests/acceptance/F-003-markdown-tables.spec.ts` |
+| AC-003-14 | code in a table header keeps the case the author wrote | `tests/acceptance/F-003-markdown-tables.spec.ts` |
