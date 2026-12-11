@@ -356,17 +356,24 @@ export class Site {
     return this.driver.tableCount();
   }
 
-  // Null when the post has no table.
+  // Every table of the post, in document order (empty when it has none): where it sits in the column.
   tableEdges() {
     return this.driver.tableEdges();
   }
 
+  // Every table of the post: its box, its rows and its cells.
   tableBoxes() {
     return this.driver.tableBoxes();
   }
 
+  // Cells of the first table (the metrics table).
   tableCells() {
-    return this.driver.tableCells();
+    return this.driver.tableCells('first');
+  }
+
+  // Cells of every table of the post; each cell says which table (0 is the first) it belongs to.
+  cellsOfEveryTable() {
+    return this.driver.tableCells('every');
   }
 
   numbersInTable() {
@@ -377,14 +384,37 @@ export class Site {
     return this.driver.tableBodyText();
   }
 
+  // Every digit-bearing piece of text in a header or body cell of any table, with its type style.
   digitsInTables() {
     return this.driver.digitsInTables();
   }
 
+  // Texts of the cells, in every table of the post, whose content is clipped or sticks out of the cell.
   tableCellsHidingContent() {
-    return this.driver.tableCellsHidingContent();
+    return this.driver.tableCellsHidingContent('every');
   }
 
+  // The same, for the ten-column table only.
+  wideTableCellsHidingContent() {
+    return this.driver.tableCellsHidingContent('wide');
+  }
+
+  // How many tables in the post have exactly ten columns.
+  wideTableCount() {
+    return this.driver.wideTableCount();
+  }
+
+  // Null when the post has no ten-column table.
+  wideTable() {
+    return this.driver.wideTable();
+  }
+
+  // Links in table body cells.
+  linksInTableCells() {
+    return this.driver.linksInTableCells();
+  }
+
+  // Elements in every table that use signal, apart from the text and underline colour of links in cells.
   tableElementsUsingSignal(theme: Theme) {
     return this.driver.tableElementsUsingColour(palette(theme).signal);
   }

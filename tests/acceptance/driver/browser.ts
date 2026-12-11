@@ -720,13 +720,11 @@ export class BrowserDriver {
     return this.page.getByTestId(testId).evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''));
   }
 
-  // Left and right edge of the first table, plus where the text of each first-column and last-column cell
-  // starts and ends. Null when the post has no table.
+  // Left and right edge of every table in the post, plus where the text of each first-column and last-column
+  // cell starts and ends. Empty when the post has no table.
   async tableEdges() {
-    if ((await this.tables().count()) === 0) return null;
-    return this.tables()
-      .first()
-      .evaluate((table) => {
+    return this.tables().evaluateAll((tables) =>
+      tables.map((table) => {
         const rect = table.getBoundingClientRect();
         const rows = [...table.querySelectorAll('tr')];
         const textBox = (cell: Element) => {
@@ -740,15 +738,14 @@ export class BrowserDriver {
           firstColumnTextLefts: rows.map((r) => textBox(r.cells[0]).left),
           lastColumnTextRights: rows.map((r) => textBox(r.cells[r.cells.length - 1]).right),
         };
-      });
+      }),
+    );
   }
 
-  // Box styles of the first table, its rows and each of its cells. Null when the post has no table.
+  // Box styles of every table, its rows and each of its cells. Empty when the post has no table.
   async tableBoxes() {
-    if ((await this.tables().count()) === 0) return null;
-    return this.tables()
-      .first()
-      .evaluate((table) => {
+    return this.tables().evaluateAll((tables) =>
+      tables.map((table) => {
         const box = (el: Element) => {
           const cs = getComputedStyle(el);
           return {
@@ -776,35 +773,39 @@ export class BrowserDriver {
             ...box(cell),
           })),
         };
-      });
+      }),
+    );
   }
 
-  // Header and body cells of the first table, row by row, with type and alignment.
-  async tableCells() {
-    if ((await this.tables().count()) === 0) return [];
-    return this.tables()
-      .first()
-      .evaluate((table) =>
-        [...table.querySelectorAll('tr')].flatMap((row, rowIndex) =>
-          [...row.cells].map((cell, column) => {
-            const cs = getComputedStyle(cell);
-            return {
-              kind: cell.tagName === 'TH' ? ('header' as const) : ('body' as const),
-              row: rowIndex,
-              column,
-              text: (cell.textContent ?? '').trim(),
-              textAlign: cs.textAlign,
-              color: cs.color,
-              fontFamily: cs.fontFamily,
-              fontSize: cs.fontSize,
-              lineHeight: cs.lineHeight,
-              fontWeight: cs.fontWeight,
-              textTransform: cs.textTransform,
-              letterSpacing: cs.letterSpacing,
-            };
-          }),
+  // Header and body cells, row by row, with type and alignment: of the first table, or of every table
+  // (each cell then carries the position of its table in the post).
+  async tableCells(scope: 'first' | 'every') {
+    return this.tables().evaluateAll(
+      (tables, only) =>
+        (only === 'first' ? tables.slice(0, 1) : tables).flatMap((table, tableIndex) =>
+          [...table.querySelectorAll('tr')].flatMap((row, rowIndex) =>
+            [...row.cells].map((cell, column) => {
+              const cs = getComputedStyle(cell);
+              return {
+                table: tableIndex,
+                kind: cell.tagName === 'TH' ? ('header' as const) : ('body' as const),
+                row: rowIndex,
+                column,
+                text: (cell.textContent ?? '').trim(),
+                textAlign: cs.textAlign,
+                color: cs.color,
+                fontFamily: cs.fontFamily,
+                fontSize: cs.fontSize,
+                lineHeight: cs.lineHeight,
+                fontWeight: cs.fontWeight,
+                textTransform: cs.textTransform,
+                letterSpacing: cs.letterSpacing,
+              };
+            }),
+          ),
         ),
-      );
+      scope,
+    );
   }
 
   // Inline code elements inside body cells of the first table.
@@ -835,7 +836,7 @@ export class BrowserDriver {
       );
   }
 
-  // Text in body cells that is not inside inline code, with the style of the element that holds it.
+  // Text in body cells of the first table that is not inside inline code, with the style of the element that holds it.
   async tableBodyText() {
     if ((await this.tables().count()) === 0) return [];
     return this.tables()
@@ -868,70 +869,161 @@ export class BrowserDriver {
       });
   }
 
-  // Every text node with a digit in any table of the page, with the font of the element that holds it.
+  // Every text node with a digit in any header or body cell of any table of the page, with the type style of the
+  // element that holds it.
   async digitsInTables() {
     return this.page.getByTestId('running-text').evaluate((root) => {
-      const digits: { text: string; fontFamily: string }[] = [];
+      const digits: {
+        text: string;
+        cell: 'header' | 'body';
+        fontFamily: string;
+        fontSize: string;
+        lineHeight: string;
+        fontWeight: string;
+      }[] = [];
       const tables = [...root.querySelectorAll('table')];
       for (const table of tables) {
-        const walker = document.createTreeWalker(table, NodeFilter.SHOW_TEXT);
-        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-          const text = (n.textContent ?? '').trim();
-          if (!/\d/.test(text)) continue;
-          digits.push({ text, fontFamily: getComputedStyle(n.parentElement!).fontFamily });
+        for (const cell of table.querySelectorAll('th, td')) {
+          const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            const text = (n.textContent ?? '').trim();
+            if (!/\d/.test(text)) continue;
+            const cs = getComputedStyle(n.parentElement!);
+            digits.push({
+              text,
+              cell: cell.tagName === 'TH' ? 'header' : 'body',
+              fontFamily: cs.fontFamily,
+              fontSize: cs.fontSize,
+              lineHeight: cs.lineHeight,
+              fontWeight: cs.fontWeight,
+            });
+          }
         }
       }
       return { tables: tables.length, digits };
     });
   }
 
-  // Cells of the first table whose content is clipped, hidden or pushed outside the cell or the viewport.
-  async tableCellsHidingContent() {
-    if ((await this.tables().count()) === 0) return [];
-    return this.tables()
-      .first()
-      .evaluate((table) => {
-        const bad: string[] = [];
-        const viewport = document.documentElement.clientWidth;
+  // Cells of the chosen tables whose text is clipped, hidden or pushed outside the cell or the viewport,
+  // horizontally or vertically.
+  async tableCellsHidingContent(scope: 'every' | 'wide') {
+    return this.tablesIn(scope).evaluateAll((tables) => {
+      const bad: string[] = [];
+      const viewport = document.documentElement.clientWidth;
+      for (const table of tables) {
         for (const cell of table.querySelectorAll('th, td')) {
           const cs = getComputedStyle(cell);
           const range = document.createRange();
           range.selectNodeContents(cell);
           const content = range.getBoundingClientRect();
           const box = cell.getBoundingClientRect();
-          const clipsOverflow = cs.overflowX !== 'visible' && cell.scrollWidth > cell.clientWidth + 1;
-          const spills = content.right > box.right + 1 || content.left < box.left - 1;
+          const clipsX = cs.overflowX !== 'visible' && cell.scrollWidth > cell.clientWidth + 1;
+          const clipsY = cs.overflowY !== 'visible' && cell.scrollHeight > cell.clientHeight + 1;
+          const spillsX = content.right > box.right + 1 || content.left < box.left - 1;
+          const spillsY = content.bottom > box.bottom + 1 || content.top < box.top - 1;
           const offscreen = content.right > viewport + 1 || content.left < -1;
           const hidden = cs.visibility !== 'visible' || cs.display === 'none';
-          if (clipsOverflow || spills || offscreen || hidden) bad.push((cell.textContent ?? '').trim());
+          if (clipsX || clipsY || spillsX || spillsY || offscreen || hidden) bad.push((cell.textContent ?? '').trim());
         }
-        return bad;
-      });
+      }
+      return bad;
+    });
   }
 
-  // Elements in the first table (and the table itself) that use the colour for text, border or background.
+  // Elements in every table (and the tables themselves) that use the colour for text, border or background.
+  // Links inside cells are exempt for their text and underline colour only.
   async tableElementsUsingColour(colour: string): Promise<string[]> {
-    if ((await this.tables().count()) === 0) return [];
-    return this.tables()
-      .first()
-      .evaluate((table, target) => {
-        const props = [
-          'color',
-          'backgroundColor',
-          'borderTopColor',
-          'borderRightColor',
-          'borderBottomColor',
-          'borderLeftColor',
-          'outlineColor',
-          'textDecorationColor',
-        ] as const;
-        const found: string[] = [];
+    return this.tables().evaluateAll((tables, target) => {
+      const found: string[] = [];
+      for (const table of tables) {
         for (const el of [table, ...table.querySelectorAll('*')]) {
           const cs = getComputedStyle(el);
-          if (props.some((p) => cs[p] === target)) found.push(el.tagName.toLowerCase());
+          const inLink = el.closest('a') !== null;
+          const own = inLink
+            ? []
+            : [cs.color, cs.textDecorationColor, cs.outlineColor, cs.borderTopColor, cs.borderRightColor];
+          const sides = [
+            [cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor],
+            [cs.borderRightWidth, cs.borderRightStyle, cs.borderRightColor],
+            [cs.borderBottomWidth, cs.borderBottomStyle, cs.borderBottomColor],
+            [cs.borderLeftWidth, cs.borderLeftStyle, cs.borderLeftColor],
+          ];
+          // Inside a link, a border colour only counts when a border is actually drawn (it defaults to the text colour).
+          const drawn = sides.filter(([w, s]) => w !== '0px' && s !== 'none').map(([, , c]) => c);
+          const colours = inLink
+            ? [cs.backgroundColor, ...drawn]
+            : [...own, cs.backgroundColor, cs.borderBottomColor, cs.borderLeftColor];
+          if (colours.includes(target)) found.push(el.tagName.toLowerCase());
         }
-        return found;
-      }, colour);
+      }
+      return found;
+    }, colour);
+  }
+
+  // The tables of the post addressed by their structure: all, or the one with ten columns.
+  private tablesIn(scope: 'every' | 'wide'): Locator {
+    if (scope === 'every') return this.tables();
+    return this.tables().filter({
+      has: this.page.locator('tr > :nth-child(10)'),
+      hasNot: this.page.locator('tr > :nth-child(11)'),
+    });
+  }
+
+  // The ten-column table: its cells row by row, and how it sits in the column.
+  async wideTable() {
+    const found = this.tablesIn('wide');
+    const count = await found.count();
+    if (count === 0) return null;
+    return found.first().evaluate((table) => ({
+      count: 1,
+      right: table.getBoundingClientRect().right,
+      scrollWidth: table.scrollWidth,
+      clientWidth: table.clientWidth,
+      rows: [...table.querySelectorAll('tr')].map((row) => ({
+        kind: row.cells[0]?.tagName === 'TH' ? ('header' as const) : ('body' as const),
+        cells: [...row.cells].map((cell) => {
+          const codeText = [...cell.querySelectorAll('code')].map((c) => c.textContent ?? '').join('');
+          const cs = cell.querySelector('code') ? getComputedStyle(cell.querySelector('code')!) : null;
+          return {
+            text: (cell.textContent ?? '').trim(),
+            numberInCode: /\d/.test(codeText) && codeText.trim() === (cell.textContent ?? '').trim(),
+            codeFontFamily: cs?.fontFamily ?? '',
+          };
+        }),
+      })),
+    }));
+  }
+
+  wideTableCount() {
+    return this.tablesIn('wide').count();
+  }
+
+  // Links inside body cells, in tables that hold one, with their style and box.
+  async linksInTableCells() {
+    return this.tables()
+      .locator('td a')
+      .evaluateAll((links) =>
+        links.map((a) => {
+          const cs = getComputedStyle(a);
+          return {
+            text: (a.textContent ?? '').trim(),
+            href: a.getAttribute('href'),
+            color: cs.color,
+            textDecorationLine: cs.textDecorationLine,
+            textDecorationStyle: cs.textDecorationStyle,
+            textDecorationThickness: cs.textDecorationThickness,
+            textUnderlineOffset: cs.textUnderlineOffset,
+            fontFamily: cs.fontFamily,
+            fontSize: cs.fontSize,
+            lineHeight: cs.lineHeight,
+            fontWeight: cs.fontWeight,
+            background: cs.backgroundColor,
+            backgroundImage: cs.backgroundImage,
+            borderWidths: [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth],
+            borderStyles: [cs.borderTopStyle, cs.borderRightStyle, cs.borderBottomStyle, cs.borderLeftStyle],
+          };
+        }),
+      );
   }
 
   // ---- budget and bans --------------------------------------------------------------------------
