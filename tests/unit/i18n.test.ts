@@ -69,6 +69,11 @@ describe('language helpers', () => {
     expect(t('en', 'nav.label')).toBe('Main');
   });
 
+  it('names the site in the kickers', () => {
+    expect(t('es', 'kicker.site')).toBe('rodrigoadones.com');
+    expect(t('en', 'kicker.site')).toBe('rodrigoadones.com');
+  });
+
   it('formats dates per language, in UTC', () => {
     const date = new Date('2026-12-08T00:00:00Z');
     expect(formatDate(date, 'es')).toBe('8 de diciembre de 2026');

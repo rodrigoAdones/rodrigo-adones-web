@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import PageHeader from '../PageHeader.astro';
 import Base from '../../layouts/Base.astro';
 import PostList from '../PostList.astro';
 import { otherLocale, routeFor, t, type Locale } from '../../lib/i18n';
@@ -19,6 +20,6 @@ const posts = publishedPosts(await getCollection('blog'), locale);
   title={t(locale, 'blog.title')}
   alternatePath={routeFor('blog', otherLocale(locale))}
 >
-  <h1 class="h1">{t(locale, 'blog.title')}</h1>
+  <PageHeader variant="page" kicker={t(locale, 'kicker.site')} title={t(locale, 'blog.title')} />
   <PostList locale={locale} posts={posts} />
 </Base>

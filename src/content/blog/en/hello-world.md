@@ -4,6 +4,7 @@ description: Sample post to validate the blog structure.
 pubDate: 2026-12-08
 lang: en
 translationKey: hola-mundo
+tags: [delivery]
 ---
 
 This is a sample post. It will be replaced with real content.

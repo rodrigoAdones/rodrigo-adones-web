@@ -1,0 +1,21 @@
+---
+interface Props {
+  title: string;
+  variant: 'page' | 'post';
+  // Plain-text kicker; posts pass the named slot "kicker" instead, to mark up the date.
+  kicker?: string;
+  titleTestId?: string;
+}
+
+const { title, variant, kicker, titleTestId } = Astro.props;
+---
+
+<div class="page-header">
+  <span class="signature-rule" data-testid="signature-rule" aria-hidden="true"></span>
+  <p class="label kicker" data-testid="kicker">
+    {kicker ?? <slot name="kicker" />}
+  </p>
+  <h1 class={variant === 'post' ? 'display post-title' : 'h1'} data-testid={titleTestId}>
+    {title}
+  </h1>
+</div>
