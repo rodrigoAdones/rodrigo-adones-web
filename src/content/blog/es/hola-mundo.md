@@ -27,7 +27,7 @@ tiempo de entrega: de 9 a 4 días
 pnpm build
 ```
 
-| Métrica                   | `2025` | `2026` | Fuente                            |
+| Métrica                   | `2025` | `2026` | Fuente (`deployLog`)              |
 | :------------------------ | -----: | -----: | :-------------------------------- |
 | Tiempo de entrega en días |    `9` |    `4` | Registro de despliegues de `2026` |
 | Despliegues por semana    |    `3` |   `12` | Registro de despliegues de `2026` |
