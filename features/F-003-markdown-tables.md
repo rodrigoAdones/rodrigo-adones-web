@@ -2,7 +2,7 @@
 id: F-003
 tier: T1
 status: in-progress
-phase: review
+phase: tests
 triggers: []
 flag: null
 links:
@@ -47,11 +47,13 @@ REQ-003-8: While the viewport is narrower than the table's natural width, the sy
 REQ-003-9: Where a blog post contains a Markdown table, the system shall not use `signal` for any part of the table's text, rules or backgrounds, except the text and underline of running-text links inside cells, which REQ-003-11 governs (README, Color: `signal` is a budget, one red element per view; Links and focus: running-text links are exempt from the budget). Added in the 2026-12-11 rework (ASSUMPTION-10).
 REQ-003-10: When a visitor returns to the not-found page after following its links, the system shall render each of those links exactly as it renders them unvisited, in both the `paper` and `ink` themes (README, Links and focus: "visited links look the same as unvisited"; same check as AC-002-15 on posts). Verified by AC-002-15, whose test F-003 extends (DECISION-1); F-003 has no AC of its own for this requirement.
 
-REQ-003-11: Where a table cell contains a Markdown link, the system shall render that link as a running-text link (`signal`, underlined 1px with a 3px offset, the same as links in the post's paragraphs) in both the `paper` and `ink` themes, and it shall not count toward the `signal` budget (README, Links and focus: "Links in running text are `signal`, always underlined (1px, offset 3px)"; "a link counts toward the one-red-thing budget only when it stands alone"). Added in the 2026-12-11 rework (ASSUMPTION-10, pending owner confirmation).
+REQ-003-11: Where a table cell contains a Markdown link set inside a phrase of the cell's own text (the cell holds text besides the link), the system shall render that link as a running-text link (`signal`, underlined 1px with a 3px offset, the same as links in the post's paragraphs) in both the `paper` and `ink` themes, and it shall not count toward the `signal` budget (README, Links and focus: "Links in running text are `signal`, always underlined (1px, offset 3px)"; "a link counts toward the one-red-thing budget only when it stands alone"). Added in the 2026-12-11 rework; narrowed in rework round 2 to links inside a phrase (ASSUMPTION-10, option (a), pending owner confirmation). A link that fills its cell alone is not governed by this requirement.
+
+REQ-003-12: Where a table header cell contains a number marked as inline code, the system shall set that number with the same letter-spacing as inline code in body cells (`normal`: `.code` declares no letter-spacing), so the same value has the same width in the header and in the body of a table (README, Typography: "`code` for code blocks, inline code and every number in a table, so digits align"). Added in rework round 2 (ASSUMPTION-13).
 
 ## Acceptance criteria
 
-All table criteria use the fixture in ASSUMPTION-6 and ASSUMPTION-11 (Spanish post `/blog/hola-mundo/` and English post `/en/blog/hello-world/`). Each post holds three tables, in this order: the **metrics table** (first, four columns, ASSUMPTION-6), the **wide table** (second, ten columns, numbers in header and body) and the **links table** (third, two columns, text only, one cell holds a link); the last two come from ASSUMPTION-11. A criterion that says "the metrics table" checks only the first table; "every table" means all three in each post. Theme-dependent criteria are checked in both `paper` and `ink`, set the way the F-002 tests set them: no stored choice, with the system colour scheme emulated as light for `paper` and dark for `ink`. "Resolved token" means the computed value of that custom property in the active theme (`design-system/tokens.css`). "Rendered in IBM Plex Mono" (or Newsreader) means the computed `font-family` names that family first, which is how F-002's tests check type.
+All table criteria use the fixture in ASSUMPTION-6 and ASSUMPTION-11 (Spanish post `/blog/hola-mundo/` and English post `/en/blog/hello-world/`). Each post holds three tables, in this order: the **metrics table** (first, four columns, years `2025` and `2026` as the two middle headers, ASSUMPTION-6 as revised by ASSUMPTION-14), the **wide table** (second, ten columns, numbers in header and body) and the **links table** (third, two columns, text only, one cell holds a link inside a short phrase); the last two come from ASSUMPTION-11 (links table revised by ASSUMPTION-14). A criterion that says "the metrics table" checks only the first table; "every table" means all three in each post. Theme-dependent criteria are checked in both `paper` and `ink`, set the way the F-002 tests set them: no stored choice, with the system colour scheme emulated as light for `paper` and dark for `ink`. "Resolved token" means the computed value of that custom property in the active theme (`design-system/tokens.css`). "Rendered in IBM Plex Mono" (or Newsreader) means the computed `font-family` names that family first, which is how F-002's tests check type.
 
 AC-003-1 (REQ-003-1)
 Given the Spanish and the English fixture posts at a 1280px-wide viewport
@@ -64,7 +66,7 @@ Given each fixture post in the `paper` theme and in the `ink` theme
 When the visitor opens it
 Then in every table every header cell and every body cell has a solid bottom border `--hairline` (1px) wide in the resolved `--rule` colour, so the header row and every body row, including the last, end in a hairline rule
 And no cell has a left, right or top border of its own, and no table has an outer border
-And every table, its rows and its cells have a transparent background, no box shadow and a 0 border radius
+And every table, its row groups (`thead` and `tbody`), its rows and its cells have a transparent background colour, no background image (`none`), no box shadow and a 0 border radius; the check fails if a table has no `thead` or no `tbody`, so a shaded row group cannot show through transparent rows and cells unnoticed
 
 AC-003-3 (REQ-003-3)
 Given each fixture post in the `paper` theme and in the `ink` theme
@@ -80,7 +82,7 @@ Then the non-code text in the metrics table's body cells ("Tiempo de entrega en 
 AC-003-5 (REQ-003-5)
 Given every published post listed on the Spanish and the English blog indexes
 When the visitor opens each of them and looks at every table in it
-Then every text node inside a table cell, header cells and body cells alike, that contains a digit sits in an element rendered in the full `code` type style: IBM Plex Mono, 15px, line height 24px, weight 400 (font family alone is not enough: an unmarked digit in a header cell is already IBM Plex Mono through the `label` style, but at 12px/16px/500, and must fail)
+Then every text node inside a table cell, header cells and body cells alike, that contains a digit sits in an element rendered in the full `code` type style: IBM Plex Mono, 15px, line height 24px, weight 400, with a computed letter-spacing of `normal` (font family alone is not enough: an unmarked digit in a header cell is already IBM Plex Mono through the `label` style, but at 12px/16px/500, and must fail; a marked digit in a header cell that inherits the header's 0.96px letter-spacing must fail too)
 And a post with no table, or whose tables contain no digit, passes this check on its own; the check never requires a digit in any particular post or table
 And across the whole scan at least one table and at least one digit-bearing text node were found, so the check cannot pass vacuously
 
@@ -120,8 +122,18 @@ AC-003-12 (REQ-003-11)
 Given each fixture post in the `paper` theme and in the `ink` theme
 When the visitor opens it
 Then the links table holds exactly one link inside a body cell ("el blog" to `/blog/` in Spanish, "the blog" to `/en/blog/` in English; the check fails if there is none)
-And that link's text colour is the resolved `--signal`, its text decoration is a solid underline 1px thick with a 3px underline offset, and its font family, size, line height and weight equal those of the post's first running-text link in its paragraphs ("el blog" / "the blog" in "Lee el blog." / "Read the blog.")
-And the link has a transparent background and no border
+And that cell's whole text, whitespace collapsed and trimmed, is "Más en el blog" in Spanish and "More on the blog" in English, so the cell holds text besides the link and the link does not fill the cell alone
+And the post holds a reference link: the first link inside a paragraph (`p`) of the post body that has no table among its ancestors ("el blog" / "the blog" in "Lee el blog." / "Read the blog."); the check asserts that this reference link exists and is not the table link before comparing, and fails otherwise
+And the table link's text colour is the resolved `--signal`, its text decoration is a solid underline 1px thick with a 3px underline offset, and its font family, size, line height and weight equal those of the reference link
+And the table link has a transparent background and no border
+
+AC-003-13 (REQ-003-12)
+Given each fixture post at a 1280px-wide viewport in the `paper` theme
+When the visitor opens it
+Then the metrics table's header row holds an inline code element whose text is `2026`, and its body holds at least one inline code element whose text is `2026` (the check fails if either is missing)
+And the rendered width (bounding box) of that header code element equals the rendered width of the first such body code element, within 0.5px (at the header's 0.08em label spacing the four digits would be about 3.84px wider)
+And both code elements have a computed letter-spacing of `normal`
+This criterion is checked in `paper` only: width does not depend on the theme, because the two themes differ only in colour custom properties (`design-system/tokens.css`: the `paper`, `ink` and dark-scheme blocks declare colours only), and the type values are the same in both.
 
 REQ-003-10 has no criterion in this section: it is verified by an existing F-002 criterion whose test F-003 extends. The retired criterion ID, the trace and the full specification of the test extension are in DECISION-1 (Assumptions) and task T6.
 
@@ -132,24 +144,24 @@ REQ-003-10 has no criterion in this section: it is verified by an existing F-002
 - ASSUMPTION-3 (header row): header cells use the `label` type values from `design-system/tokens.css` (`.label`: mono 12px/16px, 500, 0.08em), uppercase as in F-002's `base.css`, in `ink` rather than `ink-muted`, because headers carry meaning and are not metadata (F-002's code-block captions use `ink-muted`, but they are labels for a block, not data). A Markdown `th` cannot take the `.label` class, so the implementer restates the `.label` values for table header cells with a "keep in sync with `.label`" comment. This follows F-002's precedent for `##` headings and inline code (ASSUMPTION-26/DECISION-14, ASSUMPTION-27/DECISION-16). The rule under the header is the same `hairline` in `rule` as between body rows: the design system calls `rule` decorative, and the header's meaning is carried by the `label` type, not by the line.
 - ASSUMPTION-4 (rules): every row, including the header and the last body row, has a bottom `hairline` rule in `rule`. There is no top rule above the header, no vertical rules and no outer frame. The closing rule under the last row separates the table from what follows, as in technical-book tables. This matches F-002's post lists (`border-bottom: var(--hairline) solid var(--rule)` per item).
 - ASSUMPTION-5 (cell spacing and alignment): cells are padded only with spacing tokens (implementer's choice among `space-1`..`space-4`). The first column has no left padding and the last column no right padding, so the text lines up with the paragraphs' edges (AC-003-1). The table's bottom margin is `space-4`, as F-002 gives paragraphs and figures. Column alignment follows the GFM alignment the author writes (`:--`, `--:`); numeric columns are right-aligned in the fixture so digits align by place value. Columns with no author alignment start-align. Note for the implementer: a blanket `text-align` on cells can override the alignment the Markdown output carries, which would break AC-003-7.
-- ASSUMPTION-6 (fixture): the table is added to the existing translated pair `src/content/blog/es/hola-mundo.md` and `src/content/blog/en/hello-world.md`, not to new posts, so AC-001-3's exact post lists stay valid. It is appended at the end of each file, after the third (no-language) code block, so nothing F-002's tests locate moves: the first paragraph with its `astro.config.mjs` inline code (AC-002-21), the first running-text link (AC-002-15), the three code blocks in order (AC-002-14, AC-002-20) and the section heading (AC-002-1). This adds to the fixtures without replacing their copy, so F-002 DECISION-13's "coordinated test edits" do not apply. One language per piece, so each post gets its own-language table. The appended Markdown is exactly:
+- ASSUMPTION-6 (fixture): the table is added to the existing translated pair `src/content/blog/es/hola-mundo.md` and `src/content/blog/en/hello-world.md`, not to new posts, so AC-001-3's exact post lists stay valid. It is appended at the end of each file, after the third (no-language) code block, so nothing F-002's tests locate moves: the first paragraph with its `astro.config.mjs` inline code (AC-002-21), the first running-text link (AC-002-15), the three code blocks in order (AC-002-14, AC-002-20) and the section heading (AC-002-1). This adds to the fixtures without replacing their copy, so F-002 DECISION-13's "coordinated test edits" do not apply. One language per piece, so each post gets its own-language table. The appended Markdown is exactly as below. The two middle headers were "Antes"/"Después" and "Before"/"After" until rework round 2, which changed them to the years `2025` and `2026` (ASSUMPTION-14); nothing else in this table changed:
 
   Spanish (`hola-mundo.md`):
 
   ```markdown
-  | Métrica                   | Antes | Después | Fuente                            |
-  | :------------------------ | ----: | ------: | :-------------------------------- |
-  | Tiempo de entrega en días |   `9` |     `4` | Registro de despliegues de `2026` |
-  | Despliegues por semana    |   `3` |    `12` | Registro de despliegues de `2026` |
+  | Métrica                   | `2025` | `2026` | Fuente                            |
+  | :------------------------ | -----: | -----: | :-------------------------------- |
+  | Tiempo de entrega en días |    `9` |    `4` | Registro de despliegues de `2026` |
+  | Despliegues por semana    |    `3` |   `12` | Registro de despliegues de `2026` |
   ```
 
   English (`hello-world.md`):
 
   ```markdown
-  | Metric            | Before | After | Source                |
-  | :---------------- | -----: | ----: | :-------------------- |
-  | Lead time in days |    `9` |   `4` | Deploy log for `2026` |
-  | Deploys per week  |    `3` |  `12` | Deploy log for `2026` |
+  | Metric            | `2025` | `2026` | Source                |
+  | :---------------- | -----: | -----: | :-------------------- |
+  | Lead time in days |    `9` |    `4` | Deploy log for `2026` |
+  | Deploys per week  |    `3` |   `12` | Deploy log for `2026` |
   ```
 
 - ASSUMPTION-7 (404 visited links, which links and how): "its links" means the links AC-002-15 runs its visited check on for posts, which are running-text links, applied to the not-found page. Those are the two links in its paragraph (`data-testid="running-text"`): "Inicio" to `/` and "Home" to `/en/`. The header navigation links are not included, because AC-002-15 does not run the visited check on navigation links on posts either ("like the ones on posts"). The method is AC-002-15's: a persistent-profile browser that records history (`Site.freshVisitorWithHistory`), a pixel capture before and after a real click, and a reopen of the page. The only differences are that both links are checked, not just the first, and that each theme and link gets its own fresh profile, so every "before" capture is of an unvisited link. Reopening the missing route returns the not-found page again (status 404), which the existing driver method accepts. Per DECISION-1 this check lives in the AC-002-15 test, not in a new F-003 criterion.
@@ -171,7 +183,7 @@ REQ-003-10 has no criterion in this section: it is verified by an existing F-002
 
 - DECISION-2 (owner, 2026-12-11): ASSUMPTION-1 is confirmed. Authors wrap every number in a table in backticks, years included, in header and body cells alike. AC-003-5 is what enforces it on every published post.
 - DECISION-3 (owner, 2026-12-11): ASSUMPTION-2 is confirmed. Cells wrap, and long values may split across lines on narrow screens. No scroll container and no break-out.
-- ASSUMPTION-10 (links inside table cells; **pending owner confirmation**, see the Log of 2026-12-11, rework): a Markdown link inside a table cell is a running-text link. It keeps the running-text link style F-002 gives `.prose a` (`signal`, underlined 1px with a 3px offset, hover `ink`, visited the same as unvisited), and like links in paragraphs it does not count toward the `signal` budget (README, Links and focus: "a link counts toward the one-red-thing budget only when it stands alone (a call to action)"). A link in a cell sits among the table's data, so it does not stand alone. F-002's AC-002-17 check already exempts every `a` inside `data-testid="running-text"`, the post body container, which includes tables. AC-003-9 therefore leaves out the text and underline colour of links in cells, and AC-003-12 checks their style. Why this is the conservative choice: it needs no new CSS, and it keeps one link style across the post body. It is reversible: if the owner decides that links in tables should look like navigation links (`label` in `ink-muted`), only the table stylesheet, AC-003-9 and AC-003-12 change. Rejected: restyling cell links without an owner decision, which would add a third link style that the design system does not define.
+- ASSUMPTION-10 (links inside table cells; **pending owner confirmation**, see the Log of 2026-12-11, rework round 2). Revised in rework round 2. The second review asked whether a link that fills its whole cell qualifies for the running-text exemption. The owner has not chosen between two readings: (a) the link sits inside a short phrase in the cell, so it is running text without doubt; or (b) a lone link in a cell counts as running text by ruling. The doc adopts **(a)**, the conservative and reversible option: the links-table fixture now reads "Más en el blog" / "More on the blog", with only "el blog" / "the blog" linked (ASSUMPTION-14). REQ-003-11 and AC-003-12 cover only a link inside a phrase. A link that fills its cell alone is left undefined, and no fixture or criterion relies on it. If the owner picks (b), the fixture can go back to the bare link, and REQ-003-11 and AC-003-12 drop the phrase clause; nothing else changes. The rest of this assumption, as written in round 1, still holds for a link inside a phrase: a Markdown link inside a table cell is a running-text link. It keeps the running-text link style F-002 gives `.prose a` (`signal`, underlined 1px with a 3px offset, hover `ink`, visited the same as unvisited), and like links in paragraphs it does not count toward the `signal` budget (README, Links and focus: "a link counts toward the one-red-thing budget only when it stands alone (a call to action)"). A link in a cell sits among the table's data, so it does not stand alone. F-002's AC-002-17 check already exempts every `a` inside `data-testid="running-text"`, the post body container, which includes tables. AC-003-9 therefore leaves out the text and underline colour of links in cells, and AC-003-12 checks their style. Why this is the conservative choice: it needs no new CSS, and it keeps one link style across the post body. It is reversible: if the owner decides that links in tables should look like navigation links (`label` in `ink-muted`), only the table stylesheet, AC-003-9 and AC-003-12 change. Rejected: restyling cell links without an owner decision, which would add a third link style that the design system does not define.
 - ASSUMPTION-11 (rework fixture: wide table and links table): two more tables are appended to the same two posts, after the metrics table of ASSUMPTION-6 and in this order, each separated from the one before by a blank line. Nothing that the F-001, F-002 or earlier F-003 tests locate moves. The first paragraph, the first running-text link ("Lee el blog." / "Read the blog."), the three code blocks, the section heading and the metrics table, which is the first table, all keep their places. No post is added, so the exact post lists that F-001 checks stay valid. Formatting tools may re-pad the columns. The cell contents and the alignment row are what is fixed. Exactly:
 
   Spanish (`hola-mundo.md`), after the metrics table:
@@ -181,10 +193,10 @@ REQ-003-10 has no criterion in this section: it is verified by an existing F-002
   | :---------- | --: | --: | --: | --: | --: | --: | --: | ---: | ---: |
   | Despliegues | `3` | `5` | `4` | `6` | `8` | `7` | `9` | `12` | `11` |
 
-  | Tema     | Dónde leer más    |
-  | :------- | :---------------- |
-  | Entrega  | [el blog](/blog/) |
-  | Métricas | Este artículo     |
+  | Tema     | Dónde leer más           |
+  | :------- | :----------------------- |
+  | Entrega  | Más en [el blog](/blog/) |
+  | Métricas | Este artículo            |
   ```
 
   English (`hello-world.md`), after the metrics table:
@@ -194,11 +206,13 @@ REQ-003-10 has no criterion in this section: it is verified by an existing F-002
   | :------ | --: | --: | --: | --: | --: | --: | --: | ---: | ---: |
   | Deploys | `3` | `5` | `4` | `6` | `8` | `7` | `9` | `12` | `11` |
 
-  | Topic    | Where to read more    |
-  | :------- | :-------------------- |
-  | Delivery | [the blog](/en/blog/) |
-  | Metrics  | This post             |
+  | Topic    | Where to read more            |
+  | :------- | :---------------------------- |
+  | Delivery | More on [the blog](/en/blog/) |
+  | Metrics  | This post                     |
   ```
+
+  The linked cells read "Más en el blog" / "More on the blog" since rework round 2. In round 1 they held only the bare link (ASSUMPTION-10, ASSUMPTION-14). The wide table is unchanged.
 
   Why this shape:
   - The **wide table** has ten narrow columns. It reproduces the review's 320px case (finding 1): at the current padding, 9 column gaps × 32px = 288px, the whole column at 320px. It is also the fixture's header with numbers (finding 3). Its header numbers are backtick-marked, so the fixture is valid (DECISION-2). The test-author proves that AC-003-5 catches an unmarked header number with a temporary local edit, which is never committed (task T7).
@@ -206,7 +220,21 @@ REQ-003-10 has no criterion in this section: it is verified by an existing F-002
   - The links table's link points to the blog index, as the paragraph link does, so no new route or destination is introduced. It is the second running-text link in the post body, so AC-002-15's first-link check is unaffected. F-002's checks over all running-text links (style, hover) now include it, which is consistent with ASSUMPTION-10.
 
 - ASSUMPTION-12 (narrow-screen cell padding): below the existing 640px layout breakpoint (the `max-width: 639.98px` / `min-width: 640px` pair already used in `base.css` and `layout.css`), horizontal cell padding drops to a smaller spacing token. The implementer picks `space-1` or `space-2`, nothing else. Vertical padding and the zero first/last insets stay unchanged. With `space-2` on each side, the ten-column table spends 9 × 16px = 144px of a 288px column on padding, which leaves room for one mono character per column even before wrapping. Tokens only: no new token, no `calc()` with raw pixels, no fixed widths and no `white-space: nowrap`. The wider-screen padding is unchanged, so AC-003-1 holds as before. Reversible: one media query in the table stylesheet. Rejected: scaling padding with the column count (CSS cannot see the column count without a wrapper or plugin, which is out of scope).
-- ASSUMPTION-13 (what "the full `code` type style" means in AC-003-5): the four properties `.code` declares in `design-system/tokens.css` are family, size, line height and weight (IBM Plex Mono, 15px, 24px, 400). `.code` declares no letter-spacing, so AC-003-5 does not check it. Note for the owner: code inside a header cell inherits the header's `label` letter-spacing (0.08em) and uppercase transform. The transform does not affect digits. The letter-spacing widens digits evenly, so they still align within a column. This is recorded in the Log, and nothing changes.
+- ASSUMPTION-13 (what "the full `code` type style" means in AC-003-5; revised in rework round 2): `.code` in `design-system/tokens.css` declares family, size, line height and weight (IBM Plex Mono, 15px, 24px, 400). It declares no letter-spacing, so code keeps the initial value, `normal`. Round 1 left letter-spacing unchecked, and code in header cells inherited the header's `label` spacing (0.08em, 0.96px at 12px). The second review showed that this breaks digit alignment: at 15px a multi-digit value in a header is 0.96px per character wider than the same value in the body of the column. The single-digit headers of the wide table hid this. Since round 2, AC-003-5 also requires a computed letter-spacing of `normal` on every digit-bearing text node's element, in header and body cells alike. AC-003-13 compares the rendered width of the same multi-digit value (`2026`) in a header and a body cell. The fix resets letter-spacing on code inside header cells to the keyword `normal`, with no raw length and no new token. The header cell itself keeps the `label` spacing, so AC-003-6 is unchanged. The uppercase transform is still inherited and does not affect digits, so it is not checked. Reversible: one declaration in the table stylesheet.
+- ASSUMPTION-14 (rework round 2 fixture changes): two cell edits in each fixture post, and nothing else moves.
+  - The metrics table's two middle headers become the years `` `2025` `` and `` `2026` ``, replacing "Antes"/"Después" and "Before"/"After". This puts a multi-digit, backtick-marked number in a header cell, with the same value (`2026`) already in the body ("Registro de despliegues de `2026`" / "Deploy log for `2026`"). AC-003-13 needs that pair. Four digits make the old spacing error large (about 3.84px), and the 1280px comparison stays far from wrapping. The metrics table was chosen over the wide table so that the 320px fit of the ten-column table (AC-003-11, ASSUMPTION-12) is not strained by wider headers.
+  - The links table's linked cell becomes "Más en [el blog](/blog/)" / "More on [the blog](/en/blog/)" (ASSUMPTION-10, option (a)). The hrefs and the link texts are unchanged.
+
+  Effect on earlier criteria, checked against the exact Markdown in ASSUMPTION-6 and ASSUMPTION-11:
+  - AC-003-3: the body numbers (`9`, `4`, `3`, `12`, `2026`) are unchanged.
+  - AC-003-4: the non-code body texts are unchanged. "Más en" / "More on" sit in the links table, not the metrics table, and do not collide with the texts it names.
+  - AC-003-5: every new digit is backtick-marked (DECISION-2).
+  - AC-003-6: header cells keep the `label` style. The code inside them is not a header-cell style.
+  - AC-003-7: the alignment row is unchanged (`-----:` on both middle columns, left on the first and last).
+  - AC-003-1, 2, 8, 9 and 11: the table count, the column counts and the ten-column table are unchanged.
+  - AC-003-12: the expected link text and href are unchanged; it gains the cell-text clause.
+  - No test locates the old header words (checked: no match for them under `tests/`).
+  - The first paragraph and its link, the code blocks and the section heading do not move, so the F-001 and F-002 checks are unaffected.
 
 ## Open questions
 
@@ -232,6 +260,14 @@ Rework round 1 (Codex review of 2026-12-11, `reports/review/F-003.md`). Test-aut
 - [x] T11 (implementer): append the wide table and the links table to `src/content/blog/es/hola-mundo.md` and `src/content/blog/en/hello-world.md` exactly as in ASSUMPTION-11, after the metrics table, one blank line between tables. Confirm in the build that each renders as a separate `table` with the author's alignment, and that the earlier content is unchanged (covers AC-003-5, AC-003-11, AC-003-12 as their fixture)
 - [x] T12 (implementer): reduce horizontal cell padding on narrow screens as in ASSUMPTION-12: below the existing 640px breakpoint, horizontal padding goes to `space-1` or `space-2`; first and last column insets stay at 0; tokens only, with no fixed widths and no `nowrap`. Check that the wide table fits at 320px and 375px in both themes and that F-002's 375px no-scroll check still passes (covers AC-003-8, AC-003-11)
 - [x] T13 (implementer): link in a cell. Confirm that F-002's `.prose a` style reaches the link in the links table unchanged in both themes, so the table stylesheet does not override its colour, decoration or font. Add CSS only if a check fails, and never restyle the link away from the running-text style (ASSUMPTION-10) (covers AC-003-9, AC-003-12)
+
+Rework round 2 (second Codex review, `reports/review/F-003.md`, fix round approved by the owner on 2026-12-11). Test-author tasks first (phase `tests`), then implementer tasks (phase `implementing`). Every new or changed test must assert that the elements it needs exist, and must go red on the current tree for the reason stated, before the implementer's changes land.
+
+- [ ] T14 (test-author): letter-spacing in header code (finding 1). Add the letter-spacing clause to the AC-003-5 test and its driver query: a computed `letter-spacing` of `normal` on the element of every digit-bearing text node, in header and body cells. Add the AC-003-13 test at 1280px in `paper`. Find the metrics table's header code element with text `2026` and the first body code element with text `2026`, and fail if either is missing. Compare their bounding-box widths within 0.5px, and check that both have a computed letter-spacing of `normal`. Expected on the current tree: AC-003-5 red, because the wide table's header digits inherit 0.96px; AC-003-13 red, because the metrics header has no `2026` yet. DSL verbs only; locate the metrics table as the first table (covers AC-003-5, AC-003-13)
+- [ ] T15 (test-author): row groups in AC-003-2 (finding 2). The background check also covers `thead` and `tbody`. For the table, its row groups, its rows and its cells, it checks a transparent background colour and a background image of `none`, in both themes. Fail if a table has no `thead` or no `tbody`. The current tree is expected to pass this extension, so prove it locally on a throwaway scratchpad copy, as in T7: a `tbody` given a background colour, and separately a background image, must make the test fail. Do not commit that edit; record the result in the Log (covers AC-003-2)
+- [ ] T16 (test-author): AC-003-12 reference link and link in a phrase (finding 3, ASSUMPTION-10). The reference link is the first link inside a `p` of the post body that has no `table` ancestor. Assert that it exists, has the expected text ("el blog" / "the blog") and is not the table link, then compare typography. Add the cell-text clause: the linked cell's collapsed, trimmed text is "Más en el blog" / "More on the blog". Expected on the current tree: red on the cell text, because the cell holds only the link. Regenerate the behavior index after T14 to T16 (covers AC-003-12)
+- [ ] T17 (implementer): fixture edits exactly as in ASSUMPTION-14, in `src/content/blog/es/hola-mundo.md` and `src/content/blog/en/hello-world.md`. In the metrics table, the two middle headers become `` `2025` `` and `` `2026` ``, with the alignment row kept as `-----:` on both middle columns. In the links table, the linked cell becomes `Más en [el blog](/blog/)` / `More on [the blog](/en/blog/)`. Change nothing else. Confirm in the build that three tables per post still render with the author's alignment (covers AC-003-12, AC-003-13 as their fixture; AC-003-3, 4, 5 and 7 stay green)
+- [ ] T18 (implementer): letter-spacing reset on code in header cells, in `src/styles/table.css`. Code inside `th` gets `letter-spacing: normal`: the keyword only, with no raw length, no `calc()` and no new token. Add a comment noting that `.code` declares no letter-spacing. The `th` itself keeps the restated `.label` 0.08em, so AC-003-6 stays green. Run `pnpm verify:quick` and `pnpm build && pnpm acceptance`; all F-001, F-002 and F-003 criteria must pass (covers AC-003-5, AC-003-13)
 
 ## Plan
 
@@ -276,3 +312,8 @@ Not required (T1).
   - **Dry run of the T11 fixture** on the same kind of copy (ASSUMPTION-11 tables appended, no CSS change): AC-003-1, 2, 3, 4, 5, 6, 7, 9 and 12 pass; AC-003-8 and AC-003-11 fail only on page-level horizontal scroll at 320px, the case T12 (cell padding) fixes. So the new tests can go green and fail for the stated reasons.
   - Against the real tree (fixture tables not yet added): AC-003-3, 4, 5 and 7 green (metrics table, unchanged meaning); AC-003-1, 2, 6, 8, 9, 11 and 12 red because the post has one table, not three, and no ten-column table or table link.
 - 2026-12-11: implementer, rework round 1 (T11-T13). T11: appended the wide and links tables exactly as in ASSUMPTION-11 to both posts; the build renders three separate `table` elements per post, with the author's inline `text-align` on cells; earlier content untouched. T12: `src/styles/table.css` gains a `max-width: 639.98px` block with `padding-inline: var(--space-1)` and the first/last insets restated at 0 (no nowrap, no fixed widths); AC-003-8 and AC-003-11 pass at 320px and 375px and F-002's 375px check (AC-002-4) still passes. T13: no CSS needed; `.prose a` reaches the cell link unchanged (AC-003-9 and AC-003-12 pass in both themes). `pnpm verify:quick` green; `pnpm build && pnpm acceptance`: 38 of 38 pass (AC-002-5 passed first time). Not committed.
+- 2026-12-11: **second Codex review, verdict "approve with changes"** (`reports/review/F-003.md`). The owner approved a fix round the same day. The doc is reopened for rework round 2: `status: in-progress`, `phase: tests` (back from `review`). The intent quote is unchanged. The AC IDs are stable: AC-003-10 stays retired, and the one new criterion is AC-003-13. How each finding is addressed:
+  - Finding 1 [medium], header numbers inherit the label's 0.08em letter-spacing, so a multi-digit value is wider in the header than in the body. New REQ-003-12 and AC-003-13 compare the width of `2026` in the metrics header and body at 1280px. This is checked in `paper` only, because width does not depend on the theme: the themes differ only in colours. AC-003-5 gains a letter-spacing `normal` clause. ASSUMPTION-13 is revised, and the earlier "no change" observation about it is superseded. Fixture: the metrics table's middle headers become `2025` / `2026` (ASSUMPTION-14). The expected values of AC-003-3, 4, 5 and 7 were checked and need no change. Tasks: T14 (test-author), T17 and T18 (implementer).
+  - Finding 2 [medium], AC-003-2 would pass with a shaded `thead` or `tbody`. AC-003-2 now requires row groups to have a transparent background and no background image, in both themes, and fails if a row group is missing. Task: T15, with a local proof because the current tree is expected to pass.
+  - Finding 3 [low], the AC-003-12 reference link could fall back to the table link itself. The reference is now the first link in a paragraph outside any table, and the test asserts that it exists and is distinct before comparing. Task: T16.
+- 2026-12-11: **for owner confirmation, not an open question: ASSUMPTION-10, option (a).** The review asked whether a link that fills its cell qualifies for the running-text exemption from the `signal` budget. The owner has not chosen between (a) a link inside a short phrase in the cell, which is running text without doubt, and (b) a lone link in a cell counting as running text by ruling. The doc adopts (a), the conservative and reversible option. The fixture's linked cell now reads "Más en el blog" / "More on the blog", with only "el blog" / "the blog" linked and the hrefs `/blog/` and `/en/blog/` kept. REQ-003-11 and AC-003-12 are narrowed to match. The alternative is (b): if the owner rules that way, the fixture can return to a bare link and the phrase clause is dropped from REQ-003-11 and AC-003-12. The README wording proposal from round 1 stands (owner-only): state in Links and focus whether a link inside a table cell counts as running text, and whether it must sit inside a phrase.
