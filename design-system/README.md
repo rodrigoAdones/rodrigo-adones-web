@@ -56,7 +56,7 @@ Test every decision against these four. If a choice fails one, drop it.
 - Links in running text are `signal`, always underlined (1px, offset 3px), so they never depend on colour alone. Hover turns them `ink`; visited links look the same as unvisited.
 - Navigation and footer links are `label` in `ink-muted`, without underline; the current page is `ink`. Hover turns them `ink`.
 - Never put a link in `signal` on a `signal` fill, or more than one red link block in a view: a link counts toward the one-red-thing budget only when it stands alone (a call to action).
-- Focus is a solid 2px outline in `ink`, offset 2px, on every link and control, in both themes. Never remove it.
+- Focus is a solid 2px outline in `ink`, offset 2px, on every link and control, in both themes; on an `inverse` surface the outline is `on-inverse`. Never remove it.
 
 ## Code
 

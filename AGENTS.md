@@ -70,7 +70,7 @@ The feature doc's `phase` decides what may be edited; the hooks enforce it.
 
 - Read `design-system/README.md` before any visual or content work, and follow its principles over your own taste.
 - Style only with the custom properties in `design-system/tokens.css` (`var(--ink)`, `var(--space-4)`, `var(--font-serif)`…). Never hardcode a colour, font, radius or shadow; `pnpm design:check` enforces it.
-- `signal` red is a budget: one red element per view. If a design needs a second highlight, it needs a different design.
+- `signal` red is a budget: one red element per view. Links in running text are exempt; a link counts only when it stands alone, as `design-system/README.md` (Links and focus) defines. If a design needs a second highlight, it needs a different design.
 - Both themes (`paper` and `ink`) must work: check every visual change in light and dark.
 - If the design system does not cover a case, choose the most restrained option, record it as an `ASSUMPTION-n`, and propose the rule in the log; do not invent new tokens.
 
