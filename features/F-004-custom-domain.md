@@ -44,13 +44,13 @@ REQ-004-2: The system shall declare no other hostname as a route or custom domai
 
 REQ-004-3: The hostname declared as the custom domain shall be the same as the host of the site's canonical origin (`site` in `astro.config.mjs`, which the built pages use in their `hreflang` alternate links). This keeps the address the site is served from and the address it advertises in step.
 
-REQ-004-4: While the custom domain is added, the system shall keep the existing Worker configuration unchanged: Worker name `rodrigoadones-web`, assets served from `./dist`, `not_found_handling: "404-page"`, and no `main` script.
+REQ-004-4: While the custom domain is added, the system shall keep the existing Worker configuration unchanged: Worker name `rodrigoadones-web`, assets served from `./dist`, `not_found_handling: "404-page"`, and no `main` script. Verified together with REQ-004-1 by AC-004-1 (DECISION-4).
 
 REQ-004-5 (production; verified after deploy, see "Production verification"): When the `deploy` job on `main` has run `wrangler deploy`, the system shall answer `https://rodrigoadones.com/`, `/en/`, `/blog/` and `/en/blog/` with status 200, and a route that does not exist with the not-found page and status 404.
 
 ## Acceptance criteria
 
-AC-004-1 to AC-004-4 are checked in the repo, before deploy, by acceptance tests that `pnpm verify` runs. The tests read `wrangler.jsonc` as JSONC, so comments and trailing commas are allowed, and they read the built site. REQ-004-5 cannot be observed before a deploy. It has no AC of its own, because every AC needs a test that `pnpm verify` runs (`harness/scripts/trace.mjs`). It is covered by the PV items below and by the existing smoke test in CI.
+AC-004-1 to AC-004-3 are checked in the repo, before deploy, by acceptance tests that `pnpm verify` runs. The tests read `wrangler.jsonc` as JSONC, so comments and trailing commas are allowed, and they read the built site. REQ-004-5 cannot be observed before a deploy. It has no AC of its own, because every AC needs a test that `pnpm verify` runs (`harness/scripts/trace.mjs`). It is covered by the PV items below and by the existing smoke test in CI.
 
 AC-004-1 (REQ-004-1)
 Given `wrangler.jsonc` in the repo
@@ -58,6 +58,7 @@ When its `routes` are read
 Then there is exactly one entry with `pattern` equal to `rodrigoadones.com` and `custom_domain` equal to `true`
 And that pattern has no scheme (`https://`), no path (`/`), no port and no wildcard (`*`)
 And the entry has no `zone_id` or `zone_name` (a custom domain resolves its zone from the hostname)
+And the rest of the Worker configuration stays as it was (REQ-004-4): `name` is `rodrigoadones-web`, `assets.directory` is `./dist`, `assets.not_found_handling` is `404-page`, and there is no `main` key
 
 AC-004-2 (REQ-004-2)
 Given `wrangler.jsonc` in the repo
@@ -69,11 +70,6 @@ AC-004-3 (REQ-004-3)
 Given the built site (`pnpm build`) and `wrangler.jsonc`
 When the Spanish home page `/` and the English home page `/en/` are opened
 Then the host of each `link rel="alternate"` `href` equals the custom-domain pattern declared in `wrangler.jsonc`, and the scheme of each is `https`
-
-AC-004-4 (REQ-004-4)
-Given `wrangler.jsonc` in the repo
-When it is read
-Then `name` is `rodrigoadones-web`, `assets.directory` is `./dist`, `assets.not_found_handling` is `404-page`, and there is no `main` key
 
 ### Production verification (not ACs; checked after merge)
 
@@ -104,6 +100,12 @@ Owner decisions (plan approval, 2026-12-11):
 - DECISION-2 (plan D1, confirms ASSUMPTION-2; owner, 2026-12-11): `workers_dev` and `preview_urls` stay out of `wrangler.jsonc`. This is the default: once `routes` is declared, workers.dev is disabled implicitly, and the deploy log prints a warning (Plan, V4). The explicit `"workers_dev": false` alternative was not chosen. AC-004-4 is unchanged.
 - DECISION-3 (open question 2 and plan D2; owner, 2026-12-11): the owner will do the prerequisites O1 to O3 before merge. These are token permissions, no conflicting apex records, no other Worker holding the domain, and the zone in the same account. Because wrangler overrides conflicts silently in CI (Plan, V5), O2 is checked before merge, not left for a failed deploy to reveal. O1 to O3 are owner tasks and gate the merge only. They do not block the `tests` or `implementing` phases.
 
+Owner decision after the tests phase started (2026-12-11):
+
+- DECISION-4 (red-first; owner, 2026-12-11): the old AC-004-4 is merged into AC-004-1 and retired. AC-004-1 now also requires that the rest of the Worker configuration stays as it was (`name` `rodrigoadones-web`, `assets.directory` `./dist`, `assets.not_found_handling` `404-page`, no `main`). REQ-004-4 is unchanged in substance and now traces to AC-004-1. **AC-004-4 is retired; the ID is not reused.**
+  - Reason: the old AC-004-4 passes on the base checkout, because it only asserts what already exists. CI's red-first gate (`harness/scripts/red-first.mjs`) therefore rejects it as "PASS without the implementation". This was confirmed locally. Merged into AC-004-1, the same assertions run in a test that fails on the base (no `routes` entry yet), so the test is red first and still guards against collateral changes to the Worker configuration.
+  - Rejected alternative: exempting the test from red-first. That needs a change to `harness/` (protected) and opens an escape hatch in the gate.
+
 ## Open questions
 
 None. Both questions were resolved at plan approval and are kept for the record.
@@ -129,7 +131,8 @@ Owner-only prerequisites. These are done in the Cloudflare dashboard and in GitH
 Repo tasks:
 
 - [x] T1 (test-author, phase `tests`): `tests/acceptance/F-004-custom-domain.spec.ts`, plus any DSL helpers needed to read `wrangler.jsonc` and the home pages' alternate links (covers AC-004-1, AC-004-2, AC-004-3, AC-004-4).
-- [ ] T2 (implementer, phase `implementing`): add the `routes` entry for `rodrigoadones.com` with `custom_domain: true` to `wrangler.jsonc`, with a short comment, leaving every other key as it is (covers AC-004-1, AC-004-2, AC-004-4; AC-004-3 holds through the existing `site`).
+- [ ] T2 (implementer, phase `implementing`): add the `routes` entry for `rodrigoadones.com` with `custom_domain: true` to `wrangler.jsonc`, with a short comment, leaving every other key as it is (covers AC-004-1, AC-004-2; AC-004-3 holds through the existing `site`).
+- [ ] T4 (test-author, phase `tests`; DECISION-4): in `tests/acceptance/F-004-custom-domain.spec.ts`, move the assertions of the old AC-004-4 test (`name`, `assets.directory`, `assets.not_found_handling`, no `main`) into the AC-004-1 test, delete the AC-004-4 test, and run `pnpm behavior:index` to regenerate `behavior-index.md`. No reference to AC-004-4 may remain in tests or the index. The AC-004-1 test must still fail on the base checkout (covers AC-004-1).
 - [ ] T3 (reviewer): Codex review, then record PV-004-1 to PV-004-4 in the Log after the first deploy from `main`.
 
 Rollback (for the plan to confirm):
@@ -256,3 +259,10 @@ There is a proposal for a person in the Log. `contracts/content.ts` is unaffecte
   - Both open questions are ticked. No AC changed. The doc moves to `status: in-progress`, `phase: tests`, and the test-author takes T1 next.
   - O1 to O5 stay unticked: they are owner tasks, and O1 to O3 gate the merge only.
 - 2026-12-11 (analyst; for a person or the architect): ADR 0004 (`docs/adr/0004-production-custom-domain.md`) still says `status: proposed`. The analyst role may only write the feature doc, so the ADR was not edited. With the plan approved, the ADR's status should be set to `accepted`. The Plan's line "status proposed" is the architect's text and was left as it is.
+- 2026-12-11 (red-first finding): after T1, CI's red-first gate (`harness/scripts/red-first.mjs`, which runs the new acceptance tests against the base checkout exposed as `RED_FIRST_BASE_DIR`) rejected the AC-004-4 test as "PASS without the implementation". The finding was confirmed locally. The cause is in the criterion, not the test: AC-004-4 asserted only keys that already exist on the base, so it could never be red first.
+- 2026-12-11 (analyst): **owner decision recorded as DECISION-4.** AC-004-4 is folded into AC-004-1 and retired (ID not reused); REQ-004-4 now traces to AC-004-1. Exempting the test from red-first was rejected (harness change, escape hatch). Doc changes:
+  - AC-004-1 gains the Worker-configuration clause; the AC-004-4 block is removed from Acceptance criteria; the section's intro now says AC-004-1 to AC-004-3.
+  - REQ-004-4 notes that AC-004-1 verifies it.
+  - Task T2's coverage list drops AC-004-4. Task T4 is added for the test-author (merge the assertions, delete the old test, regenerate the behavior index). T1 stays ticked as a record of the original work.
+  - Mentions of AC-004-4 in DECISION-2 and the earlier Log are historical and were left as written.
+  - Status stays `in-progress`, phase stays `tests`.
