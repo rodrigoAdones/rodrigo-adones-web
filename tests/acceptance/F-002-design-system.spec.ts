@@ -659,9 +659,34 @@ test('AC-002-15: links follow the Links and focus rules of the design system', a
       try {
         await visitor.systemPrefers(systemFor(theme));
         await visitor.visitPost(lang, slug);
-        expect(await visitor.firstRunningTextLinkLooksTheSameOnceVisited(), `${slug} in ${theme}: visited link`).toBe(
-          true,
-        );
+        expect(await visitor.runningTextLinkLooksTheSameOnceVisited(), `${slug} in ${theme}: visited link`).toBe(true);
+      } finally {
+        await visitor.leave();
+      }
+    }
+  }
+
+  // And the same holds for both running-text links of the not-found page ("Inicio" and "Home"), checked
+  // one at a time in a fresh profile per theme and link, so every "before" capture is of an unvisited link
+  const notFoundLinks = [
+    { text: 'Inicio', href: '/' },
+    { text: 'Home', href: '/en/' },
+  ];
+  for (const theme of THEMES) {
+    for (const [position, expected] of notFoundLinks.entries()) {
+      const visitor = await Site.freshVisitorWithHistory(baseURL!);
+      try {
+        await visitor.systemPrefers(systemFor(theme));
+        await visitor.visitMissingPage();
+        const links = await visitor.runningTextLinks();
+        expect(
+          links.map((l) => [l.text, l.href]),
+          `not-found in ${theme}: its paragraph holds exactly the two links`,
+        ).toEqual(notFoundLinks.map((l) => [l.text, l.href]));
+        expect(
+          await visitor.runningTextLinkLooksTheSameOnceVisited(position),
+          `not-found in ${theme}: visited link ${expected.text}`,
+        ).toBe(true);
       } finally {
         await visitor.leave();
       }

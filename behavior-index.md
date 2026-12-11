@@ -31,3 +31,12 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-002-19 | without JavaScript the pages follow the system and the toggle is hidden | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-20 | plain-text fences are labelled with their name, a fence with no language is not, and all are styled | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-21 | inline code in the post text uses the code type style | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-003-1 | the table spans the text column, aligned with the paragraphs | `tests/acceptance/F-003-markdown-tables.spec.ts` |
+| AC-003-2 | rows are separated by hairline rules in rule, with no boxes, shading or shadows | `tests/acceptance/F-003-markdown-tables.spec.ts` |
+| AC-003-3 | numbers marked as code in the table use the code style, without a chip | `tests/acceptance/F-003-markdown-tables.spec.ts` |
+| AC-003-4 | text in table body cells that is not code is set like the post body | `tests/acceptance/F-003-markdown-tables.spec.ts` |
+| AC-003-5 | every digit in every published table is set in the code type family | `tests/acceptance/F-003-markdown-tables.spec.ts` |
+| AC-003-6 | header cells use the label style in ink | `tests/acceptance/F-003-markdown-tables.spec.ts` |
+| AC-003-7 | the columns keep the alignment the author set | `tests/acceptance/F-003-markdown-tables.spec.ts` |
+| AC-003-8 | on narrow screens the table wraps inside the column and the page does not scroll sideways | `tests/acceptance/F-003-markdown-tables.spec.ts` |
+| AC-003-9 | the table does not use signal | `tests/acceptance/F-003-markdown-tables.spec.ts` |

@@ -705,6 +705,235 @@ export class BrowserDriver {
     return before.equals(after);
   }
 
+  // ---- tables -----------------------------------------------------------------------------------
+
+  // Every table in the post body (inside the running-text container).
+  private tables(): Locator {
+    return this.page.getByTestId('running-text').locator('table');
+  }
+
+  async tableCount(): Promise<number> {
+    return this.tables().count();
+  }
+
+  async hrefsOf(testId: string): Promise<string[]> {
+    return this.page.getByTestId(testId).evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''));
+  }
+
+  // Left and right edge of the first table, plus where the text of each first-column and last-column cell
+  // starts and ends. Null when the post has no table.
+  async tableEdges() {
+    if ((await this.tables().count()) === 0) return null;
+    return this.tables()
+      .first()
+      .evaluate((table) => {
+        const rect = table.getBoundingClientRect();
+        const rows = [...table.querySelectorAll('tr')];
+        const textBox = (cell: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+          return range.getBoundingClientRect();
+        };
+        return {
+          left: rect.left,
+          right: rect.right,
+          firstColumnTextLefts: rows.map((r) => textBox(r.cells[0]).left),
+          lastColumnTextRights: rows.map((r) => textBox(r.cells[r.cells.length - 1]).right),
+        };
+      });
+  }
+
+  // Box styles of the first table, its rows and each of its cells. Null when the post has no table.
+  async tableBoxes() {
+    if ((await this.tables().count()) === 0) return null;
+    return this.tables()
+      .first()
+      .evaluate((table) => {
+        const box = (el: Element) => {
+          const cs = getComputedStyle(el);
+          return {
+            borderTop: [cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor],
+            borderRight: [cs.borderRightWidth, cs.borderRightStyle, cs.borderRightColor],
+            borderBottom: [cs.borderBottomWidth, cs.borderBottomStyle, cs.borderBottomColor],
+            borderLeft: [cs.borderLeftWidth, cs.borderLeftStyle, cs.borderLeftColor],
+            background: cs.backgroundColor,
+            backgroundImage: cs.backgroundImage,
+            boxShadow: cs.boxShadow,
+            radii: [
+              cs.borderTopLeftRadius,
+              cs.borderTopRightRadius,
+              cs.borderBottomLeftRadius,
+              cs.borderBottomRightRadius,
+            ],
+          };
+        };
+        return {
+          table: box(table),
+          rows: [...table.querySelectorAll('tr')].map(box),
+          cells: [...table.querySelectorAll('th, td')].map((cell) => ({
+            kind: cell.tagName === 'TH' ? ('header' as const) : ('body' as const),
+            text: (cell.textContent ?? '').trim(),
+            ...box(cell),
+          })),
+        };
+      });
+  }
+
+  // Header and body cells of the first table, row by row, with type and alignment.
+  async tableCells() {
+    if ((await this.tables().count()) === 0) return [];
+    return this.tables()
+      .first()
+      .evaluate((table) =>
+        [...table.querySelectorAll('tr')].flatMap((row, rowIndex) =>
+          [...row.cells].map((cell, column) => {
+            const cs = getComputedStyle(cell);
+            return {
+              kind: cell.tagName === 'TH' ? ('header' as const) : ('body' as const),
+              row: rowIndex,
+              column,
+              text: (cell.textContent ?? '').trim(),
+              textAlign: cs.textAlign,
+              color: cs.color,
+              fontFamily: cs.fontFamily,
+              fontSize: cs.fontSize,
+              lineHeight: cs.lineHeight,
+              fontWeight: cs.fontWeight,
+              textTransform: cs.textTransform,
+              letterSpacing: cs.letterSpacing,
+            };
+          }),
+        ),
+      );
+  }
+
+  // Inline code elements inside body cells of the first table.
+  async tableNumbers() {
+    return this.tables()
+      .first()
+      .locator('td code')
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const cs = getComputedStyle(el);
+          return {
+            text: (el.textContent ?? '').trim(),
+            fontFamily: cs.fontFamily,
+            fontSize: cs.fontSize,
+            lineHeight: cs.lineHeight,
+            fontWeight: cs.fontWeight,
+            background: cs.backgroundColor,
+            borders: [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth],
+            paddings: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft],
+            radii: [
+              cs.borderTopLeftRadius,
+              cs.borderTopRightRadius,
+              cs.borderBottomLeftRadius,
+              cs.borderBottomRightRadius,
+            ],
+          };
+        }),
+      );
+  }
+
+  // Text in body cells that is not inside inline code, with the style of the element that holds it.
+  async tableBodyText() {
+    if ((await this.tables().count()) === 0) return [];
+    return this.tables()
+      .first()
+      .evaluate((table) => {
+        const found: {
+          text: string;
+          fontFamily: string;
+          fontSize: string;
+          lineHeight: string;
+          fontWeight: string;
+        }[] = [];
+        for (const cell of table.querySelectorAll('td')) {
+          const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            const text = (n.textContent ?? '').trim();
+            const holder = n.parentElement!;
+            if (!text || holder.closest('code')) continue;
+            const cs = getComputedStyle(holder);
+            found.push({
+              text,
+              fontFamily: cs.fontFamily,
+              fontSize: cs.fontSize,
+              lineHeight: cs.lineHeight,
+              fontWeight: cs.fontWeight,
+            });
+          }
+        }
+        return found;
+      });
+  }
+
+  // Every text node with a digit in any table of the page, with the font of the element that holds it.
+  async digitsInTables() {
+    return this.page.getByTestId('running-text').evaluate((root) => {
+      const digits: { text: string; fontFamily: string }[] = [];
+      const tables = [...root.querySelectorAll('table')];
+      for (const table of tables) {
+        const walker = document.createTreeWalker(table, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const text = (n.textContent ?? '').trim();
+          if (!/\d/.test(text)) continue;
+          digits.push({ text, fontFamily: getComputedStyle(n.parentElement!).fontFamily });
+        }
+      }
+      return { tables: tables.length, digits };
+    });
+  }
+
+  // Cells of the first table whose content is clipped, hidden or pushed outside the cell or the viewport.
+  async tableCellsHidingContent() {
+    if ((await this.tables().count()) === 0) return [];
+    return this.tables()
+      .first()
+      .evaluate((table) => {
+        const bad: string[] = [];
+        const viewport = document.documentElement.clientWidth;
+        for (const cell of table.querySelectorAll('th, td')) {
+          const cs = getComputedStyle(cell);
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+          const content = range.getBoundingClientRect();
+          const box = cell.getBoundingClientRect();
+          const clipsOverflow = cs.overflowX !== 'visible' && cell.scrollWidth > cell.clientWidth + 1;
+          const spills = content.right > box.right + 1 || content.left < box.left - 1;
+          const offscreen = content.right > viewport + 1 || content.left < -1;
+          const hidden = cs.visibility !== 'visible' || cs.display === 'none';
+          if (clipsOverflow || spills || offscreen || hidden) bad.push((cell.textContent ?? '').trim());
+        }
+        return bad;
+      });
+  }
+
+  // Elements in the first table (and the table itself) that use the colour for text, border or background.
+  async tableElementsUsingColour(colour: string): Promise<string[]> {
+    if ((await this.tables().count()) === 0) return [];
+    return this.tables()
+      .first()
+      .evaluate((table, target) => {
+        const props = [
+          'color',
+          'backgroundColor',
+          'borderTopColor',
+          'borderRightColor',
+          'borderBottomColor',
+          'borderLeftColor',
+          'outlineColor',
+          'textDecorationColor',
+        ] as const;
+        const found: string[] = [];
+        for (const el of [table, ...table.querySelectorAll('*')]) {
+          const cs = getComputedStyle(el);
+          if (props.some((p) => cs[p] === target)) found.push(el.tagName.toLowerCase());
+        }
+        return found;
+      }, colour);
+  }
+
   // ---- budget and bans --------------------------------------------------------------------------
 
   async elementsUsingColour(colour: string): Promise<string[]> {

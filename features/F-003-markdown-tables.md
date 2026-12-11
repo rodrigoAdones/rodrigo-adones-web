@@ -159,12 +159,12 @@ None. The question below was resolved by DECISION-1 and is kept for the record.
 
 ## Tasks
 
-- [ ] T1 (test-author): acceptance tests and DSL verbs for AC-003-1 to AC-003-9 (tables: edges, rules, cell styles, alignment, narrow viewports, signal check, all-posts digit check). Regenerate the behavior index (covers AC-003-1 to AC-003-9)
+- [x] T1 (test-author): acceptance tests and DSL verbs for AC-003-1 to AC-003-9 (tables: edges, rules, cell styles, alignment, narrow viewports, signal check, all-posts digit check). Regenerate the behavior index (covers AC-003-1 to AC-003-9)
 - [ ] T2: add the ASSUMPTION-6 table fixture at the end of `hola-mundo.md` and `hello-world.md`, and confirm that the build renders it as an HTML `table` with the author's column alignment. If it does not, stop: see the Log (covers AC-003-1 to AC-003-9 as their fixture)
 - [ ] T3: table layout and rules: full column width, cell padding with first/last column insets, `space-4` bottom margin, hairline bottom rules in `rule`, no frame, shading, shadow or radius, column alignment kept, `label` header in `ink` restated from `.label` with a sync comment (covers AC-003-1, AC-003-2, AC-003-6, AC-003-7, AC-003-9)
 - [ ] T4: numbers in table cells: confirm that F-002's inline-code rule gives cell code the `code` style with no chip, and that non-code cell text keeps the `body` type. Add CSS only if a check fails (covers AC-003-3, AC-003-4, AC-003-5)
 - [ ] T5: narrow screens: cells wrap (including long tokens) inside the column with no page-level horizontal overflow at 320px and 375px (covers AC-003-8)
-- [ ] T6 (test-author): extend the AC-002-15 test in `tests/acceptance/F-002-design-system.spec.ts` with the not-found visited check exactly as specified in DECISION-1 (REQ-003-10 → AC-002-15): not-found page, both links, both themes, same method, failing unless the paragraph holds exactly two links. Generalise the DSL's first-link visited verb to take a link index instead of adding a raw selector. No `src/` change is expected: the behaviour already holds on `main` (DECISION-1). This is the only edit to F-002's test file (covers AC-002-15 for REQ-003-10)
+- [x] T6 (test-author): extend the AC-002-15 test in `tests/acceptance/F-002-design-system.spec.ts` with the not-found visited check exactly as specified in DECISION-1 (REQ-003-10 → AC-002-15): not-found page, both links, both themes, same method, failing unless the paragraph holds exactly two links. Generalise the DSL's first-link visited verb to take a link index instead of adding a raw selector. No `src/` change is expected: the behaviour already holds on `main` (DECISION-1). This is the only edit to F-002's test file (covers AC-002-15 for REQ-003-10)
 
 ## Plan
 

@@ -338,9 +338,55 @@ export class Site {
     return this.driver.hoverNavigationLink();
   }
 
-  // Visits the first running-text link's target, comes back, and compares the pixels of the link.
-  firstRunningTextLinkLooksTheSameOnceVisited() {
-    return this.driver.visitedLinkLooksUnvisited(0);
+  // Visits the target of the running-text link at this position (0 is the first), comes back, and compares
+  // the pixels of the link.
+  runningTextLinkLooksTheSameOnceVisited(position = 0) {
+    return this.driver.visitedLinkLooksUnvisited(position);
+  }
+
+  // ---- tables -------------------------------------------------------------------------------
+
+  // Paths of the posts listed on the blog index of this language.
+  async publishedPostPaths(lang: Lang) {
+    await this.driver.open(PATHS[lang].blog);
+    return this.driver.hrefsOf('post-link');
+  }
+
+  tablesInPost() {
+    return this.driver.tableCount();
+  }
+
+  // Null when the post has no table.
+  tableEdges() {
+    return this.driver.tableEdges();
+  }
+
+  tableBoxes() {
+    return this.driver.tableBoxes();
+  }
+
+  tableCells() {
+    return this.driver.tableCells();
+  }
+
+  numbersInTable() {
+    return this.driver.tableNumbers();
+  }
+
+  plainTextInTableBody() {
+    return this.driver.tableBodyText();
+  }
+
+  digitsInTables() {
+    return this.driver.digitsInTables();
+  }
+
+  tableCellsHidingContent() {
+    return this.driver.tableCellsHidingContent();
+  }
+
+  tableElementsUsingSignal(theme: Theme) {
+    return this.driver.tableElementsUsingColour(palette(theme).signal);
   }
 
   // ---- budget and bans ----------------------------------------------------------------------
