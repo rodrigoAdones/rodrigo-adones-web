@@ -1,8 +1,8 @@
 ---
 id: F-004
 tier: T2
-status: draft
-phase: spec
+status: in-progress
+phase: tests
 triggers: [hosting]
 flag: null
 links:
@@ -98,10 +98,18 @@ These items are not traced to tests, and they cannot be checked before deploy. T
 - ASSUMPTION-4 (preview isolation): previews run `wrangler versions upload --name rodrigoadones-web-preview` with the same `wrangler.jsonc`. To my knowledge, `versions upload` uploads a version without deploying routes or custom domains, so the preview token, which has no zone access, does not try to claim `rodrigoadones.com`. The architect should confirm this against the installed wrangler 4 before approval. If it does not hold, the plan must keep the custom domain out of the preview upload.
 - ASSUMPTION-5 (smoke test as production gate): the existing smoke test in CI is enough as the production check for this feature. Proposed improvements to it are only recorded in the Log, because `ci.yml` is protected.
 
+Owner decisions (plan approval, 2026-12-11):
+
+- DECISION-1 (confirms ASSUMPTION-1 / open question 1; owner, 2026-12-11): apex only. Only `rodrigoadones.com` is attached. `www.rodrigoadones.com` is deferred to a later feature, which also decides how www redirects. AC-004-1 and AC-004-2 are unchanged.
+- DECISION-2 (plan D1, confirms ASSUMPTION-2; owner, 2026-12-11): `workers_dev` and `preview_urls` stay out of `wrangler.jsonc`. This is the default: once `routes` is declared, workers.dev is disabled implicitly, and the deploy log prints a warning (Plan, V4). The explicit `"workers_dev": false` alternative was not chosen. AC-004-4 is unchanged.
+- DECISION-3 (open question 2 and plan D2; owner, 2026-12-11): the owner will do the prerequisites O1 to O3 before merge. These are token permissions, no conflicting apex records, no other Worker holding the domain, and the zone in the same account. Because wrangler overrides conflicts silently in CI (Plan, V5), O2 is checked before merge, not left for a failed deploy to reveal. O1 to O3 are owner tasks and gate the merge only. They do not block the `tests` or `implementing` phases.
+
 ## Open questions
 
-- [ ] Owner: confirm apex only (ASSUMPTION-1), with `www.rodrigoadones.com` deferred to a later feature that also decides how it redirects. Answering "also attach www now" adds a second route entry and changes AC-004-1 and AC-004-2, and www would serve duplicate pages until a redirect exists.
-- [ ] Owner: confirm the owner prerequisites O1 to O3 below are done, or will be done before merge. Without them, `wrangler deploy` will fail when it tries to attach the domain, and the deploy stays red as it is today.
+None. Both questions were resolved at plan approval and are kept for the record.
+
+- [x] Owner: confirm apex only (ASSUMPTION-1), with `www.rodrigoadones.com` deferred to a later feature that also decides how it redirects. Answering "also attach www now" adds a second route entry and changes AC-004-1 and AC-004-2, and www would serve duplicate pages until a redirect exists. **Resolved: apex only (DECISION-1).**
+- [x] Owner: confirm the owner prerequisites O1 to O3 below are done, or will be done before merge. Without them, `wrangler deploy` will fail when it tries to attach the domain, and the deploy stays red as it is today. **Resolved: the owner will do them before merge, with O2 as a hard pre-merge check (DECISION-3).**
 
 ## Tasks
 
@@ -237,7 +245,14 @@ There is a proposal for a person in the Log. `contracts/content.ts` is unaffecte
   - In CI, wrangler silently overrides conflicting DNS records and other Workers' domains (V5), so O2 must be checked before merge.
   - Corrections to analyst text are recorded in the Plan only, not edited in place: O2's "fails if one exists" holds only in an interactive terminal, and the earlier deploy most likely listed a workers.dev URL.
 - 2026-12-11 (architect; proposal for a person, `harness/` is protected): if a contract for the canonical origin is wanted later, extend `harness/scripts/contracts.mjs` to read an `origin` key in `contracts/routes.json` and compare it with `site` and with the `wrangler.jsonc` custom-domain pattern. Until a checker reads it, adding the key would be an unchecked third copy, so this plan does not add it.
-- 2026-12-11: **BLOCKED: waiting for the person's approval of the plan** (T2 rule). The doc stays at `status: draft`, `phase: spec`. Before approving, Rodrigo should:
+- 2026-12-11: ~~BLOCKED: waiting for the person's approval of the plan~~ (T2 rule). **Resolved by the approval entry below.** The original block asked Rodrigo to:
   - answer both open questions (www; O1 to O3);
   - accept or override D1 (workers.dev) and D2 (O2 before merge);
   - set `status: in-progress`, `phase: tests`.
+- 2026-12-11 (analyst): **Plan approved by the owner.** The orchestrator relayed the owner's answers, and the analyst recorded them:
+  - www: apex only; www is deferred to a later feature that also decides the redirect (DECISION-1).
+  - D1: `workers_dev` and `preview_urls` stay out of `wrangler.jsonc` (DECISION-2).
+  - O1 to O3: the owner does them before merge. Conflicts are checked before merge, per V5 and D2 (DECISION-3).
+  - Both open questions are ticked. No AC changed. The doc moves to `status: in-progress`, `phase: tests`, and the test-author takes T1 next.
+  - O1 to O5 stay unticked: they are owner tasks, and O1 to O3 gate the merge only.
+- 2026-12-11 (analyst; for a person or the architect): ADR 0004 (`docs/adr/0004-production-custom-domain.md`) still says `status: proposed`. The analyst role may only write the feature doc, so the ADR was not edited. With the plan approved, the ADR's status should be set to `accepted`. The Plan's line "status proposed" is the architect's text and was left as it is.
