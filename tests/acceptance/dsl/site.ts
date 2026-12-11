@@ -344,6 +344,13 @@ export class Site {
     return this.driver.visitedLinkLooksUnvisited(position);
   }
 
+  // ---- alternates ---------------------------------------------------------------------------
+
+  // The alternate-language links the open page advertises to search engines (language and absolute address).
+  alternateLinks() {
+    return this.driver.alternateLinks();
+  }
+
   // ---- tables -------------------------------------------------------------------------------
 
   // Paths of the posts listed on the blog index of this language.

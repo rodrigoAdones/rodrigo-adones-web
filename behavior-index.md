@@ -44,3 +44,6 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-003-12 | the link in a table cell keeps the running-text link style | `tests/acceptance/F-003-markdown-tables.spec.ts` |
 | AC-003-13 | the same number is as wide in a table header as in the body | `tests/acceptance/F-003-markdown-tables.spec.ts` |
 | AC-003-14 | code in a table header keeps the case the author wrote | `tests/acceptance/F-003-markdown-tables.spec.ts` |
+| AC-004-1 | the Worker declares rodrigoadones.com as its one custom domain | `tests/acceptance/F-004-custom-domain.spec.ts` |
+| AC-004-2 | no hostname other than rodrigoadones.com is declared as a route | `tests/acceptance/F-004-custom-domain.spec.ts` |
+| AC-004-3 | the alternate links of both home pages use the declared custom domain over https | `tests/acceptance/F-004-custom-domain.spec.ts` |
