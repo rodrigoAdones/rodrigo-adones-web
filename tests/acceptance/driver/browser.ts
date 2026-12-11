@@ -767,6 +767,8 @@ export class BrowserDriver {
         return {
           table: box(table),
           rows: [...table.querySelectorAll('tr')].map(box),
+          headGroups: [...table.querySelectorAll(':scope > thead')].map(box),
+          bodyGroups: [...table.querySelectorAll(':scope > tbody')].map(box),
           cells: [...table.querySelectorAll('th, td')].map((cell) => ({
             kind: cell.tagName === 'TH' ? ('header' as const) : ('body' as const),
             text: (cell.textContent ?? '').trim(),
@@ -880,6 +882,7 @@ export class BrowserDriver {
         fontSize: string;
         lineHeight: string;
         fontWeight: string;
+        letterSpacing: string;
       }[] = [];
       const tables = [...root.querySelectorAll('table')];
       for (const table of tables) {
@@ -896,6 +899,7 @@ export class BrowserDriver {
               fontSize: cs.fontSize,
               lineHeight: cs.lineHeight,
               fontWeight: cs.fontWeight,
+              letterSpacing: cs.letterSpacing,
             });
           }
         }
@@ -1007,6 +1011,7 @@ export class BrowserDriver {
           const cs = getComputedStyle(a);
           return {
             text: (a.textContent ?? '').trim(),
+            cellText: (a.closest('td')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
             href: a.getAttribute('href'),
             color: cs.color,
             textDecorationLine: cs.textDecorationLine,
@@ -1024,6 +1029,42 @@ export class BrowserDriver {
           };
         }),
       );
+  }
+
+  // The first link inside a paragraph of the post body that has no table among its ancestors, with its style.
+  // Null when there is none. `isTableLink` tells whether it sits inside a table.
+  async firstParagraphLinkOutsideTables() {
+    return this.page.getByTestId('running-text').evaluate((root) => {
+      const a = [...root.querySelectorAll('p a')].find((link) => link.closest('table') === null);
+      if (!a) return null;
+      const cs = getComputedStyle(a);
+      return {
+        text: (a.textContent ?? '').trim(),
+        href: a.getAttribute('href'),
+        isTableLink: a.closest('table') !== null,
+        fontFamily: cs.fontFamily,
+        fontSize: cs.fontSize,
+        lineHeight: cs.lineHeight,
+        fontWeight: cs.fontWeight,
+      };
+    });
+  }
+
+  // Inline code elements with the given text in the first table: those in header cells and those in body cells,
+  // with their rendered width and letter-spacing.
+  async codeValueInFirstTable(value: string) {
+    return this.tables()
+      .first()
+      .evaluate((table, wanted) => {
+        const measure = (el: Element) => ({
+          text: (el.textContent ?? '').trim(),
+          width: el.getBoundingClientRect().width,
+          letterSpacing: getComputedStyle(el).letterSpacing,
+        });
+        const find = (selector: string) =>
+          [...table.querySelectorAll(selector)].filter((el) => (el.textContent ?? '').trim() === wanted).map(measure);
+        return { inHeader: find('th code'), inBody: find('td code') };
+      }, value);
   }
 
   // ---- budget and bans --------------------------------------------------------------------------

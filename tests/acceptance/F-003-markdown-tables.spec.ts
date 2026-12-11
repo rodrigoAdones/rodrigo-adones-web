@@ -10,13 +10,13 @@ const FIXTURE_POSTS = [
     lang: 'es',
     slug: 'hola-mundo',
     plainText: ['Tiempo de entrega en días', 'Despliegues por semana', 'Registro de despliegues de'],
-    cellLink: { text: 'el blog', href: '/blog/' },
+    cellLink: { text: 'el blog', href: '/blog/', cellText: 'Más en el blog' },
   },
   {
     lang: 'en',
     slug: 'hello-world',
     plainText: ['Lead time in days', 'Deploys per week', 'Deploy log for'],
-    cellLink: { text: 'the blog', href: '/en/blog/' },
+    cellLink: { text: 'the blog', href: '/en/blog/', cellText: 'More on the blog' },
   },
 ] as const;
 
@@ -87,9 +87,14 @@ test('AC-003-2: rows are separated by hairline rules in rule, with no boxes, sha
         for (const side of ['borderTop', 'borderRight', 'borderBottom', 'borderLeft'] as const) {
           expect(boxes.table[side][0], `${where}: table ${side}`).toBe('0px');
         }
-        // And the table, its rows and its cells are transparent, flat and square
+        // And the table, its row groups, its rows and its cells are transparent, flat and square; a table with
+        // no thead or no tbody fails, so a shaded row group cannot hide behind transparent rows and cells
+        expect(boxes.headGroups.length, `${where}: thead found`).toBe(1);
+        expect(boxes.bodyGroups.length, `${where}: tbody found`).toBe(1);
         for (const [name, box] of [
           ['table', boxes.table],
+          ...boxes.headGroups.map((g) => ['thead', g] as const),
+          ...boxes.bodyGroups.map((g) => ['tbody', g] as const),
           ...boxes.rows.map((r, i) => [`row ${i}`, r] as const),
           ...boxes.cells.map((c) => [`cell "${c.text}"`, c] as const),
         ] as const) {
@@ -169,7 +174,7 @@ test('AC-003-5: every digit in every published table is set in the full code sty
       const { tables, digits } = await site.digitsInTables();
       tablesSeen += tables;
       digitsSeen += digits.length;
-      // Then every text node with a digit, in header and body cells, is IBM Plex Mono at 15px/24px, weight 400
+      // Then every text node with a digit, in header and body cells, is IBM Plex Mono at 15px/24px, weight 400, letter-spacing normal
       // (a post with no table, or with no digit in its tables, passes on its own)
       for (const d of digits) {
         const name = `${path}: ${d.cell} cell "${d.text}"`;
@@ -177,6 +182,8 @@ test('AC-003-5: every digit in every published table is set in the full code sty
         expect(d.fontSize, `${name}: size`).toBe('15px');
         expect(d.lineHeight, `${name}: line height`).toBe('24px');
         expect(d.fontWeight, `${name}: weight`).toBe('400');
+        // And the computed letter-spacing is normal, so a header's label spacing does not leak into the number
+        expect(d.letterSpacing, `${name}: letter spacing`).toBe('normal');
       }
     }
   }
@@ -327,22 +334,51 @@ test('AC-003-12: the link in a table cell keeps the running-text link style', as
       const link = links[0];
       expect(link.text, `${where}: link text`).toBe(cellLink.text);
       expect(link.href, `${where}: link destination`).toBe(cellLink.href);
-      // And it looks like the post's first running-text link: signal, solid 1px underline, 3px offset, same type
-      const reference = (await site.runningTextLinks())[0];
-      expect(reference.text, `${where}: the reference link`).toBe(cellLink.text);
+      // And the cell holds text besides the link, so the link does not fill the cell alone
+      expect(link.cellText, `${where}: the linked cell's text`).toBe(cellLink.cellText);
+      // And it looks like the post's reference link (the first link in a paragraph outside any table):
+      // signal, solid 1px underline, 3px offset, same type
+      const reference = await site.linkInParagraphOutsideTables();
+      expect(reference, `${where}: a reference link exists outside the tables`).not.toBeNull();
+      expect(reference!.isTableLink, `${where}: the reference link is not the table link`).toBe(false);
+      expect(reference!.text, `${where}: the reference link text`).toBe(cellLink.text);
       expect(link.color, `${where}: colour`).toBe(p.signal);
       expect(link.textDecorationLine, `${where}: underline`).toBe('underline');
       expect(link.textDecorationStyle, `${where}: underline style`).toBe('solid');
       expect(link.textDecorationThickness, `${where}: underline thickness`).toBe('1px');
       expect(link.textUnderlineOffset, `${where}: underline offset`).toBe('3px');
-      expect(link.fontFamily, `${where}: font family`).toBe(reference.fontFamily);
-      expect(link.fontSize, `${where}: font size`).toBe(reference.fontSize);
-      expect(link.lineHeight, `${where}: line height`).toBe(reference.lineHeight);
-      expect(link.fontWeight, `${where}: weight`).toBe(reference.fontWeight);
+      expect(link.fontFamily, `${where}: font family`).toBe(reference!.fontFamily);
+      expect(link.fontSize, `${where}: font size`).toBe(reference!.fontSize);
+      expect(link.lineHeight, `${where}: line height`).toBe(reference!.lineHeight);
+      expect(link.fontWeight, `${where}: weight`).toBe(reference!.fontWeight);
       // And it has a transparent background and no border
       expect(link.background, `${where}: background`).toBe('rgba(0, 0, 0, 0)');
       expect(link.backgroundImage, `${where}: background image`).toBe('none');
       expect(link.borderWidths, `${where}: border widths`).toEqual(['0px', '0px', '0px', '0px']);
     }
+  }
+});
+
+test('AC-003-13: the same number is as wide in a table header as in the body', async ({ page }) => {
+  const site = new Site(page);
+  // Given each fixture post at a 1280px-wide viewport in the paper theme
+  await site.atViewport(1280);
+  await site.systemPrefers('light');
+  for (const { lang, slug } of FIXTURE_POSTS) {
+    // When the visitor opens it
+    await site.visitPost(lang, slug);
+    const where = `${slug}`;
+    // Then the metrics table's header holds a code element `2026`, and its body holds at least one
+    const { inHeader, inBody } = await site.codeValueInMetricsTable('2026');
+    expect(inHeader.length, `${where}: header code "2026" found`).toBeGreaterThan(0);
+    expect(inBody.length, `${where}: body code "2026" found`).toBeGreaterThan(0);
+    // And the header's rendered width equals the first body one's, within 0.5px
+    expect(
+      Math.abs(inHeader[0].width - inBody[0].width),
+      `${where}: width header ${inHeader[0].width} vs body ${inBody[0].width}`,
+    ).toBeLessThanOrEqual(0.5);
+    // And both have a computed letter-spacing of normal
+    expect(inHeader[0].letterSpacing, `${where}: header letter spacing`).toBe('normal');
+    expect(inBody[0].letterSpacing, `${where}: body letter spacing`).toBe('normal');
   }
 });

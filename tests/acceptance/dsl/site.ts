@@ -414,6 +414,17 @@ export class Site {
     return this.driver.linksInTableCells();
   }
 
+  // The first link inside a paragraph of the post body that is not in a table; null when the post has none.
+  linkInParagraphOutsideTables() {
+    return this.driver.firstParagraphLinkOutsideTables();
+  }
+
+  // Inline code in the first table (the metrics table) whose text is the given value, split into the ones in
+  // header cells and the ones in body cells, each with its rendered width and letter-spacing.
+  codeValueInMetricsTable(value: string) {
+    return this.driver.codeValueInFirstTable(value);
+  }
+
   // Elements in every table that use signal, apart from the text and underline colour of links in cells.
   tableElementsUsingSignal(theme: Theme) {
     return this.driver.tableElementsUsingColour(palette(theme).signal);
