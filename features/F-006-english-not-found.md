@@ -1,8 +1,8 @@
 ---
 id: F-006
 tier: T1
-status: in-progress
-phase: implementing
+status: review
+phase: review
 triggers: []
 flag: null
 links:
@@ -85,8 +85,8 @@ None.
 
 Every task must leave `pnpm verify:quick` green. Earlier features' acceptance tests must keep passing without edits.
 
-- [ ] T1: English not-found page and build step: add `src/pages/en/404.astro` (ASSUMPTION-3) and the post-build move in the `build` script (ASSUMPTION-1, ASSUMPTION-2). Check the page in both themes (covers AC-006-1, AC-006-2)
-- [ ] T2: regression guards: confirm the Spanish missing-route behaviour and the hosting `404-page` handling still hold with the new build (covers AC-006-3, AC-006-4)
+- [x] T1: English not-found page and build step: add `src/pages/en/404.astro` (ASSUMPTION-3) and the post-build move in the `build` script (ASSUMPTION-1, ASSUMPTION-2). Check the page in both themes (covers AC-006-1, AC-006-2)
+- [x] T2: regression guards: confirm the Spanish missing-route behaviour and the hosting `404-page` handling still hold with the new build (covers AC-006-3, AC-006-4)
 
 ## Plan
 
@@ -97,3 +97,4 @@ Not needed (T1).
 - 2026-12-12: analysis. Proposed T1: a new page, a build-script change and new acceptance tests, so it fails the T0 test. Checked every T2 trigger: none applies. Facts verified today on a scratch build: Astro 7.4 (`build.format` `directory`, `trailingSlash` `always`) emits `src/pages/en/404.astro` as `dist/en/404/index.html` (and `404.html.astro` as `dist/en/404.html/index.html`), so neither is found by Cloudflare's `404-page` handling as-is; hence the post-build move chosen by the owner (ASSUMPTION-1).
 - 2026-12-12: owner check, not an AC: after CI deploys a Cloudflare preview, open `/en/no-existe/` and confirm status 404 with the English page, open `/no-existe/` and confirm the Spanish page, and open `/en/404/` and confirm it is not a 200 page.
 - 2026-12-12: note, not a blocker: `Base` emits `<link rel="alternate" hreflang>` with the page's own build path, so the English not-found page will point to `/en/404/`, which no longer exists after the move (the Spanish page has the same kind of self-reference). Not-found pages are not indexed routes, so it is left as is (mirror of the Spanish page).
+- 2026-12-12: implemented. Added `src/pages/en/404.astro` (mirror of the Spanish page, ASSUMPTION-3) and `scripts/move-en-404.mjs` (dependency-free, exits 1 with a message if `dist/en/404/index.html` is missing or the directory holds other entries, ASSUMPTION-2); the `build` script is now `astro build && node scripts/move-en-404.mjs`. The script is not extracted to `src/lib/` or unit tested: it is a thin filesystem step, covered by AC-006-1 and AC-006-2. `scripts/` is a new top-level directory (the repo had none). `pnpm build && pnpm acceptance`: 56 passed. T2 needed no code change: AC-006-3 and AC-006-4 pass.
