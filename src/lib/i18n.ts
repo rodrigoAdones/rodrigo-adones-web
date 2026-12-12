@@ -30,6 +30,8 @@ export function otherLocale(locale: Locale): Locale {
 const UI = {
   es: {
     'theme.toggle': 'Tema oscuro',
+    'theme.light': 'Claro',
+    'theme.dark': 'Oscuro',
     'kicker.site': 'rodrigoadones.com',
     'nav.label': 'Principal',
     'nav.home': 'Inicio',
@@ -45,6 +47,8 @@ const UI = {
   },
   en: {
     'theme.toggle': 'Dark theme',
+    'theme.light': 'Light',
+    'theme.dark': 'Dark',
     'kicker.site': 'rodrigoadones.com',
     'nav.label': 'Main',
     'nav.home': 'Home',

@@ -79,6 +79,13 @@ describe('language helpers', () => {
     expect(t('en', 'theme.toggle')).toBe('Dark theme');
   });
 
+  it('words the two sides of the theme toggle in each language', () => {
+    expect(t('es', 'theme.light')).toBe('Claro');
+    expect(t('es', 'theme.dark')).toBe('Oscuro');
+    expect(t('en', 'theme.light')).toBe('Light');
+    expect(t('en', 'theme.dark')).toBe('Dark');
+  });
+
   it('has the same keys in both languages', () => {
     const source = readFileSync('src/lib/i18n.ts', 'utf8');
     const keys = (block: string) => [...block.matchAll(/^\s+'([\w.]+)':/gm)].map((m) => m[1]).sort();
