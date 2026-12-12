@@ -1,8 +1,8 @@
 ---
 id: F-005
 tier: T1
-status: in-progress
-phase: implementing
+status: review
+phase: review
 triggers: []
 flag: null
 links:
@@ -163,7 +163,7 @@ Every task must leave `pnpm verify:quick` green, including `pnpm design:check`. 
 
 - [x] T1: i18n strings: add `theme.light` and `theme.dark` in both locales (ASSUMPTION-5), with unit tests for their values (covers AC-005-1)
 - [x] T2: toggle markup and styles: in the existing toggle component, render the word for light, the track with its knob, and the word for dark, with the hooks from ASSUMPTION-1 and `aria-label` from `theme.toggle`. Style them with tokens only, keyed on the theme shown (ASSUMPTION-6), with no hover colour change and no transition. Keep the script, the `<noscript>` rule and the focus outline as they are. Check both themes, both languages and 375px (covers AC-005-1, AC-005-2, AC-005-3, AC-005-4, AC-005-5, AC-005-6, AC-005-7, AC-005-8)
-- [ ] T3: forced colours: give the knob a border (or another mark that survives forced colours) so it stays visible, and keep the side check strict (covers AC-005-9)
+- [x] T3: forced colours: give the knob a border (or another mark that survives forced colours) so it stays visible, and keep the side check strict (covers AC-005-9)
 
 ## Plan
 
@@ -192,3 +192,4 @@ Not needed (T1).
 - 2026-12-12: coordinator. Full `pnpm verify` green (51 acceptance tests, mutation above threshold, audit at high level clean). Phase set to review.
 - 2026-12-12: test-author, after the Codex review (`reports/review/F-005.md`). (1) Knob side is now strict: new helper `expectKnobAtSide` (used by AC-005-3 and `expectState`, so AC-005-4 and AC-005-5 too) requires the knob's outer edge at the track's content box edge, within 1px (left for light, right for dark). The DSL reads the track's padding for this; the old centre check and symmetric-gap check are gone, as the strict one covers them. (2) AC-005-5 now marks the document before the live system changes (and before the stored-paper change) and asserts the mark survives (`markDocument`, `documentIsMarked`; AC-005-4 uses the same). (3) New REQ-005-9 and AC-005-9 (forced colours), and task T3. One tightening against the requested wording: the knob counts as visible with a non-transparent background only if it also differs from the track's interior background (the track's own fill, else the nearest ancestor's); otherwise a Canvas fill on Canvas would pass while invisible. New DSL step `forcedColours(true)` (`emulateMedia({ forcedColors: 'active' })`). Verification below.
 - 2026-12-12: test-author, verification. Against the current build, the tightened tests (AC-005-3 to AC-005-6 with the strict side check and the no-reload marks) pass: 51 of 52 acceptance tests pass, so a correct implementation is not broken. AC-005-9 fails as wanted: in forced colours the knob in the dark state has fill `rgb(0, 0, 0)` on a track interior of `rgb(0, 0, 0)` and no border. `pnpm behavior:index` and `pnpm features:check` pass; phase set to `implementing`.
+- 2026-12-12: implementer, T3. In `@media (forced-colors: active)` the knob gets `forced-color-adjust: none` and `background-color: CanvasText` (end of `src/styles/links.css`). Forced colours had replaced the knob's `--ink` fill with Canvas, the same as the track interior. System colour keywords are not design tokens, but `pnpm design:check` accepts them, so no token-only workaround was needed; the opt-out is limited to the knob and CanvasText plays the role of `--ink`. Border and track are untouched (forced colours already keeps them visible). Result: `pnpm verify:quick` green, 52 of 52 acceptance tests pass (AC-005-9 included), full `pnpm verify` green (mutation 96.23%, audit at high level clean; 9 moderate advisories are below the gate). Phase set to review.
