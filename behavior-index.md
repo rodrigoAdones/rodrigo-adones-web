@@ -47,3 +47,11 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-004-1 | the Worker declares rodrigoadones.com as its one custom domain | `tests/acceptance/F-004-custom-domain.spec.ts` |
 | AC-004-2 | no hostname other than rodrigoadones.com is declared as a route | `tests/acceptance/F-004-custom-domain.spec.ts` |
 | AC-004-3 | the alternate links of both home pages use the declared custom domain over https | `tests/acceptance/F-004-custom-domain.spec.ts` |
+| AC-005-1 | the toggle shows the word for light, a track and the word for dark on one line, in label type | `tests/acceptance/F-005-theme-switch.spec.ts` |
+| AC-005-2 | the word for the theme shown is ink, the other is ink-muted, and hovering changes nothing | `tests/acceptance/F-005-theme-switch.spec.ts` |
+| AC-005-3 | the track is a square ink hairline box with no fill, and a square ink knob sits at the start or end | `tests/acceptance/F-005-theme-switch.spec.ts` |
+| AC-005-4 | activating the toggle by click, Enter and Space switches the theme and its state without a reload | `tests/acceptance/F-005-theme-switch.spec.ts` |
+| AC-005-5 | the toggle shows the stored theme from its first frame, and follows the system only without a stored choice | `tests/acceptance/F-005-theme-switch.spec.ts` |
+| AC-005-6 | the toggle is one named, keyboard-operable button at the end of the navigation, outlined whole | `tests/acceptance/F-005-theme-switch.spec.ts` |
+| AC-005-7 | the toggle uses no signal, icon, image, emoji, shadow, gradient or rounded corner in any state | `tests/acceptance/F-005-theme-switch.spec.ts` |
+| AC-005-8 | at 375px the toggle stays on one line inside the viewport and the page does not scroll sideways | `tests/acceptance/F-005-theme-switch.spec.ts` |

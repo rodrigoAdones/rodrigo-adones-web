@@ -4,11 +4,17 @@ import { chromium, type Browser, type BrowserContext, type Page } from '@playwri
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BrowserDriver, type ColourScheme } from '../driver/browser';
+import {
+  BrowserDriver,
+  type ColourScheme,
+  type ToggleAudit,
+  type ToggleLook,
+  type TogglePlacement,
+} from '../driver/browser';
 import { palette, type Palette, type Theme } from './palette';
 
 export { palette };
-export type { Palette, Theme, ColourScheme };
+export type { Palette, Theme, ColourScheme, ToggleAudit, ToggleLook, TogglePlacement };
 
 type Lang = 'es' | 'en';
 
@@ -177,6 +183,11 @@ export class Site {
     return this.driver.writeStorage(THEME_KEY, theme);
   }
 
+  // For setup only: pretend the visitor has never chosen a theme (call before visiting).
+  forgetTheme() {
+    return this.driver.eraseStorage(THEME_KEY);
+  }
+
   // Call before visiting: records what <html> says at the moment <body> first exists.
   watchThemeWhileLoading() {
     return this.driver.recordThemeAttribute();
@@ -220,6 +231,37 @@ export class Site {
 
   themeToggle() {
     return this.driver.toggleState();
+  }
+
+  // The parts of the toggle: its rendered text, the word for light, the track, the knob and the word for dark.
+  // Parts the page does not have come back as null.
+  themeToggleLook() {
+    return this.driver.toggleLook();
+  }
+
+  // Call before visiting: from then on, every page records how the toggle looks in the first frame in which it
+  // is rendered (and holds back script writes of its pressed state until then).
+  watchThemeToggleFirstFrame() {
+    return this.driver.watchToggleFirstFrame();
+  }
+
+  themeToggleLookInFirstFrame() {
+    return this.driver.toggleLookAtFirstFrame();
+  }
+
+  // Where the toggle sits in the page and what it is, as markup.
+  themeTogglePlacement() {
+    return this.driver.togglePlacement();
+  }
+
+  // Everything inside the toggle (itself included) that uses the theme's signal colour, shadows, images or
+  // rounded corners, plus the elements and text it holds.
+  themeToggleAudit(theme: Theme) {
+    return this.driver.toggleAudit(palette(theme).signal);
+  }
+
+  pointerOverThemeToggle() {
+    return this.driver.hoverToggle();
   }
 
   activateThemeToggle(how: 'click' | 'Enter' | 'Space') {

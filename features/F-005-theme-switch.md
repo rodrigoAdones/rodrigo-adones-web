@@ -1,8 +1,8 @@
 ---
 id: F-005
 tier: T1
-status: in-progress
-phase: implementing
+status: review
+phase: review
 triggers: []
 flag: null
 links:
@@ -72,7 +72,8 @@ And when a visitor opens it in the `ink` theme, the word for dark is `--ink` (#e
 And in both themes, with the pointer over the toggle, the two word colours stay the same (ASSUMPTION-3)
 (Source: README, Links and focus: navigation is "`label` in `ink-muted` … the current page is `ink`", here applied to the current theme; Color: "Both themes … are first-class".)
 
-AC-005-3 (REQ-005-2, REQ-005-3)
+AC-005-3 (REQ-005-3)
+Also covers REQ-005-2.
 Given each toggle view in both themes
 When a visitor opens it
 Then the track has a solid border `--hairline` (1px) wide on all four sides in the active `--ink` (not `--rule`), a transparent background, no background image and a 0 border radius
@@ -81,22 +82,24 @@ And in `paper` the knob's centre is left of the track's centre, and in `ink` it 
 And the gap between the knob's left edge and the track's inner left edge in `paper` equals the gap between the knob's right edge and the track's inner right edge in `ink`, within 1px, so the knob sits at the very start of the track for light and at the very end for dark
 (Source: README, Color: "`rule` is decorative. If a line carries meaning … draw it in `ink`"; Layout, rules and shape: "Corners are square (`radius-0`)"; Diagrams: "Boxes are square with an `ink` `hairline` stroke and no fill".)
 
-AC-005-4 (REQ-005-4, REQ-005-6)
+AC-005-4 (REQ-005-4)
+Also covers REQ-005-6.
 Given `/` and `/en/` with the system set to light and no stored choice, showing the light state
 When the visitor activates the theme toggle by click
 Then, without a reload, the page is in `ink`, the word for dark is `--ink`, the word for light is `--ink-muted`, the knob is at the end of the track, and the toggle reports `aria-pressed="true"`
 And when the visitor activates it again with Enter, the page returns to `paper` with the light state (word for light `--ink`, knob at the start) and `aria-pressed="false"`
 And activating it with Space switches it once more, to the dark state
-(Source: README, Links and focus, "every link and control"; behaviour kept from F-002 AC-002-7 and AC-002-10.)
+(Source: README, Links and focus, "every link and control"; behaviour kept from F-002 (toggle switches and is a keyboard-operable button).)
 
-AC-005-5 (REQ-005-4, REQ-005-5)
+AC-005-5 (REQ-005-5)
+Also covers REQ-005-4.
 Given a stored `ink` with the system set to light, and a stored `paper` with the system set to dark
 When a visitor opens `/blog/hola-mundo/` and `/en/blog/hello-world/`
 Then in the first animation frame in which the toggle is rendered, its look already matches the stored theme (word colours as in AC-005-2 and knob side as in AC-005-3 for the stored theme: dark state for stored `ink`, light state for stored `paper`). The look is read in a frame callback registered by an init script before any page script runs, whatever `aria-pressed` says at that moment
 And once the page has loaded, the look and `aria-pressed` still match the stored theme
 And given no stored choice and a page open in `paper` with the system set to light, when the system preference changes to dark, the toggle shows the dark state without a reload, and returns to the light state when the system changes back to light
 And given a stored `paper`, when the system preference changes to dark, the toggle keeps the light state
-(Source: README, Color: "the site follows the system setting through `prefers-color-scheme` … A `data-theme` attribute on `<html>` overrides it"; behaviour kept from F-002 AC-002-6, AC-002-8 and AC-002-9.)
+(Source: README, Color: "the site follows the system setting through `prefers-color-scheme` … A `data-theme` attribute on `<html>` overrides it"; behaviour kept from F-002 (live system changes, stored choice before first paint).)
 
 AC-005-6 (REQ-005-6)
 Given each toggle view in both themes
@@ -104,13 +107,13 @@ When a visitor opens it
 Then the header navigation contains exactly one element with `data-testid="theme-toggle"`. It is a `<button>` with `type="button"`, it is the last item of the navigation (after the language switch), its role is button, and it reports `aria-pressed="true"` in `ink` and `"false"` in `paper`
 And its accessible name is exactly "Tema oscuro" on Spanish pages and "Dark theme" on English pages, in both states. The visible words do not change it
 And when it is focused with the keyboard, it shows a solid 2px `--ink` outline offset 2px, and the outlined box (the button's border box) contains both words and the track
-(Source: README, Links and focus: "Focus is a solid 2px outline in `ink`, offset 2px, on every link and control, in both themes". Behaviour kept from F-002 AC-002-10.)
+(Source: README, Links and focus: "Focus is a solid 2px outline in `ink`, offset 2px, on every link and control, in both themes". Behaviour kept from F-002 (named, keyboard-operable button).)
 
 AC-005-7 (REQ-005-7)
 Given each toggle view in both themes, with the toggle in its loaded state, then focused with the keyboard, then hovered, then after one activation
 When a visitor looks at it
 Then no element inside the toggle, the button included, uses the active `--signal` in any colour property (text, background, border, outline or text-decoration)
-And the signature rule is still the only element in the view that counts toward the red budget (as F-002 AC-002-17 checks it)
+And the signature rule is still the only element in the view that counts toward the red budget (as F-002's red-budget criterion checks it)
 And the toggle and every element inside it have no box shadow and no text shadow, no gradient or other background image, and a 0 border radius
 And the toggle contains no `img`, `svg`, `picture`, `canvas` or `object` element, and its rendered text has no characters other than the letters of the two words and whitespace (so no emoji or symbol glyphs)
 (Source: README, Color: "at most one red element per view"; Principles: "No gradients, glows, pastels or shadows"; Layout: "Corners are square"; Content fundamentals: "No emoji anywhere"; Imagery and iconography: "No icon set"; DECISION-1.)
@@ -119,7 +122,7 @@ AC-005-8 (REQ-005-8)
 Given `/`, `/blog/hola-mundo/`, `/en/` and `/en/blog/hello-world/` at a 375px-wide viewport, in both themes
 When a visitor opens them
 Then the toggle's two words and its track overlap vertically (they do not wrap onto separate lines), the toggle's box lies entirely within the viewport, and the page does not scroll horizontally
-(Source: README, Layout, rules and shape: "Page margins narrow with the screen"; same no-scroll condition as F-002 AC-002-4.)
+(Source: README, Layout, rules and shape: "Page margins narrow with the screen"; same no-scroll condition as F-002's narrow-screen criterion.)
 
 ## Assumptions
 
@@ -174,3 +177,6 @@ Not needed (T1).
 - 2026-12-12: implemented T1 (`theme.light`, `theme.dark` and unit tests) and T2 (toggle markup in `src/components/ThemeToggle.astro`, styles at the end of `src/styles/links.css`). The look is keyed in CSS on `:root[data-theme='ink']` and, when `data-theme` is absent, on `prefers-color-scheme: dark`, so it is right on the first frame. The button keeps `nav-link` and `label`; the face is an inner `span` with `display: inline-flex`, so the head's no-JS `display: none` on `.theme-toggle` still wins. Parts are `aria-hidden`; the name stays the `aria-label`. At 375px the toggle wraps to a second nav row as a whole (words and track stay on one line). Screenshots checked in both themes and languages, desktop and 375px.
 - 2026-12-12: **BLOCKED on two acceptance tests, not on the implementation.** AC-005-4 and AC-005-6 fail because of storage leaking inside one test, not because of the toggle. AC-005-4 clicks the toggle on `home (es)`, which stores `ink`; the `home (en)` iteration then calls `openIn(... 'paper')` (system light) with `ink` still stored, and the stored choice correctly wins (expected paper-ink, got muted light word). AC-005-6's first loop clicks the toggle in every view, storing the opposite theme, and the keyboard loop then opens "paper"/"ink" with that choice still stored (outline colour expected `#ece7dd`, got `#151413`). The tests need the stored choice cleared between visits (or fresh contexts), as AC-005-5 does with `freshVisitor`. The implementer cannot edit acceptance tests; the test-author must fix them. Everything else (47 of 49 acceptance tests, including all F-002 tests) passes.
 - 2026-12-12: `pnpm features:check` fails on this doc, in the Acceptance criteria section owned by the analyst: its validator accepts only a single-REQ heading `AC-005-n (REQ-005-n)`, so AC-005-3, AC-005-4 and AC-005-5 (headings with two REQs, or a REQ list) are read as loose, and AC ids cited in the "Source" lines (AC-002-4, -6 to -10, -17) count as loose criteria. Left unedited: it needs the analyst to restate those headings and sources (for example, one REQ per heading and "F-002 behaviour" instead of AC ids).
+- 2026-12-12: coordinator. Restated the Acceptance criteria headings to one REQ each (the extra REQ moved to an "Also covers" line) and replaced F-002 AC ids in Source lines with plain descriptions, so `pnpm features:check` passes. No criterion's meaning changed.
+- 2026-12-12: test-author. Checked the BLOCKED diagnosis: correct. AC-005-4 and AC-005-6 click the toggle, which stores a choice, and later iterations opened with it still stored, so the stored choice rightly won over the emulated system. Fix: new DSL step `forgetTheme()` (driver `eraseStorage`) and the spec's `openIn` now starts every visit as a visitor with no stored choice. No assertion changed; the stored-choice cases in AC-005-5 still set their choice explicitly. Result: 51 of 51 acceptance tests pass (all F-002 and F-005). Red first re-checked on a throwaway worktree at ced90b5 with the new tests and DSL copied in: all 8 F-005 tests fail, the 43 others pass. Phase back to `implementing`.
+- 2026-12-12: coordinator. Full `pnpm verify` green (51 acceptance tests, mutation above threshold, audit at high level clean). Phase set to review.
