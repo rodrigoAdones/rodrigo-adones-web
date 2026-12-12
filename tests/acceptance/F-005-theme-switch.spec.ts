@@ -25,6 +25,17 @@ async function openIn(site: Site, view: View, theme: Theme) {
 type Rect = { left: number; right: number; top: number; bottom: number };
 const overlapVertically = (a: Rect, b: Rect) => a.top < b.bottom && b.top < a.bottom;
 
+// The alpha of a computed colour: 'rgb(...)' is opaque, 'rgba(r, g, b, a)' and 'color(... / a)' carry it, 'transparent' is 0.
+function alphaOf(colour: string): number {
+  const c = colour.trim().toLowerCase();
+  if (c === 'transparent') return 0;
+  const rgba = c.match(/^rgba\(\s*[^,]+,[^,]+,[^,]+,\s*([\d.]+%?)\s*\)$/);
+  const slash = c.match(/\/\s*([\d.]+%?)\s*\)$/);
+  const raw = rgba?.[1] ?? slash?.[1];
+  if (raw === undefined) return 1;
+  return raw.endsWith('%') ? parseFloat(raw) / 100 : parseFloat(raw);
+}
+
 // A look whose five parts exist; fails with the name of the missing part otherwise.
 function withParts(look: ToggleLook | null, where: string) {
   expect(look, `${where}: the theme toggle exists`).not.toBeNull();
@@ -44,6 +55,15 @@ function expectKnobAtSide(l: ReturnType<typeof withParts>, shown: Theme, where: 
     left: l.track.rect.left + width('left') + l.track.padding.left,
     right: l.track.rect.right - width('right') - l.track.padding.right,
   };
+  // The knob sits on its own side of the track: its centre is left of the track's centre in paper, right of it in ink.
+  // A knob that fills the whole track touches both edges, so only this check tells it from a knob at one end.
+  const knobCentre = (l.knob.rect.left + l.knob.rect.right) / 2;
+  const trackCentre = (l.track.rect.left + l.track.rect.right) / 2;
+  if (shown === 'paper') {
+    expect(knobCentre, `${where}: knob centre is left of the track centre`).toBeLessThan(trackCentre);
+  } else {
+    expect(knobCentre, `${where}: knob centre is right of the track centre`).toBeGreaterThan(trackCentre);
+  }
   if (shown === 'paper') {
     expect(
       Math.abs(l.knob.rect.left - content.left),
@@ -402,31 +422,33 @@ test('AC-005-7: the toggle uses no signal, icon, image, emoji, shadow, gradient 
   }
 });
 
-test('AC-005-8: at 375px the toggle stays on one line inside the viewport and the page does not scroll sideways', async ({
+test('AC-005-8: at 375px and 320px the toggle stays on one line inside the viewport and the page does not scroll sideways', async ({
   page,
 }) => {
   const site = new Site(page);
-  // Given the pages at a 375px-wide viewport, in both themes
-  await site.atViewport(375);
-  for (const view of NARROW_VIEWS) {
-    for (const theme of THEMES) {
-      const where = `${view.name} in ${theme}`;
-      // When a visitor opens them
-      await openIn(site, view, theme);
-      const look = withParts(await site.themeToggleLook(), where);
-      // Then the two words and the track overlap vertically, so they do not wrap onto separate lines
-      expect(overlapVertically(look.light.rect, look.track.rect), `${where}: light word and track on one line`).toBe(
-        true,
-      );
-      expect(overlapVertically(look.track.rect, look.dark.rect), `${where}: track and dark word on one line`).toBe(
-        true,
-      );
-      expect(overlapVertically(look.light.rect, look.dark.rect), `${where}: both words on one line`).toBe(true);
-      // And the toggle's box lies entirely within the viewport
-      expect(look.button.left, `${where}: toggle left edge`).toBeGreaterThanOrEqual(0);
-      expect(look.button.right, `${where}: toggle right edge`).toBeLessThanOrEqual(look.viewportWidth);
-      // And the page does not scroll horizontally
-      expect(await site.scrollsHorizontally(), `${where}: horizontal scroll`).toBe(false);
+  // Given the pages at a 375px-wide viewport and at a 320px one, in both themes
+  for (const width of [375, 320]) {
+    await site.atViewport(width);
+    for (const view of NARROW_VIEWS) {
+      for (const theme of THEMES) {
+        const where = `${view.name} in ${theme} at ${width}px`;
+        // When a visitor opens them
+        await openIn(site, view, theme);
+        const look = withParts(await site.themeToggleLook(), where);
+        // Then the two words and the track overlap vertically, so they do not wrap onto separate lines
+        expect(overlapVertically(look.light.rect, look.track.rect), `${where}: light word and track on one line`).toBe(
+          true,
+        );
+        expect(overlapVertically(look.track.rect, look.dark.rect), `${where}: track and dark word on one line`).toBe(
+          true,
+        );
+        expect(overlapVertically(look.light.rect, look.dark.rect), `${where}: both words on one line`).toBe(true);
+        // And the toggle's box lies entirely within the viewport
+        expect(look.button.left, `${where}: toggle left edge`).toBeGreaterThanOrEqual(0);
+        expect(look.button.right, `${where}: toggle right edge`).toBeLessThanOrEqual(look.viewportWidth);
+        // And the page does not scroll horizontally
+        expect(await site.scrollsHorizontally(), `${where}: horizontal scroll`).toBe(false);
+      }
     }
   }
 });
@@ -445,9 +467,11 @@ test('AC-005-9: with forced colours active the knob stays visible and on the cor
       const look = withParts(await site.themeToggleLook(), where);
       // Then the knob is visible: its fill differs from what is inside the track, or it has a border that does
       const interior = look.track.interiorBackground;
-      const filled = look.knob.background !== 'rgba(0, 0, 0, 0)' && look.knob.background !== interior;
+      // A qualifying fill or border colour has nonzero alpha: a transparent one shows the interior through it.
+      const filled = alphaOf(look.knob.background) > 0 && look.knob.background !== interior;
       const outlined = look.knob.borders.some(
-        (b) => b.style !== 'none' && b.style !== 'hidden' && px(b.width) > 0 && b.color !== interior,
+        (b) =>
+          b.style !== 'none' && b.style !== 'hidden' && px(b.width) > 0 && alphaOf(b.color) > 0 && b.color !== interior,
       );
       expect(
         filled || outlined,
