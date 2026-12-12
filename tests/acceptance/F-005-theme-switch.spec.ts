@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { Site, palette, viewNamed, type Theme, type ToggleLook, type View } from './dsl/site';
 
+const px = (value: string) => parseFloat(value);
+
 const THEMES: Theme[] = ['paper', 'ink'];
 const systemFor = (theme: Theme) => (theme === 'ink' ? 'dark' : 'light');
 
@@ -21,7 +23,6 @@ async function openIn(site: Site, view: View, theme: Theme) {
 }
 
 type Rect = { left: number; right: number; top: number; bottom: number };
-const centreX = (r: Rect) => (r.left + r.right) / 2;
 const overlapVertically = (a: Rect, b: Rect) => a.top < b.bottom && b.top < a.bottom;
 
 // A look whose five parts exist; fails with the name of the missing part otherwise.
@@ -35,6 +36,27 @@ function withParts(look: ToggleLook | null, where: string) {
   return { ...l, light: l.light!, dark: l.dark!, track: l.track!, knob: l.knob! };
 }
 
+// The knob's outer edge sits at the matching edge of the track's content box (inside the border and the padding):
+// the start edge for light, the end edge for dark, within 1px.
+function expectKnobAtSide(l: ReturnType<typeof withParts>, shown: Theme, where: string) {
+  const width = (side: string) => px(l.track.borders.find((b) => b.side === side)!.width);
+  const content = {
+    left: l.track.rect.left + width('left') + l.track.padding.left,
+    right: l.track.rect.right - width('right') - l.track.padding.right,
+  };
+  if (shown === 'paper') {
+    expect(
+      Math.abs(l.knob.rect.left - content.left),
+      `${where}: knob touches the start edge of the track`,
+    ).toBeLessThanOrEqual(1);
+  } else {
+    expect(
+      Math.abs(l.knob.rect.right - content.right),
+      `${where}: knob touches the end edge of the track`,
+    ).toBeLessThanOrEqual(1);
+  }
+}
+
 // "Shows the light state" / "shows the dark state": word colours (AC-005-2) and knob side (AC-005-3).
 function expectState(look: ToggleLook | null, shown: Theme, where: string) {
   const l = withParts(look, where);
@@ -42,13 +64,8 @@ function expectState(look: ToggleLook | null, shown: Theme, where: string) {
   const p = palette(shown);
   expect(l.light.color, `${where}: word for light`).toBe(shown === 'paper' ? p.ink : p.inkMuted);
   expect(l.dark.color, `${where}: word for dark`).toBe(shown === 'ink' ? p.ink : p.inkMuted);
-  const knobLeftOfCentre = centreX(l.knob.rect) < centreX(l.track.rect);
-  expect(knobLeftOfCentre, `${where}: knob at the ${shown === 'paper' ? 'start' : 'end'} of the track`).toBe(
-    shown === 'paper',
-  );
+  expectKnobAtSide(l, shown, where);
 }
-
-const px = (value: string) => parseFloat(value);
 
 test('AC-005-1: the toggle shows the word for light, a track and the word for dark on one line, in label type', async ({
   page,
@@ -127,7 +144,6 @@ test('AC-005-3: the track is a square ink hairline box with no fill, and a squar
 }) => {
   const site = new Site(page);
   for (const view of TOGGLE_VIEWS) {
-    const gaps: Record<Theme, number> = { paper: NaN, ink: NaN };
     // Given each toggle view in both themes; When a visitor opens it
     for (const theme of THEMES) {
       const where = `${view.name} in ${theme}`;
@@ -169,17 +185,9 @@ test('AC-005-3: the track is a square ink hairline box with no fill, and a squar
       expect(knob.right, `${where}: knob inside, right`).toBeLessThanOrEqual(inner.right + 0.01);
       expect(knob.top, `${where}: knob inside, top`).toBeGreaterThanOrEqual(inner.top - 0.01);
       expect(knob.bottom, `${where}: knob inside, bottom`).toBeLessThanOrEqual(inner.bottom + 0.01);
-      // And the knob is left of the track's centre in paper and right of it in ink
-      expect(centreX(knob) < centreX(track), `${where}: knob on the ${theme === 'paper' ? 'left' : 'right'}`).toBe(
-        theme === 'paper',
-      );
-      gaps[theme] = theme === 'paper' ? knob.left - inner.left : inner.right - knob.right;
+      // And the knob touches the start edge of the track's content box in paper and the end edge in ink
+      expectKnobAtSide(look, theme, where);
     }
-    // And the knob is as far from the start edge in paper as from the end edge in ink
-    expect(
-      Math.abs(gaps.paper - gaps.ink),
-      `${view.name}: gap at start (${gaps.paper}) vs gap at end (${gaps.ink})`,
-    ).toBeLessThanOrEqual(1);
   }
 });
 
@@ -192,7 +200,7 @@ test('AC-005-4: activating the toggle by click, Enter and Space switches the the
     const where = view.name;
     await openIn(site, view, 'paper');
     expectState(await site.themeToggleLook(), 'paper', `${where} at first`);
-    await page.evaluate(() => ((window as unknown as { __kept: boolean }).__kept = true));
+    await site.markDocument();
     // When the visitor activates the toggle by click
     await site.activateThemeToggle('click');
     // Then, without a reload, the page is in ink and the toggle shows the dark state and is pressed
@@ -210,9 +218,7 @@ test('AC-005-4: activating the toggle by click, Enter and Space switches the the
     expectState(await site.themeToggleLook(), 'ink', `${where} after Space`);
     expect((await site.themeToggle()).pressed, `${where} after Space`).toBe('true');
     // And the page was never reloaded
-    expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept), `${where}: no reload`).toBe(
-      true,
-    );
+    expect(await site.documentIsMarked(), `${where}: no reload`).toBe(true);
   }
 });
 
@@ -253,6 +259,7 @@ test('AC-005-5: the toggle shows the stored theme from its first frame, and foll
       await fresh.systemPrefers('light');
       await fresh.visitHome(lang);
       expectState(await fresh.themeToggleLook(), 'paper', `${where}: system light`);
+      await fresh.markDocument();
       // When the system preference changes to dark, the toggle shows the dark state without a reload
       await fresh.systemPrefers('dark');
       expect(await fresh.activeTheme(), `${where}: page follows the system`).toBe('ink');
@@ -260,6 +267,8 @@ test('AC-005-5: the toggle shows the stored theme from its first frame, and foll
       // And returns to the light state when the system changes back to light
       await fresh.systemPrefers('light');
       expectState(await fresh.themeToggleLook(), 'paper', `${where}: system back to light`);
+      // And the page was never reloaded
+      expect(await fresh.documentIsMarked(), `${where}: no reload`).toBe(true);
     } finally {
       await fresh.leave();
     }
@@ -272,9 +281,11 @@ test('AC-005-5: the toggle shows the stored theme from its first frame, and foll
     await site.systemPrefers('light');
     await site.visitHome(lang);
     expectState(await site.themeToggleLook(), 'paper', `${where}: at first`);
+    await site.markDocument();
     await site.systemPrefers('dark');
     expect(await site.activeTheme(), `${where}: page keeps the stored theme`).toBe('paper');
     expectState(await site.themeToggleLook(), 'paper', `${where}: system turned dark`);
+    expect(await site.documentIsMarked(), `${where}: no reload`).toBe(true);
   }
 });
 
@@ -416,6 +427,34 @@ test('AC-005-8: at 375px the toggle stays on one line inside the viewport and th
       expect(look.button.right, `${where}: toggle right edge`).toBeLessThanOrEqual(look.viewportWidth);
       // And the page does not scroll horizontally
       expect(await site.scrollsHorizontally(), `${where}: horizontal scroll`).toBe(false);
+    }
+  }
+});
+
+test('AC-005-9: with forced colours active the knob stays visible and on the correct side in both states', async ({
+  page,
+}) => {
+  const site = new Site(page);
+  // Given the home page in each language with forced colours active
+  await site.forcedColours(true);
+  for (const view of ['home (es)', 'home (en)'].map(viewNamed)) {
+    // When a visitor opens it in the light state and in the dark state
+    for (const theme of THEMES) {
+      const where = `${view.name} in ${theme}, forced colours`;
+      await openIn(site, view, theme);
+      const look = withParts(await site.themeToggleLook(), where);
+      // Then the knob is visible: its fill differs from what is inside the track, or it has a border that does
+      const interior = look.track.interiorBackground;
+      const filled = look.knob.background !== 'rgba(0, 0, 0, 0)' && look.knob.background !== interior;
+      const outlined = look.knob.borders.some(
+        (b) => b.style !== 'none' && b.style !== 'hidden' && px(b.width) > 0 && b.color !== interior,
+      );
+      expect(
+        filled || outlined,
+        `${where}: knob is visible (fill ${look.knob.background}, track interior ${interior}, borders ${JSON.stringify(look.knob.borders)})`,
+      ).toBe(true);
+      // And it sits on the correct side of the track
+      expectKnobAtSide(look, theme, where);
     }
   }
 });

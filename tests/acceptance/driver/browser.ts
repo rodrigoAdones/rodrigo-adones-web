@@ -57,11 +57,16 @@ export interface ToggleTrack {
   background: string;
   backgroundImage: string;
   radii: string[];
+  // Space between the border and the content box, per side.
+  padding: { left: number; right: number; top: number; bottom: number };
+  // The colour a visitor sees inside the track: its own fill, or else that of the nearest ancestor that has one.
+  interiorBackground: string;
 }
 
 export interface ToggleKnob {
   rect: Rect;
   background: string;
+  borders: { side: string; style: string; width: string; color: string }[];
   radii: string[];
   insideTrackElement: boolean;
 }
@@ -148,6 +153,19 @@ function readToggleLookInPage(): ToggleLook | null {
       background: cs.backgroundColor,
       backgroundImage: cs.backgroundImage,
       radii: radii(cs),
+      padding: {
+        left: parseFloat(cs.paddingLeft),
+        right: parseFloat(cs.paddingRight),
+        top: parseFloat(cs.paddingTop),
+        bottom: parseFloat(cs.paddingBottom),
+      },
+      interiorBackground: (() => {
+        for (let el: Element | null = trackEl; el; el = el.parentElement) {
+          const bg = getComputedStyle(el).backgroundColor;
+          if (bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') return bg;
+        }
+        return 'rgba(0, 0, 0, 0)';
+      })(),
     };
   }
   let knob = null;
@@ -156,6 +174,12 @@ function readToggleLookInPage(): ToggleLook | null {
     knob = {
       rect: box(knobEl),
       background: cs.backgroundColor,
+      borders: [
+        { side: 'top', style: cs.borderTopStyle, width: cs.borderTopWidth, color: cs.borderTopColor },
+        { side: 'right', style: cs.borderRightStyle, width: cs.borderRightWidth, color: cs.borderRightColor },
+        { side: 'bottom', style: cs.borderBottomStyle, width: cs.borderBottomWidth, color: cs.borderBottomColor },
+        { side: 'left', style: cs.borderLeftStyle, width: cs.borderLeftWidth, color: cs.borderLeftColor },
+      ],
       radii: radii(cs),
       insideTrackElement: !!trackEl && trackEl.contains(knobEl),
     };
@@ -254,6 +278,18 @@ export class BrowserDriver {
 
   async emulateColourScheme(scheme: ColourScheme): Promise<void> {
     await this.page.emulateMedia({ colorScheme: scheme });
+  }
+
+  async markDocument(): Promise<void> {
+    await this.page.evaluate(() => ((window as unknown as { __kept: boolean }).__kept = true));
+  }
+
+  async documentIsMarked(): Promise<boolean> {
+    return this.page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept === true);
+  }
+
+  async emulateForcedColours(active: boolean): Promise<void> {
+    await this.page.emulateMedia({ forcedColors: active ? 'active' : 'none' });
   }
 
   async refuseStorage(mode: 'property' | 'methods'): Promise<void> {

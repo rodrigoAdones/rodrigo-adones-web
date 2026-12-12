@@ -1,8 +1,8 @@
 ---
 id: F-005
 tier: T1
-status: review
-phase: review
+status: in-progress
+phase: implementing
 triggers: []
 flag: null
 links:
@@ -46,6 +46,8 @@ REQ-005-7: The theme toggle shall use no `signal` colour, icon, image, emoji, sh
 
 REQ-005-8: While the viewport is 375px wide or narrower, the theme toggle shall stay on one line and inside the viewport, and the page shall not scroll horizontally.
 
+REQ-005-9: While forced colours are active, the theme toggle shall keep its knob visible, by a fill or a border that differs from what is inside the track, and on the side of the theme shown, in both states.
+
 ## Acceptance criteria
 
 Common ground for every AC below, unless an AC says otherwise:
@@ -79,7 +81,7 @@ When a visitor opens it
 Then the track has a solid border `--hairline` (1px) wide on all four sides in the active `--ink` (not `--rule`), a transparent background, no background image and a 0 border radius
 And the knob is square (width equals height within 0.5px), has a background colour of the active `--ink`, a 0 border radius, and lies entirely inside the track's inner box (inside its border)
 And in `paper` the knob's centre is left of the track's centre, and in `ink` it is right of it
-And the gap between the knob's left edge and the track's inner left edge in `paper` equals the gap between the knob's right edge and the track's inner right edge in `ink`, within 1px, so the knob sits at the very start of the track for light and at the very end for dark
+And in `paper` the knob's left edge is at the left edge of the track's content box (inside the border and the padding), and in `ink` the knob's right edge is at the right edge of the content box, each within 1px, so the knob touches the start of the track for light and the end of it for dark. The same side check applies wherever another criterion says the knob is at the start or the end
 (Source: README, Color: "`rule` is decorative. If a line carries meaning … draw it in `ink`"; Layout, rules and shape: "Corners are square (`radius-0`)"; Diagrams: "Boxes are square with an `ink` `hairline` stroke and no fill".)
 
 AC-005-4 (REQ-005-4)
@@ -124,6 +126,13 @@ When a visitor opens them
 Then the toggle's two words and its track overlap vertically (they do not wrap onto separate lines), the toggle's box lies entirely within the viewport, and the page does not scroll horizontally
 (Source: README, Layout, rules and shape: "Page margins narrow with the screen"; same no-scroll condition as F-002's narrow-screen criterion.)
 
+AC-005-9 (REQ-005-9)
+Given `/` and `/en/` with forced colours emulated as active (`forcedColors: 'active'`), in both the light and the dark state
+When a visitor opens them
+Then the knob is visible: it has a non-transparent background that differs from the track's interior background, or a border (style other than none, width above 0) whose colour differs from the track's interior background
+And the knob sits on the correct side: touching the start edge of the track's content box in the light state and the end edge in the dark state, within 1px
+(Source: README, Color: "Both themes … are first-class", and the accessibility of controls: the selected state must not rely on a fill that the browser can replace. The interior background is the track's own fill, or else the nearest ancestor's.)
+
 ## Assumptions
 
 - ASSUMPTION-1 (test hooks; the test-author does not read `src/`): besides the existing `data-testid="theme-toggle"` on the button, the parts carry `data-testid="theme-toggle-light"` (word for light), `theme-toggle-track` (the track) and `theme-toggle-dark` (word for dark), and `theme-toggle-knob` (the knob, a child of the track). They are real elements, not pseudo-elements, so their boxes and computed colours can be read. Reversible: test hooks only.
@@ -154,6 +163,7 @@ Every task must leave `pnpm verify:quick` green, including `pnpm design:check`. 
 
 - [x] T1: i18n strings: add `theme.light` and `theme.dark` in both locales (ASSUMPTION-5), with unit tests for their values (covers AC-005-1)
 - [x] T2: toggle markup and styles: in the existing toggle component, render the word for light, the track with its knob, and the word for dark, with the hooks from ASSUMPTION-1 and `aria-label` from `theme.toggle`. Style them with tokens only, keyed on the theme shown (ASSUMPTION-6), with no hover colour change and no transition. Keep the script, the `<noscript>` rule and the focus outline as they are. Check both themes, both languages and 375px (covers AC-005-1, AC-005-2, AC-005-3, AC-005-4, AC-005-5, AC-005-6, AC-005-7, AC-005-8)
+- [ ] T3: forced colours: give the knob a border (or another mark that survives forced colours) so it stays visible, and keep the side check strict (covers AC-005-9)
 
 ## Plan
 
@@ -180,3 +190,5 @@ Not needed (T1).
 - 2026-12-12: coordinator. Restated the Acceptance criteria headings to one REQ each (the extra REQ moved to an "Also covers" line) and replaced F-002 AC ids in Source lines with plain descriptions, so `pnpm features:check` passes. No criterion's meaning changed.
 - 2026-12-12: test-author. Checked the BLOCKED diagnosis: correct. AC-005-4 and AC-005-6 click the toggle, which stores a choice, and later iterations opened with it still stored, so the stored choice rightly won over the emulated system. Fix: new DSL step `forgetTheme()` (driver `eraseStorage`) and the spec's `openIn` now starts every visit as a visitor with no stored choice. No assertion changed; the stored-choice cases in AC-005-5 still set their choice explicitly. Result: 51 of 51 acceptance tests pass (all F-002 and F-005). Red first re-checked on a throwaway worktree at ced90b5 with the new tests and DSL copied in: all 8 F-005 tests fail, the 43 others pass. Phase back to `implementing`.
 - 2026-12-12: coordinator. Full `pnpm verify` green (51 acceptance tests, mutation above threshold, audit at high level clean). Phase set to review.
+- 2026-12-12: test-author, after the Codex review (`reports/review/F-005.md`). (1) Knob side is now strict: new helper `expectKnobAtSide` (used by AC-005-3 and `expectState`, so AC-005-4 and AC-005-5 too) requires the knob's outer edge at the track's content box edge, within 1px (left for light, right for dark). The DSL reads the track's padding for this; the old centre check and symmetric-gap check are gone, as the strict one covers them. (2) AC-005-5 now marks the document before the live system changes (and before the stored-paper change) and asserts the mark survives (`markDocument`, `documentIsMarked`; AC-005-4 uses the same). (3) New REQ-005-9 and AC-005-9 (forced colours), and task T3. One tightening against the requested wording: the knob counts as visible with a non-transparent background only if it also differs from the track's interior background (the track's own fill, else the nearest ancestor's); otherwise a Canvas fill on Canvas would pass while invisible. New DSL step `forcedColours(true)` (`emulateMedia({ forcedColors: 'active' })`). Verification below.
+- 2026-12-12: test-author, verification. Against the current build, the tightened tests (AC-005-3 to AC-005-6 with the strict side check and the no-reload marks) pass: 51 of 52 acceptance tests pass, so a correct implementation is not broken. AC-005-9 fails as wanted: in forced colours the knob in the dark state has fill `rgb(0, 0, 0)` on a track interior of `rgb(0, 0, 0)` and no border. `pnpm behavior:index` and `pnpm features:check` pass; phase set to `implementing`.

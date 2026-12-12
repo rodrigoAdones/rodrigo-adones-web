@@ -165,6 +165,11 @@ export class Site {
     return this.driver.emulateColourScheme(scheme);
   }
 
+  // The browser replaces the page's colours with the visitor's own palette (Windows high contrast and similar).
+  forcedColours(active: boolean) {
+    return this.driver.emulateForcedColours(active);
+  }
+
   atViewport(width: number) {
     return this.driver.setViewportWidth(width);
   }
@@ -227,6 +232,15 @@ export class Site {
 
   metadataColours() {
     return this.driver.metadataColours();
+  }
+
+  // Leaves a mark on the open document; it is gone if the page is reloaded or replaced.
+  markDocument() {
+    return this.driver.markDocument();
+  }
+
+  documentIsMarked() {
+    return this.driver.documentIsMarked();
   }
 
   themeToggle() {

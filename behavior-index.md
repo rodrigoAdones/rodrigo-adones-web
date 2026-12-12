@@ -55,3 +55,4 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-005-6 | the toggle is one named, keyboard-operable button at the end of the navigation, outlined whole | `tests/acceptance/F-005-theme-switch.spec.ts` |
 | AC-005-7 | the toggle uses no signal, icon, image, emoji, shadow, gradient or rounded corner in any state | `tests/acceptance/F-005-theme-switch.spec.ts` |
 | AC-005-8 | at 375px the toggle stays on one line inside the viewport and the page does not scroll sideways | `tests/acceptance/F-005-theme-switch.spec.ts` |
+| AC-005-9 | with forced colours active the knob stays visible and on the correct side in both states | `tests/acceptance/F-005-theme-switch.spec.ts` |
