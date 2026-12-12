@@ -56,3 +56,7 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-005-7 | the toggle uses no signal, icon, image, emoji, shadow, gradient or rounded corner in any state | `tests/acceptance/F-005-theme-switch.spec.ts` |
 | AC-005-8 | at 375px and 320px the toggle stays on one line inside the viewport and the page does not scroll sideways | `tests/acceptance/F-005-theme-switch.spec.ts` |
 | AC-005-9 | with forced colours active the knob stays visible and on the correct side in both states | `tests/acceptance/F-005-theme-switch.spec.ts` |
+| AC-006-1 | the built site has an English not-found page that mirrors the Spanish one | `tests/acceptance/F-006-english-not-found.spec.ts` |
+| AC-006-2 | the English not-found page is not a public route and the Spanish one remains | `tests/acceptance/F-006-english-not-found.spec.ts` |
+| AC-006-3 | a missing route outside /en/ still gets the Spanish not-found page with status 404 | `tests/acceptance/F-006-english-not-found.spec.ts` |
+| AC-006-4 | the hosting serves the nearest 404.html for missing routes | `tests/acceptance/F-006-english-not-found.spec.ts` |
