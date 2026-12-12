@@ -39,6 +39,197 @@ export interface FocusedElement {
   outlineOffset: string;
 }
 
+export interface ToggleWord {
+  text: string;
+  rect: Rect;
+  color: string;
+  fontFamily: string;
+  fontSize: string;
+  lineHeight: string;
+  fontWeight: string;
+  textTransform: string;
+  letterSpacing: string;
+}
+
+export interface ToggleTrack {
+  rect: Rect;
+  borders: { side: string; style: string; width: string; color: string }[];
+  background: string;
+  backgroundImage: string;
+  radii: string[];
+  // Space between the border and the content box, per side.
+  padding: { left: number; right: number; top: number; bottom: number };
+  // The colour a visitor sees inside the track: its own fill, or else that of the nearest ancestor that has one.
+  interiorBackground: string;
+}
+
+export interface ToggleKnob {
+  rect: Rect;
+  background: string;
+  borders: { side: string; style: string; width: string; color: string }[];
+  radii: string[];
+  insideTrackElement: boolean;
+}
+
+// What a visitor sees of the theme toggle: its rendered text and the boxes and colours of its parts.
+export interface ToggleLook {
+  text: string;
+  button: Rect;
+  viewportWidth: number;
+  pressed: string | null;
+  light: ToggleWord | null;
+  dark: ToggleWord | null;
+  track: ToggleTrack | null;
+  knob: ToggleKnob | null;
+}
+
+export interface ToggleAudit {
+  elements: {
+    name: string;
+    signalProperties: string[];
+    boxShadow: string;
+    textShadow: string;
+    backgroundImage: string;
+    radii: string[];
+    generatedContent: string[];
+  }[];
+  forbiddenElements: number;
+  text: string;
+}
+
+export interface TogglePlacement {
+  togglesInNavigation: number;
+  togglesInPage: number;
+  tag: string | null;
+  type: string | null;
+  lastItem: boolean;
+  afterLanguageSwitch: boolean;
+}
+
+// Runs inside the page (serialised by Playwright), so it must not use anything from this module.
+function readToggleLookInPage(): ToggleLook | null {
+  const button = document.querySelector('[data-testid="theme-toggle"]') as HTMLElement | null;
+  if (!button) return null;
+  const box = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+  };
+  const radii = (cs: CSSStyleDeclaration) => [
+    cs.borderTopLeftRadius,
+    cs.borderTopRightRadius,
+    cs.borderBottomLeftRadius,
+    cs.borderBottomRightRadius,
+  ];
+  const find = (id: string) => button.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+  const word = (id: string) => {
+    const el = find(id);
+    if (!el) return null;
+    const cs = getComputedStyle(el);
+    return {
+      text: el.innerText,
+      rect: box(el),
+      color: cs.color,
+      fontFamily: cs.fontFamily,
+      fontSize: cs.fontSize,
+      lineHeight: cs.lineHeight,
+      fontWeight: cs.fontWeight,
+      textTransform: cs.textTransform,
+      letterSpacing: cs.letterSpacing,
+    };
+  };
+  const trackEl = find('theme-toggle-track');
+  const knobEl = find('theme-toggle-knob');
+  let track = null;
+  if (trackEl) {
+    const cs = getComputedStyle(trackEl);
+    track = {
+      rect: box(trackEl),
+      borders: [
+        { side: 'top', style: cs.borderTopStyle, width: cs.borderTopWidth, color: cs.borderTopColor },
+        { side: 'right', style: cs.borderRightStyle, width: cs.borderRightWidth, color: cs.borderRightColor },
+        { side: 'bottom', style: cs.borderBottomStyle, width: cs.borderBottomWidth, color: cs.borderBottomColor },
+        { side: 'left', style: cs.borderLeftStyle, width: cs.borderLeftWidth, color: cs.borderLeftColor },
+      ],
+      background: cs.backgroundColor,
+      backgroundImage: cs.backgroundImage,
+      radii: radii(cs),
+      padding: {
+        left: parseFloat(cs.paddingLeft),
+        right: parseFloat(cs.paddingRight),
+        top: parseFloat(cs.paddingTop),
+        bottom: parseFloat(cs.paddingBottom),
+      },
+      interiorBackground: (() => {
+        for (let el: Element | null = trackEl; el; el = el.parentElement) {
+          const bg = getComputedStyle(el).backgroundColor;
+          if (bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') return bg;
+        }
+        return 'rgba(0, 0, 0, 0)';
+      })(),
+    };
+  }
+  let knob = null;
+  if (knobEl) {
+    const cs = getComputedStyle(knobEl);
+    knob = {
+      rect: box(knobEl),
+      background: cs.backgroundColor,
+      borders: [
+        { side: 'top', style: cs.borderTopStyle, width: cs.borderTopWidth, color: cs.borderTopColor },
+        { side: 'right', style: cs.borderRightStyle, width: cs.borderRightWidth, color: cs.borderRightColor },
+        { side: 'bottom', style: cs.borderBottomStyle, width: cs.borderBottomWidth, color: cs.borderBottomColor },
+        { side: 'left', style: cs.borderLeftStyle, width: cs.borderLeftWidth, color: cs.borderLeftColor },
+      ],
+      radii: radii(cs),
+      insideTrackElement: !!trackEl && trackEl.contains(knobEl),
+    };
+  }
+  return {
+    text: button.innerText,
+    button: box(button),
+    viewportWidth: document.documentElement.clientWidth,
+    pressed: button.getAttribute('aria-pressed'),
+    light: word('theme-toggle-light'),
+    dark: word('theme-toggle-dark'),
+    track,
+    knob,
+  };
+}
+
+function auditToggleInPage(signal: string): ToggleAudit | null {
+  const button = document.querySelector('[data-testid="theme-toggle"]') as HTMLElement | null;
+  if (!button) return null;
+  const props = [
+    'color',
+    'backgroundColor',
+    'borderTopColor',
+    'borderRightColor',
+    'borderBottomColor',
+    'borderLeftColor',
+    'outlineColor',
+    'textDecorationColor',
+  ] as const;
+  const elements = [button, ...button.querySelectorAll('*')].map((el) => {
+    const cs = getComputedStyle(el);
+    return {
+      name: el.getAttribute('data-testid') ?? el.tagName.toLowerCase(),
+      signalProperties: props.filter((p) => cs[p] === signal),
+      boxShadow: cs.boxShadow,
+      textShadow: cs.textShadow,
+      backgroundImage: cs.backgroundImage,
+      radii: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius],
+      generatedContent: ['::before', '::after']
+        .map((pseudo) => getComputedStyle(el, pseudo).content)
+        .filter((content) => content !== 'none' && content !== 'normal'),
+    };
+  });
+  return {
+    elements,
+    forbiddenElements: button.querySelectorAll('img, svg, picture, canvas, object').length,
+    text: button.innerText,
+  };
+}
+
 const LINK_PROPS = [
   'color',
   'text-decoration-line',
@@ -87,6 +278,18 @@ export class BrowserDriver {
 
   async emulateColourScheme(scheme: ColourScheme): Promise<void> {
     await this.page.emulateMedia({ colorScheme: scheme });
+  }
+
+  async markDocument(): Promise<void> {
+    await this.page.evaluate(() => ((window as unknown as { __kept: boolean }).__kept = true));
+  }
+
+  async documentIsMarked(): Promise<boolean> {
+    return this.page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept === true);
+  }
+
+  async emulateForcedColours(active: boolean): Promise<void> {
+    await this.page.emulateMedia({ forcedColors: active ? 'active' : 'none' });
   }
 
   async refuseStorage(mode: 'property' | 'methods'): Promise<void> {
@@ -185,6 +388,11 @@ export class BrowserDriver {
     // Storage needs a real origin: go to the site first when nothing is open yet.
     if (this.page.url() === 'about:blank') await this.open('/');
     await this.page.evaluate(([k, v]) => window.localStorage.setItem(k, v), [key, value]);
+  }
+
+  async eraseStorage(key: string): Promise<void> {
+    if (this.page.url() === 'about:blank') await this.open('/');
+    await this.page.evaluate((k) => window.localStorage.removeItem(k), key);
   }
 
   consoleErrors(): string[] {
@@ -401,6 +609,96 @@ export class BrowserDriver {
       result.push(await this.focusedElement());
     }
     return result;
+  }
+
+  // ---- theme toggle parts -----------------------------------------------------------------------
+
+  async toggleLook(): Promise<ToggleLook | null> {
+    return this.page.evaluate(readToggleLookInPage);
+  }
+
+  // Call before visiting. Records how the toggle looks in the first animation frame after it exists, using a
+  // frame callback registered before any page script runs. Until that frame has been read, the browser also
+  // holds back every script write of aria-pressed on the toggle, as a slow script would, so a look that only
+  // follows aria-pressed is caught instead of being rescued by a script that happened to run first.
+  async watchToggleFirstFrame(): Promise<void> {
+    await this.page.addInitScript((source) => {
+      const read = new Function(`return (${source})`)() as () => unknown;
+      const w = window as unknown as { __toggleFirstFrame: unknown };
+      w.__toggleFirstFrame = null;
+      let recorded = false;
+      let armed = false;
+      const held: (() => void)[] = [];
+      const isToggle = (el: unknown) => el instanceof Element && el.getAttribute('data-testid') === 'theme-toggle';
+      const originalSet = Element.prototype.setAttribute;
+      Element.prototype.setAttribute = function (name: string, value: string) {
+        if (!recorded && name.toLowerCase() === 'aria-pressed' && isToggle(this)) {
+          held.push(() => originalSet.call(this, name, value));
+          return;
+        }
+        return originalSet.call(this, name, value);
+      };
+      const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'ariaPressed');
+      if (descriptor?.set) {
+        const originalProperty = descriptor.set;
+        Object.defineProperty(Element.prototype, 'ariaPressed', {
+          ...descriptor,
+          set(value: string | null) {
+            if (!recorded && isToggle(this)) {
+              held.push(() => originalProperty.call(this, value));
+              return;
+            }
+            originalProperty.call(this, value);
+          },
+        });
+      }
+      const arm = () => {
+        if (armed || !document.querySelector('[data-testid="theme-toggle"]')) return;
+        armed = true;
+        requestAnimationFrame(() => {
+          w.__toggleFirstFrame = read();
+          recorded = true;
+          for (const apply of held.splice(0)) apply();
+        });
+      };
+      new MutationObserver(arm).observe(document, { childList: true, subtree: true });
+      arm();
+    }, readToggleLookInPage.toString());
+  }
+
+  async toggleLookAtFirstFrame(): Promise<ToggleLook | null> {
+    await this.page.waitForFunction(
+      () => (window as unknown as { __toggleFirstFrame: unknown }).__toggleFirstFrame !== null,
+      undefined,
+      { timeout: 5000 },
+    );
+    return this.page.evaluate(() => (window as unknown as { __toggleFirstFrame: ToggleLook }).__toggleFirstFrame);
+  }
+
+  async toggleAudit(signal: string): Promise<ToggleAudit | null> {
+    return this.page.evaluate(auditToggleInPage, signal);
+  }
+
+  async togglePlacement(): Promise<TogglePlacement> {
+    return this.page.evaluate(() => {
+      const inNav = [...document.querySelectorAll('header nav [data-testid="theme-toggle"]')];
+      const toggle = inNav[0] ?? null;
+      const nav = toggle?.closest('nav') ?? null;
+      const items = nav ? [...nav.children].filter((c) => !['SCRIPT', 'STYLE'].includes(c.tagName)) : [];
+      const language = items.findIndex((c) => c.getAttribute('data-testid') === 'lang-switch');
+      return {
+        togglesInNavigation: inNav.length,
+        togglesInPage: document.querySelectorAll('[data-testid="theme-toggle"]').length,
+        tag: toggle?.tagName ?? null,
+        type: toggle?.getAttribute('type') ?? null,
+        lastItem: !!toggle && items[items.length - 1] === toggle,
+        afterLanguageSwitch: !!toggle && language >= 0 && language < items.indexOf(toggle),
+      };
+    });
+  }
+
+  async hoverToggle(): Promise<void> {
+    await this.page.getByTestId('theme-toggle').first().hover({ timeout: 5000 });
   }
 
   async pointerAwayFromEverything(): Promise<void> {

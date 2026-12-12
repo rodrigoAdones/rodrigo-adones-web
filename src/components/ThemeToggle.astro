@@ -8,8 +8,24 @@ interface Props {
 const { locale } = Astro.props;
 ---
 
-<button type="button" class="label nav-link theme-toggle" data-testid="theme-toggle" aria-pressed="false">
-  {t(locale, 'theme.toggle')}
+<button
+  type="button"
+  class="label nav-link theme-toggle"
+  data-testid="theme-toggle"
+  aria-pressed="false"
+  aria-label={t(locale, 'theme.toggle')}
+>
+  <span class="theme-toggle__face">
+    <span class="theme-toggle__word theme-toggle__word--light" data-testid="theme-toggle-light" aria-hidden="true">
+      {t(locale, 'theme.light')}
+    </span>
+    <span class="theme-toggle__track" data-testid="theme-toggle-track" aria-hidden="true">
+      <span class="theme-toggle__knob" data-testid="theme-toggle-knob"></span>
+    </span>
+    <span class="theme-toggle__word theme-toggle__word--dark" data-testid="theme-toggle-dark" aria-hidden="true">
+      {t(locale, 'theme.dark')}
+    </span>
+  </span>
 </button>
 
 <script>
