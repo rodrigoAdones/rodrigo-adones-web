@@ -1,8 +1,8 @@
 ---
 id: F-005
 tier: T1
-status: review
-phase: review
+status: done
+phase: closed
 triggers: []
 flag: null
 links:
@@ -194,3 +194,4 @@ Not needed (T1).
 - 2026-12-12: test-author, verification. Against the current build, the tightened tests (AC-005-3 to AC-005-6 with the strict side check and the no-reload marks) pass: 51 of 52 acceptance tests pass, so a correct implementation is not broken. AC-005-9 fails as wanted: in forced colours the knob in the dark state has fill `rgb(0, 0, 0)` on a track interior of `rgb(0, 0, 0)` and no border. `pnpm behavior:index` and `pnpm features:check` pass; phase set to `implementing`.
 - 2026-12-12: implementer, T3. In `@media (forced-colors: active)` the knob gets `forced-color-adjust: none` and `background-color: CanvasText` (end of `src/styles/links.css`). Forced colours had replaced the knob's `--ink` fill with Canvas, the same as the track interior. System colour keywords are not design tokens, but `pnpm design:check` accepts them, so no token-only workaround was needed; the opt-out is limited to the knob and CanvasText plays the role of `--ink`. Border and track are untouched (forced colours already keeps them visible). Result: `pnpm verify:quick` green, 52 of 52 acceptance tests pass (AC-005-9 included), full `pnpm verify` green (mutation 96.23%, audit at high level clean; 9 moderate advisories are below the gate). Phase set to review.
 - 2026-12-12: test-author, second Codex review (`reports/review/F-005.md`), three gaps closed in `tests/acceptance/F-005-theme-switch.spec.ts`, no `src/` change. (1) Knob side: `expectKnobAtSide` keeps the strict edge checks and adds the centre check (knob centre left of the track centre in `paper`, right of it in `ink`), so AC-005-3 to AC-005-5 use it. A knob filling the whole track touches both edges, but its centre equals the track's, so the strict inequality fails it. (2) AC-005-9: a qualifying knob fill or border colour must have nonzero alpha (new helper `alphaOf`, which reads `rgba(...)`, `/ alpha` forms and `transparent`). A transparent border that merely differs from the interior string no longer passes, and neither does a transparent fill. The AC text now says "nonzero alpha". (3) AC-005-8: REQ-005-8 says "375px wide or narrower", so the same one-line, in-viewport and no-overflow checks now also run at 320px; the AC text names both widths. Result against the current build: 52 of 52 acceptance tests pass, `pnpm verify:quick` green, `pnpm behavior:index` and `pnpm features:check` pass. Phase set to review; the implementation needs no change.
+- 2026-12-12: owner asked to set F-005 to done. The three findings of the second Codex review are closed (entry above); PR #8 passed its checks (`verify`, `preview`) and was merged (merge 58ca6eb). Still open for the owner: confirm ASSUMPTION-7 (accessible names "Dark theme" / "Tema oscuro" do not contain the visible word "Light" / "Claro"). F-005 is set to done.
