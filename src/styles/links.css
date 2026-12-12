@@ -123,3 +123,12 @@
     justify-content: flex-end;
   }
 }
+
+/* Forced colours replace the knob's fill with Canvas, which vanishes on the track's Canvas interior (AC-005-9).
+   The knob alone opts out and takes the system text colour, the same role --ink plays in the themes. */
+@media (forced-colors: active) {
+  .theme-toggle__knob {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+}
