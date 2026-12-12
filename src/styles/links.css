@@ -62,3 +62,64 @@
   cursor: pointer;
   appearance: none;
 }
+
+/* The theme toggle shows two words and a switch track (F-005). The look follows the theme shown, from CSS:
+   data-theme, or the system when it is absent, as tokens.css picks it (ASSUMPTION-6). No transition, no hover colour. */
+.theme-toggle__face {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.theme-toggle__word {
+  color: var(--ink-muted);
+}
+
+.theme-toggle__word--light {
+  color: var(--ink);
+}
+
+.theme-toggle__track {
+  display: flex;
+  box-sizing: content-box;
+  inline-size: calc(var(--space-2) * 3);
+  padding: var(--space-1);
+  border: var(--hairline) solid var(--ink);
+  border-radius: var(--radius-0);
+  background-color: transparent;
+}
+
+.theme-toggle__knob {
+  display: block;
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  border-radius: var(--radius-0);
+  background-color: var(--ink);
+}
+
+:root[data-theme='ink'] .theme-toggle__word--light {
+  color: var(--ink-muted);
+}
+
+:root[data-theme='ink'] .theme-toggle__word--dark {
+  color: var(--ink);
+}
+
+:root[data-theme='ink'] .theme-toggle__track {
+  justify-content: flex-end;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='paper']) .theme-toggle__word--light {
+    color: var(--ink-muted);
+  }
+
+  :root:not([data-theme='paper']) .theme-toggle__word--dark {
+    color: var(--ink);
+  }
+
+  :root:not([data-theme='paper']) .theme-toggle__track {
+    justify-content: flex-end;
+  }
+}
