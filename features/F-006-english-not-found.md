@@ -1,8 +1,8 @@
 ---
 id: F-006
 tier: T1
-status: review
-phase: review
+status: done
+phase: closed
 triggers: []
 flag: null
 links:
@@ -97,3 +97,4 @@ Not needed (T1).
 - 2026-12-12: CI's red-first gate failed: the two regression-guard criteria (Spanish missing route, hosting `404-page` handling) passed on `main`, and every new criterion must fail there first. Both behaviours are already covered by F-001's missing-route test and F-004's Worker-configuration test, so the two criteria, their requirements and their tests were removed from F-006 rather than duplicated. Serving `/en/<missing>/` on Cloudflare stays an owner check on the preview (ASSUMPTION-4).
 - 2026-12-12: owner feedback on the preview: two home links (one per language) is a poor experience; keep only the one in the visitor's language. Recorded as DECISION-1; REQ-006-1 and AC-006-1 narrowed to one link, REQ-006-3 and AC-006-3 added for the Spanish page, and task T2 added.
 - 2026-12-12: implemented DECISION-1: removed the other-language home link (and its separator) from `src/pages/404.astro` and `src/pages/en/404.astro`. No style change. F-002's running-text link test now expects the single "Inicio" link on the Spanish not-found page.
+- 2026-12-12: owner asked to set F-006 to done after approving PR #11, which passed its checks (`verify`, `preview`) and was merged (merge 080433c). Still open for the owner: (1) the first Codex review's finding that `/en/404` is likely served with status 200 by Cloudflare's HTML handling, as the Spanish `/404` already is; if accepted, narrow AC-006-2's title ("is not a public route") to what it checks, the build tree; (2) the Codex review was not re-run after DECISION-1. F-006 is set to done.
