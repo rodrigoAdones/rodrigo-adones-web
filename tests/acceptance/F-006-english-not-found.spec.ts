@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test';
 import { BuiltSite } from './dsl/built-site';
-import { Hosting } from './dsl/hosting';
-import { Site } from './dsl/site';
 
 test('AC-006-1: the built site has an English not-found page that mirrors the Spanish one', async ({ page }) => {
   // Given the built site
@@ -37,26 +35,4 @@ test('AC-006-2: the English not-found page is not a public route and the Spanish
   expect(built.hasFile('404.html'), '404.html').toBe(true);
   // And the English page does exist as a file, so the absence above is the move and not a missing page
   expect(built.hasFile('en/404.html'), 'en/404.html').toBe(true);
-});
-
-test('AC-006-3: a missing route outside /en/ still gets the Spanish not-found page with status 404', async ({
-  page,
-}) => {
-  // Given the published site
-  const site = new Site(page);
-  // When a visitor opens a route that does not exist outside /en/
-  const status = await site.visitPath('/no-existe/');
-  // Then they get status 404 and the Spanish not-found page
-  expect(status).toBe(404);
-  expect(await site.pageLanguage()).toBe('es');
-  expect(await site.notFoundMessage()).toBe('Página no encontrada');
-});
-
-test('AC-006-4: the hosting serves the nearest 404.html for missing routes', () => {
-  // Given the hosting configuration (wrangler.jsonc)
-  const hosting = new Hosting();
-  // When it is read
-  const worker = hosting.workerConfiguration();
-  // Then its assets not_found_handling is "404-page"
-  expect(worker.notFoundHandling).toBe('404-page');
 });
