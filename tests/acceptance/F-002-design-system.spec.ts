@@ -666,12 +666,9 @@ test('AC-002-15: links follow the Links and focus rules of the design system', a
     }
   }
 
-  // And the same holds for both running-text links of the not-found page ("Inicio" and "Home"), checked
-  // one at a time in a fresh profile per theme and link, so every "before" capture is of an unvisited link
-  const notFoundLinks = [
-    { text: 'Inicio', href: '/' },
-    { text: 'Home', href: '/en/' },
-  ];
+  // And the same holds for the running-text link of the not-found page ("Inicio"; F-006 DECISION-1 removed
+  // "Home"), checked in a fresh profile per theme, so every "before" capture is of an unvisited link
+  const notFoundLinks = [{ text: 'Inicio', href: '/' }];
   for (const theme of THEMES) {
     for (const [position, expected] of notFoundLinks.entries()) {
       const visitor = await Site.freshVisitorWithHistory(baseURL!);
@@ -681,7 +678,7 @@ test('AC-002-15: links follow the Links and focus rules of the design system', a
         const links = await visitor.runningTextLinks();
         expect(
           links.map((l) => [l.text, l.href]),
-          `not-found in ${theme}: its paragraph holds exactly the two links`,
+          `not-found in ${theme}: its paragraph holds exactly the one link`,
         ).toEqual(notFoundLinks.map((l) => [l.text, l.href]));
         expect(
           await visitor.runningTextLinkLooksTheSameOnceVisited(position),

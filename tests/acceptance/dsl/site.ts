@@ -123,8 +123,8 @@ export class Site {
     else await this.driver.open(view.path);
   }
 
-  async visitPath(path: string) {
-    await this.driver.open(path);
+  async visitPath(path: string): Promise<number | null> {
+    return this.driver.open(path);
   }
 
   async reload() {
