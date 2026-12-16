@@ -20,7 +20,11 @@ test('AC-001-2: the English home page is in English and links to the English blo
 test('AC-001-3: the blog lists only published posts of its language, newest first', async ({ page }) => {
   const site = new Site(page);
   await site.visitBlog('es');
-  expect(await site.listedPostTitles()).toEqual(['Segundo artículo', 'Hola, mundo']);
+  expect(await site.listedPostTitles()).toEqual([
+    'La IA no acelera tu delivery si no miras el flujo completo',
+    'Segundo artículo',
+    'Hola, mundo',
+  ]);
 
   await site.visitBlog('en');
   expect(await site.listedPostTitles()).toEqual(['Hello, world']);
