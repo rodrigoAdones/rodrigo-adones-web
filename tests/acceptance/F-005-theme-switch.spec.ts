@@ -7,8 +7,17 @@ const THEMES: Theme[] = ['paper', 'ink'];
 const systemFor = (theme: Theme) => (theme === 'ink' ? 'dark' : 'light');
 
 // The toggle views of F-005: a page, a post and the not-found page in Spanish, a page and a post in English.
-const TOGGLE_VIEWS: View[] = ['home (es)', 'hola-mundo', 'not-found', 'home (en)', 'hello-world'].map(viewNamed);
-const NARROW_VIEWS: View[] = ['home (es)', 'hola-mundo', 'home (en)', 'hello-world'].map(viewNamed);
+// A post is the first one its language's blog index lists.
+const TOGGLE_VIEWS: View[] = [
+  'home (es)',
+  'first listed post (es)',
+  'not-found',
+  'home (en)',
+  'first listed post (en)',
+].map(viewNamed);
+const NARROW_VIEWS: View[] = ['home (es)', 'first listed post (es)', 'home (en)', 'first listed post (en)'].map(
+  viewNamed,
+);
 
 const WORDS = {
   es: { light: 'CLARO', dark: 'OSCURO', name: 'Tema oscuro' },
@@ -254,15 +263,12 @@ test('AC-005-5: the toggle shows the stored theme from its first frame, and foll
     ['ink', 'light'],
     ['paper', 'dark'],
   ] as const) {
-    for (const [lang, slug] of [
-      ['es', 'hola-mundo'],
-      ['en', 'hello-world'],
-    ] as const) {
+    for (const lang of ['es', 'en'] as const) {
       const where = `stored ${stored}, system ${system}, ${lang}`;
       await site.rememberTheme(stored);
       await site.systemPrefers(system);
-      // When a visitor opens the post
-      await site.visitPost(lang, slug);
+      // When a visitor opens the first post its blog index lists
+      await site.visitListedPost(lang);
       // Then in the first frame the toggle already looks like the stored theme, whatever aria-pressed said then
       expectState(await site.themeToggleLookInFirstFrame(), stored, `${where}: first frame`);
       // And once the page has loaded the look and aria-pressed still match the stored theme

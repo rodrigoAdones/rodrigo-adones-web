@@ -1,6 +1,6 @@
 // Domain DSL: what a visitor does and sees, in business language.
 // Acceptance tests use only this; never the driver or raw selectors.
-import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { chromium, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,6 +12,8 @@ import {
   type TogglePlacement,
 } from '../driver/browser';
 import { palette, type Palette, type Theme } from './palette';
+import { blogPath, expectedPostPath, publishedPosts, type Post } from './content';
+import { emptyBuildExists, EMPTY_SITE_ORIGIN, serveEmptyBuild } from '../driver/empty-site';
 
 export { palette };
 export type { Palette, Theme, ColourScheme, ToggleAudit, ToggleLook, TogglePlacement };
@@ -29,28 +31,57 @@ export interface View {
   name: string;
   lang: Lang;
   kind: 'page' | 'post' | 'not-found';
-  // null opens the missing route.
+  // null opens the missing route, or (with firstListedPostOf) the post the index lists first.
   path: string | null;
+  // Opens the first post listed on the blog index of this language.
+  firstListedPostOf?: Lang;
   // Link target of the navigation item styled as the current section, if any (on a post this is Blog).
   currentNavTarget: string | null;
 }
 
-// "Every view" of F-002.
-export const EVERY_VIEW: View[] = [
+const FIXED_VIEWS: View[] = [
   { name: 'home (es)', lang: 'es', kind: 'page', path: '/', currentNavTarget: '/' },
   { name: 'about (es)', lang: 'es', kind: 'page', path: '/sobre-mi/', currentNavTarget: '/sobre-mi/' },
   { name: 'blog (es)', lang: 'es', kind: 'page', path: '/blog/', currentNavTarget: '/blog/' },
-  { name: 'hola-mundo', lang: 'es', kind: 'post', path: '/blog/hola-mundo/', currentNavTarget: '/blog/' },
-  { name: 'segundo-articulo', lang: 'es', kind: 'post', path: '/blog/segundo-articulo/', currentNavTarget: '/blog/' },
   { name: 'home (en)', lang: 'en', kind: 'page', path: '/en/', currentNavTarget: '/en/' },
   { name: 'about (en)', lang: 'en', kind: 'page', path: '/en/about/', currentNavTarget: '/en/about/' },
   { name: 'blog (en)', lang: 'en', kind: 'page', path: '/en/blog/', currentNavTarget: '/en/blog/' },
-  { name: 'hello-world', lang: 'en', kind: 'post', path: '/en/blog/hello-world/', currentNavTarget: '/en/blog/' },
   { name: 'not-found', lang: 'es', kind: 'not-found', path: null, currentNavTarget: null },
 ];
 
+const postView = (post: Post): View => ({
+  name: `${post.lang}:${post.slug}`,
+  lang: post.lang,
+  kind: 'post',
+  path: post.path,
+  currentNavTarget: blogPath(post.lang),
+});
+
+// Every published post in the content catalogue (R1, R6): the real posts and the published fixtures.
+// AC-001-3 proves the blog indexes list exactly these paths, so this is the list of posts a visitor can reach.
+export const PUBLISHED_POST_VIEWS: View[] = publishedPosts().map(postView);
+
+// "Every view" of F-002: the fixed pages, every published post, and the not-found page.
+export const EVERY_VIEW: View[] = [
+  ...FIXED_VIEWS.filter((v) => v.kind === 'page' && v.lang === 'es'),
+  ...PUBLISHED_POST_VIEWS.filter((v) => v.lang === 'es'),
+  ...FIXED_VIEWS.filter((v) => v.kind === 'page' && v.lang === 'en'),
+  ...PUBLISHED_POST_VIEWS.filter((v) => v.lang === 'en'),
+  ...FIXED_VIEWS.filter((v) => v.kind === 'not-found'),
+];
+
+// Where a check needs only a post page: the post the blog index of this language lists first.
+const FIRST_LISTED_POST_VIEWS: View[] = (['es', 'en'] as const).map((lang) => ({
+  name: `first listed post (${lang})`,
+  lang,
+  kind: 'post',
+  path: null,
+  firstListedPostOf: lang,
+  currentNavTarget: blogPath(lang),
+}));
+
 export function viewNamed(name: string): View {
-  const view = EVERY_VIEW.find((v) => v.name === name);
+  const view = [...EVERY_VIEW, ...FIRST_LISTED_POST_VIEWS].find((v) => v.name === name);
   if (!view) throw new Error(`Unknown view: ${name}`);
   return view;
 }
@@ -91,6 +122,20 @@ export class Site {
     return site;
   }
 
+  // True when the build that holds no published post has been made.
+  static emptyBuildExists() {
+    return emptyBuildExists();
+  }
+
+  // A visitor of the build that holds no published post, which is rendered from its files without a server.
+  static async emptyBuildVisitor(browser: Browser): Promise<Site> {
+    const context = await browser.newContext({ baseURL: EMPTY_SITE_ORIGIN });
+    await serveEmptyBuild(context);
+    const site = new Site(await context.newPage());
+    site.context = context;
+    return site;
+  }
+
   async leave() {
     await this.context?.close();
     if (this.profileDir) rmSync(this.profileDir, { recursive: true, force: true });
@@ -110,8 +155,21 @@ export class Site {
     await this.driver.open(PATHS[lang].about);
   }
 
-  async visitPost(lang: Lang, slug: string) {
-    await this.driver.open(`${PATHS[lang].blog}${slug}/`);
+  // A published post must answer; a visitor who lands on the not-found page has not seen the post.
+  async visitPost(lang: Lang, slug: string): Promise<number | null> {
+    const path = expectedPostPath(lang, slug);
+    const status = await this.driver.open(path);
+    expect(status, `${path} answers`).toBe(200);
+    return status;
+  }
+
+  // Opens the post the blog index of this language lists at this position (0 is the first); returns its path.
+  async visitListedPost(lang: Lang, position = 0): Promise<string> {
+    await this.driver.open(PATHS[lang].blog);
+    const paths = await this.driver.hrefsOf('post-link');
+    expect(paths.length, `the ${lang} blog index lists no post to open`).toBeGreaterThan(position);
+    expect(await this.driver.open(paths[position]), `${paths[position]} answers`).toBe(200);
+    return paths[position];
   }
 
   async visitMissingPage(): Promise<number | null> {
@@ -119,7 +177,9 @@ export class Site {
   }
 
   async visitView(view: View) {
-    if (view.path === null) await this.visitMissingPage();
+    if (view.firstListedPostOf) await this.visitListedPost(view.firstListedPostOf);
+    else if (view.path === null) await this.visitMissingPage();
+    else if (view.kind === 'post') await this.visitPost(view.lang, view.path!.split('/').filter(Boolean).pop()!);
     else await this.driver.open(view.path);
   }
 
@@ -143,6 +203,11 @@ export class Site {
     return this.driver.heading();
   }
 
+  // The language switch's target, without following it.
+  languageSwitchTarget() {
+    return this.driver.hrefOf('lang-switch');
+  }
+
   listedPostTitles() {
     return this.driver.textsOf('post-link');
   }
@@ -157,6 +222,22 @@ export class Site {
 
   currentPath() {
     return this.driver.currentPath();
+  }
+
+  // ---- empty states -------------------------------------------------------------------------
+
+  // Items of any list in the main content, and the targets of the links to posts (a path under a blog index).
+  listsInMainContent() {
+    return this.driver.listItemCount();
+  }
+
+  postLinkTargetsInMainContent() {
+    return this.driver.postLinkTargetsInMain();
+  }
+
+  // The paragraph that follows the section heading with this text, in document order; null when there is no such heading.
+  paragraphAfterHeading(heading: string) {
+    return this.driver.paragraphAfterHeading(heading);
   }
 
   // ---- environment --------------------------------------------------------------------------

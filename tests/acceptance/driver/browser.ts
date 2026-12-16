@@ -1023,6 +1023,28 @@ export class BrowserDriver {
       );
   }
 
+  async listItemCount(): Promise<number> {
+    return this.page.locator('main li').count();
+  }
+
+  async postLinkTargetsInMain(): Promise<string[]> {
+    return this.page
+      .locator('main a')
+      .evaluateAll((els) =>
+        els.map((e) => e.getAttribute('href') ?? '').filter((h) => /^\/(en\/)?blog\/[^/]+\/?$/.test(h)),
+      );
+  }
+
+  async paragraphAfterHeading(heading: string): Promise<string | null> {
+    return this.page.evaluate((text) => {
+      const h = [...document.querySelectorAll('main h2')].find((el) => (el.textContent ?? '').trim() === text);
+      if (!h) return null;
+      const paragraphs = [...document.querySelectorAll('main p:not([data-testid="kicker"])')];
+      const next = paragraphs.find((p) => h.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return next ? (next.textContent ?? '').trim() : null;
+    }, heading);
+  }
+
   async hrefsOf(testId: string): Promise<string[]> {
     return this.page.getByTestId(testId).evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''));
   }

@@ -2,8 +2,8 @@
 // page so tests read it as a visitor's browser would. No network and no server.
 // red-first builds a base worktree and exposes it as RED_FIRST_BASE_DIR; read its dist, not the cwd's.
 import type { Page } from '@playwright/test';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
 
 const DIST = resolve(process.env.RED_FIRST_BASE_DIR ?? process.cwd(), 'dist');
 
@@ -17,6 +17,21 @@ export function entryKind(path: string): EntryKind {
 
 export function readBuiltFile(path: string): string {
   return readFileSync(resolve(DIST, path), 'utf8');
+}
+
+// Every file of the build, as a path relative to it with "/" separators; empty when there is no build.
+export function listBuiltFiles(): string[] {
+  if (!existsSync(DIST)) return [];
+  const found: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir).sort()) {
+      const full = join(dir, entry);
+      if (statSync(full).isDirectory()) walk(full);
+      else found.push(relative(DIST, full).split(sep).join('/'));
+    }
+  };
+  walk(DIST);
+  return found;
 }
 
 export class BuiltDocument {
