@@ -79,18 +79,14 @@ test('AC-007-2: the production build holds the real posts and no fixture post', 
   const underBlog = built.files().filter((f) => f.startsWith('blog/') || f.startsWith('en/blog/'));
   const withFixtureSlug = underBlog.filter((f) => f.split('/').some((segment) => segment.startsWith('fixture-')));
   expect(withFixtureSlug, 'paths under blog/ with a fixture slug').toEqual([]);
-  // And no built page links to a fixture path
-  for (const fixture of fixtures) {
-    expect(built.htmlFilesContaining(fixture.path), `pages that mention ${fixture.path}`).toEqual([]);
+  for (const index of ['index.html', 'blog/index.html', 'en/index.html', 'en/blog/index.html']) {
+    expect(built.hasFile(index), `${index} is built`).toBe(true);
   }
-  // And no fixture title is in a blog index or a home list
-  const lists = ['index.html', 'blog/index.html', 'en/index.html', 'en/blog/index.html'].filter((f) =>
-    built.hasFile(f),
-  );
-  expect(lists.length, 'blog indexes and home pages are built').toBe(4);
-  for (const fixture of fixtures) {
-    expect(built.htmlFilesContaining(fixture.title, lists), `lists that mention "${fixture.title}"`).toEqual([]);
-  }
+  // And no built page links to a fixture path: every link target, resolved against its page, is checked
+  const fixturePaths = fixtures.map((f) => f.path);
+  expect(await built.linksToPaths(fixturePaths), 'links that lead to a fixture path').toEqual([]);
+  // And no fixture title is in a post-list entry, a language switch or an alternate link
+  expect(await built.pagesShowingTitles(fixtures.map((f) => f.title)), 'fixture titles shown').toEqual([]);
 });
 
 test('AC-007-3: a build with no published post shows the empty state on the blog indexes and the home pages', async ({
@@ -121,7 +117,7 @@ test('AC-007-3: a build with no published post shows the empty state on the blog
         expect(paragraphs[0].fontSize, `${where}: size`).toBe('19px');
         expect(paragraphs[0].lineHeight, `${where}: line height`).toBe('30px');
         expect(paragraphs[0].fontWeight, `${where}: weight`).toBe('400');
-        expect(await site.listsInMainContent(), `${where}: blog index list items`).toBe(0);
+        expect(await site.listElementsInMainContent(), `${where}: blog index list elements`).toBe(0);
         expect(await site.listedPostTitles(), `${where}: blog index post links`).toEqual([]);
         expect(await site.postLinkTargetsInMainContent(), `${where}: blog index post targets`).toEqual([]);
         // And the language switch leads to the other language's blog index
@@ -133,9 +129,12 @@ test('AC-007-3: a build with no published post shows the empty state on the blog
         // When the visitor opens the home page
         await site.visitHome(lang);
         // Then the latest-posts heading is followed by the same paragraph, with no post link
-        expect(await site.paragraphAfterHeading(LATEST_HEADING[lang]), `${where}: home paragraph`).toBe(
-          EMPTY_PARAGRAPH[lang],
-        );
+        const homeParagraph = await site.paragraphAfterHeading(LATEST_HEADING[lang]);
+        expect(homeParagraph?.text, `${where}: home paragraph`).toBe(EMPTY_PARAGRAPH[lang]);
+        expect(homeParagraph?.fontFamily.replace(/"/g, ''), `${where}: home family`).toMatch(/^Newsreader/);
+        expect(homeParagraph?.fontSize, `${where}: home size`).toBe('19px');
+        expect(homeParagraph?.lineHeight, `${where}: home line height`).toBe('30px');
+        expect(homeParagraph?.fontWeight, `${where}: home weight`).toBe('400');
         expect(await site.listedPostTitles(), `${where}: home post links`).toEqual([]);
         expect(await site.postLinkTargetsInMainContent(), `${where}: home post targets`).toEqual([]);
         // And the link to the blog is present

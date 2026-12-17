@@ -226,16 +226,18 @@ export class Site {
 
   // ---- empty states -------------------------------------------------------------------------
 
-  // Items of any list in the main content, and the targets of the links to posts (a path under a blog index).
-  listsInMainContent() {
-    return this.driver.listItemCount();
+  // List elements (a list or one of its items) in the main content, and the targets of the links to posts
+  // (a path under a blog index).
+  listElementsInMainContent() {
+    return this.driver.listElementCount();
   }
 
   postLinkTargetsInMainContent() {
     return this.driver.postLinkTargetsInMain();
   }
 
-  // The paragraph that follows the section heading with this text, in document order; null when there is no such heading.
+  // The paragraph that follows the section heading with this text, in document order, with its type style;
+  // null when there is no such heading.
   paragraphAfterHeading(heading: string) {
     return this.driver.paragraphAfterHeading(heading);
   }
@@ -494,6 +496,14 @@ export class Site {
   async publishedPostPaths(lang: Lang) {
     await this.driver.open(PATHS[lang].blog);
     return this.driver.hrefsOf('post-link');
+  }
+
+  // The posts listed on the blog index of this language, in order: where each links and the title shown.
+  async listedPosts(lang: Lang): Promise<{ path: string; title: string }[]> {
+    await this.driver.open(PATHS[lang].blog);
+    const paths = await this.driver.hrefsOf('post-link');
+    const titles = await this.driver.textsOf('post-link');
+    return paths.map((path, i) => ({ path, title: titles[i] }));
   }
 
   tablesInPost() {

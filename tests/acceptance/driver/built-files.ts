@@ -34,11 +34,42 @@ export function listBuiltFiles(): string[] {
   return found;
 }
 
+export interface PageSnapshot {
+  // Every target of an anchor or a link element, as written, and whether it is an alternate-language link.
+  links: { href: string; alternate: boolean }[];
+  // What the post-list entries show.
+  listEntryTitles: string[];
+  // What the language switches show: their text, title and accessible label.
+  switchLabels: string[];
+  // What the alternate links carry besides their address: their title.
+  alternateLabels: string[];
+}
+
 export class BuiltDocument {
   constructor(private readonly page: Page) {}
 
   async load(html: string): Promise<void> {
     await this.page.setContent(html, { waitUntil: 'domcontentloaded' });
+  }
+
+  async snapshot(): Promise<PageSnapshot> {
+    return this.page.evaluate(() => {
+      const attr = (e: Element, name: string) => e.getAttribute(name) ?? '';
+      const byId = (id: string) => [...document.querySelectorAll(`[data-testid="${id}"]`)];
+      const isAlternate = (e: Element) =>
+        e.tagName === 'LINK' && attr(e, 'rel').toLowerCase().split(/\s+/).includes('alternate');
+      const elements = [...document.querySelectorAll('a[href], link[href]')];
+      return {
+        links: elements.map((e) => ({ href: attr(e, 'href'), alternate: isAlternate(e) })),
+        listEntryTitles: byId('post-link').map((e) => (e.textContent ?? '').trim()),
+        switchLabels: byId('lang-switch').flatMap((e) => [
+          e.textContent ?? '',
+          attr(e, 'title'),
+          attr(e, 'aria-label'),
+        ]),
+        alternateLabels: elements.filter(isAlternate).map((e) => attr(e, 'title')),
+      };
+    });
   }
 
   async documentLang(): Promise<string | null> {

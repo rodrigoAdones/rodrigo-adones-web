@@ -19,7 +19,9 @@ export const FIXTURE_PREFIX = 'fixture-';
 // section headings and tables): a translated pair, one per language.
 export const RENDERING_FIXTURES = [
   { lang: 'es', slug: 'fixture-rendering' },
-  { lang: 'en', slug: 'fixture-rendering' },
+  // A different slug from the Spanish one, with the same translation key: the language switch has to find the
+  // translation by its key, not by adding or removing the language prefix.
+  { lang: 'en', slug: 'fixture-rendering-en' },
 ] as const;
 
 export interface Post {
@@ -49,9 +51,20 @@ export function expectedPostPath(lang: Lang, slug: string): string {
   return POST_PATH[lang](slug);
 }
 
-// The sources are read when asked, so the catalogue is always what is on disk.
-export function allPosts(): Post[] {
-  return readSources().map((s: SourcePost) => ({
+interface Catalogue {
+  all: Post[];
+  published: Post[];
+  byPath: Map<string, Post>;
+  // Published posts by language and translation key.
+  publishedByKey: Map<string, Post>;
+}
+
+// The sources are read and parsed once per worker; every lookup after that is an index lookup.
+let catalogue: Catalogue | null = null;
+
+function loadCatalogue(): Catalogue {
+  if (catalogue) return catalogue;
+  const all: Post[] = readSources().map((s: SourcePost) => ({
     origin: s.origin,
     lang: s.lang,
     slug: s.slug,
@@ -62,32 +75,45 @@ export function allPosts(): Post[] {
     translationKey: s.translationKey,
     path: expectedPostPath(s.lang, s.slug),
   }));
+  const published = all.filter((p) => !p.draft);
+  catalogue = {
+    all,
+    published,
+    byPath: new Map(all.map((p) => [p.path, p])),
+    publishedByKey: new Map(published.map((p) => [`${p.lang}:${p.translationKey}`, p])),
+  };
+  return catalogue;
+}
+
+export function allPosts(): Post[] {
+  return [...loadCatalogue().all];
 }
 
 // A source is published when it is not a draft (R2).
 export function publishedPosts(lang?: Lang): Post[] {
-  return allPosts().filter((p) => !p.draft && (lang === undefined || p.lang === lang));
+  const { published } = loadCatalogue();
+  return lang === undefined ? [...published] : published.filter((p) => p.lang === lang);
 }
 
 export function draftPosts(): Post[] {
-  return allPosts().filter((p) => p.draft);
+  return loadCatalogue().all.filter((p) => p.draft);
 }
 
 export function fixturePosts(): Post[] {
-  return allPosts().filter((p) => p.origin === 'fixture');
+  return loadCatalogue().all.filter((p) => p.origin === 'fixture');
 }
 
 export function realPosts(): Post[] {
-  return allPosts().filter((p) => p.origin === 'real');
+  return loadCatalogue().all.filter((p) => p.origin === 'real');
 }
 
 export function postAtPath(path: string): Post | undefined {
-  return allPosts().find((p) => p.path === path);
+  return loadCatalogue().byPath.get(path);
 }
 
 // The published post in the other language with the same translation key (R3); a draft never counts.
 export function translationOf(post: Post): Post | undefined {
-  return publishedPosts(otherLanguage(post.lang)).find((p) => p.translationKey === post.translationKey);
+  return loadCatalogue().publishedByKey.get(`${otherLanguage(post.lang)}:${post.translationKey}`);
 }
 
 export function hasTranslation(post: Post): boolean {
@@ -130,7 +156,7 @@ export function newestFirst(paths: string[]): boolean {
 export type Minimum = 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7';
 
 export function expectMinimum(minimum: Exclude<Minimum, 'm1' | 'm2'>) {
-  const published = publishedPosts();
+  const published = loadCatalogue().published;
   const found: Record<Exclude<Minimum, 'm1' | 'm2'>, [boolean, string]> = {
     m3: [draftPosts().length > 0, 'no draft source was found'],
     m4: [published.some((p) => hasTranslation(p)), 'no published post with a published translation was found'],

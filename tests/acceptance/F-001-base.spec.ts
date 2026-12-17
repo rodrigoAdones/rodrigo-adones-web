@@ -8,6 +8,7 @@ import {
   homePath,
   newestFirst,
   otherLanguage,
+  postAtPath,
   publishedPosts,
   translationOf,
 } from './dsl/content';
@@ -33,10 +34,8 @@ test('AC-001-3: the blog lists only published posts of its language, newest firs
   const site = new Site(page);
   // Given the published sources of the content catalogue (the real posts and the fixtures)
   // When a visitor opens the blog index of each language
-  const listedBy = {
-    es: await site.publishedPostPaths('es'),
-    en: await site.publishedPostPaths('en'),
-  };
+  const entries = { es: await site.listedPosts('es'), en: await site.listedPosts('en') };
+  const listedBy = { es: entries.es.map((e) => e.path), en: entries.en.map((e) => e.path) };
   // Then the content has what the rule needs: a post on each index, two dates on one index, a draft
   expectIndexListsAPost('es', listedBy.es);
   expectIndexListsAPost('en', listedBy.en);
@@ -49,6 +48,10 @@ test('AC-001-3: the blog lists only published posts of its language, newest firs
     const expected = publishedPosts(lang).map((p) => p.path);
     expect([...listed].sort(), `${lang}: listed paths`).toEqual([...expected].sort());
     expect(new Set(listed).size, `${lang}: no post is listed twice`).toBe(listed.length);
+    // And each listed link shows the title of the post at its path (different posts may share a title)
+    for (const entry of entries[lang]) {
+      expect(entry.title, `${lang}: title shown for ${entry.path}`).toBe(postAtPath(entry.path)?.title);
+    }
     // And no listed post is newer than the one above it (equal dates may come in any order)
     expect(newestFirst(listed), `${lang}: newest first, listed ${listed.join(', ')}`).toBe(true);
     // And no draft is listed

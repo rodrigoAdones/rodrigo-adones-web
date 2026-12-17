@@ -16,7 +16,7 @@ const FIXTURE_POSTS = [
   },
   {
     lang: 'en',
-    slug: 'fixture-rendering',
+    slug: 'fixture-rendering-en',
     plainText: ['Lead time in days', 'Deploys per week', 'Deploy log for'],
     cellLink: { text: 'the blog', href: '/en/blog/', cellText: 'More on the blog' },
     headerText: 'SOURCE (deployLog)',
