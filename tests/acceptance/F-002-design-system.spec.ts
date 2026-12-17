@@ -1,12 +1,16 @@
 import { expect, test } from '@playwright/test';
+import {
+  RENDERING_FIXTURE_KICKERS,
+  RENDERING_FIXTURES,
+  expectMinimum,
+  expectedKicker,
+  publishedPosts,
+} from './dsl/content';
 import { EVERY_VIEW, Site, palette, type Theme, type View } from './dsl/site';
 
 const THEMES: Theme[] = ['paper', 'ink'];
 const systemFor = (theme: Theme) => (theme === 'ink' ? 'dark' : 'light');
-const FIXTURE_POSTS = [
-  { lang: 'es', slug: 'hola-mundo' },
-  { lang: 'en', slug: 'hello-world' },
-] as const;
+const FIXTURE_POSTS = RENDERING_FIXTURES;
 
 const pageViews = EVERY_VIEW.filter((v) => v.kind === 'page');
 const postViews = EVERY_VIEW.filter((v) => v.kind === 'post');
@@ -31,7 +35,8 @@ async function openIn(site: Site, view: View, theme: Theme) {
 
 test('AC-002-1: text uses the design system type styles, and post titles shrink below 640px', async ({ page }) => {
   const site = new Site(page);
-  // Given any view at a viewport 640px wide or wider
+  // Given any view, including every published post, at a viewport 640px wide or wider
+  expect(postViews.length, 'no published post was found').toBeGreaterThan(0);
   for (const width of [1280, 640]) {
     await site.atViewport(width);
     for (const view of EVERY_VIEW) {
@@ -65,7 +70,7 @@ test('AC-002-1: text uses the design system type styles, and post titles shrink 
     }
   }
   // And body paragraphs exist where the plan expects them
-  await site.visitPost('es', 'hola-mundo');
+  await site.visitPost('es', 'fixture-rendering');
   expect((await site.typographyOf('body paragraph')).length).toBeGreaterThan(0);
   await site.visitMissingPage();
   expect((await site.typographyOf('body paragraph')).length).toBeGreaterThan(0);
@@ -216,7 +221,7 @@ test('AC-002-7: activating the toggle switches the theme and the choice is remem
   await site.reload();
   expect(await site.activeTheme()).toBe('ink');
   // And other pages, in both languages, open in ink
-  await site.visitPost('en', 'hello-world');
+  await site.visitListedPost('en');
   expect(await site.activeTheme()).toBe('ink');
   await site.visitAbout('es');
   expect(await site.activeTheme()).toBe('ink');
@@ -284,7 +289,7 @@ test('AC-002-9: the resolved theme is in place before the body exists, with no s
       await site.systemPrefers(system);
       await site.watchThemeWhileLoading();
       // When a visitor opens a post
-      await site.visitPost('es', 'hola-mundo');
+      await site.visitListedPost('es');
       // Then data-theme already carries the stored value when body first exists
       expect(await site.themeAttributeWhenBodyAppeared(), `stored ${stored}, system ${system}`).toBe(stored);
       // and the whole history is one assignment, from no attribute to the stored value: no flash to the other theme
@@ -302,7 +307,7 @@ test('AC-002-9: the resolved theme is in place before the body exists, with no s
   try {
     await site.systemPrefers('dark');
     await site.watchThemeWhileLoading();
-    await site.visitPost('es', 'hola-mundo');
+    await site.visitListedPost('es');
     expect(await site.themeAttributeWhenBodyAppeared()).toBeNull();
     // every mutation of data-theme is recorded with its old value, and there are none, not even a transient one
     expect(await site.themeAttributeMutations()).toEqual([]);
@@ -416,14 +421,19 @@ test('AC-002-13: kickers read the site name on pages and the date and pillar on 
     // Then page kickers read the domain
     expect(await site.kickerText(), view.name).toBe('RODRIGOADONES.COM');
   }
-  // And post kickers read the date and the first tag
-  await site.visitPost('es', 'hola-mundo');
-  expect(await site.kickerText()).toBe('8 DE DICIEMBRE DE 2026 · DELIVERY');
-  await site.visitPost('en', 'hello-world');
-  expect(await site.kickerText()).toBe('DECEMBER 8, 2026 · DELIVERY');
-  // And a post without tags shows only the date
-  await site.visitPost('es', 'segundo-articulo');
-  expect(await site.kickerText()).toMatch(/^\d{1,2} DE [A-ZÁÉÍÓÚÑ]+ DE \d{4}$/);
+  // And the content has posts with a first tag and posts with no tags, so both parts of the rule are checked
+  expectMinimum('m6');
+  expectMinimum('m7');
+  // And every published post's kicker is its date in UTC in the page language, then the first tag when not blank
+  for (const post of publishedPosts()) {
+    expect(await site.visitPost(post.lang, post.slug), `${post.path} answers`).toBe(200);
+    expect(await site.kickerText(), post.path).toBe(expectedKicker(post));
+  }
+  // And the rendering fixtures read exactly the pinned strings
+  for (const { lang, slug } of RENDERING_FIXTURES) {
+    await site.visitPost(lang, slug);
+    expect(await site.kickerText(), `${slug} (${lang})`).toBe(RENDERING_FIXTURE_KICKERS[lang]);
+  }
 });
 
 test('AC-002-14: code blocks follow the design system code style with a language label', async ({ page }) => {
@@ -580,7 +590,8 @@ test('AC-002-15: links follow the Links and focus rules of the design system', a
 
       // Then running-text links are signal and underlined, turn ink on hover, and stay underlined
       const running = await site.runningTextLinks();
-      const hasRunningText = view.kind === 'not-found' || FIXTURE_POSTS.some((f) => view.name === f.slug);
+      const hasRunningText =
+        view.kind === 'not-found' || FIXTURE_POSTS.some((f) => view.name === `${f.lang}:${f.slug}`);
       if (hasRunningText) expect(running.length, `${where}: running-text links`).toBeGreaterThan(0);
       for (const link of running) {
         expect(link.color, `${where}: running link colour`).toBe(p.signal);
@@ -787,7 +798,7 @@ test('AC-002-19: without JavaScript the pages follow the system and the toggle i
     try {
       await site.systemPrefers(system);
       // When a visitor opens the home page and a post
-      for (const open of [() => site.visitHome('es'), () => site.visitPost('en', 'hello-world')]) {
+      for (const open of [() => site.visitHome('es'), () => site.visitListedPost('en')]) {
         await open();
         // Then the page is in the matching theme and the toggle is not shown
         expect(await site.activeTheme(), `system ${system}`).toBe(expected);

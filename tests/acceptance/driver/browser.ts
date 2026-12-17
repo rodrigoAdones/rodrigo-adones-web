@@ -1023,6 +1023,39 @@ export class BrowserDriver {
       );
   }
 
+  // Elements that make up a list in the main content: list containers and their items.
+  async listElementCount(): Promise<number> {
+    return this.page.locator('main ul, main ol, main li, main [role="list"], main [role="listitem"]').count();
+  }
+
+  async postLinkTargetsInMain(): Promise<string[]> {
+    return this.page
+      .locator('main a')
+      .evaluateAll((els) =>
+        els.map((e) => e.getAttribute('href') ?? '').filter((h) => /^\/(en\/)?blog\/[^/]+\/?$/.test(h)),
+      );
+  }
+
+  // The first paragraph after the section heading with this text, in document order, with its type style;
+  // null when there is no such heading or no paragraph after it.
+  async paragraphAfterHeading(heading: string) {
+    return this.page.evaluate((text) => {
+      const h = [...document.querySelectorAll('main h2')].find((el) => (el.textContent ?? '').trim() === text);
+      if (!h) return null;
+      const paragraphs = [...document.querySelectorAll('main p:not([data-testid="kicker"])')];
+      const next = paragraphs.find((p) => h.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (!next) return null;
+      const cs = getComputedStyle(next);
+      return {
+        text: (next.textContent ?? '').trim(),
+        fontFamily: cs.fontFamily,
+        fontSize: cs.fontSize,
+        lineHeight: cs.lineHeight,
+        fontWeight: cs.fontWeight,
+      };
+    }, heading);
+  }
+
   async hrefsOf(testId: string): Promise<string[]> {
     return this.page.getByTestId(testId).evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''));
   }

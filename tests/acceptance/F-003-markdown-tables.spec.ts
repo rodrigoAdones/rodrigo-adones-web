@@ -1,21 +1,22 @@
 import { expect, test } from '@playwright/test';
+import { expectedPostPath } from './dsl/content';
 import { Site, palette, type Theme } from './dsl/site';
 
 const THEMES: Theme[] = ['paper', 'ink'];
 const systemFor = (theme: Theme) => (theme === 'ink' ? 'dark' : 'light');
 
-// The fixture: the translated pair that carries a table at the end of the post.
+// The rendering fixtures: the translated pair that carries the three tables at the end of the post.
 const FIXTURE_POSTS = [
   {
     lang: 'es',
-    slug: 'hola-mundo',
+    slug: 'fixture-rendering',
     plainText: ['Tiempo de entrega en días', 'Despliegues por semana', 'Registro de despliegues de'],
     cellLink: { text: 'el blog', href: '/blog/', cellText: 'Más en el blog' },
     headerText: 'FUENTE (deployLog)',
   },
   {
     lang: 'en',
-    slug: 'hello-world',
+    slug: 'fixture-rendering-en',
     plainText: ['Lead time in days', 'Deploys per week', 'Deploy log for'],
     cellLink: { text: 'the blog', href: '/en/blog/', cellText: 'More on the blog' },
     headerText: 'SOURCE (deployLog)',
@@ -269,7 +270,8 @@ test('AC-003-8: on narrow screens every table of every published post wraps insi
       if (count === 0) continue;
       const where = `${path} at ${width}px`;
       tablesSeen += count;
-      if (FIXTURE_POSTS.some(({ slug }) => path.includes(`/${slug}/`))) fixtureTables[`${path} at ${width}px`] = count;
+      if (FIXTURE_POSTS.some((f) => expectedPostPath(f.lang, f.slug) === path))
+        fixtureTables[`${path} at ${width}px`] = count;
       // Then the document is not horizontally scrollable
       expect(await site.scrollsHorizontally(), `${where}: horizontal scroll`).toBe(false);
       // And no table's right edge passes the paragraphs' right edge
@@ -284,13 +286,12 @@ test('AC-003-8: on narrow screens every table of every published post wraps insi
   }
   // And at least one table was found, and both fixture posts were scanned with their three tables at both widths
   expect(tablesSeen, 'tables found across all posts').toBeGreaterThan(0);
-  for (const { slug } of FIXTURE_POSTS) {
+  for (const { lang, slug } of FIXTURE_POSTS) {
+    const path = expectedPostPath(lang, slug);
     for (const width of [320, 375]) {
-      const entries = Object.entries(fixtureTables).filter(
-        ([k]) => k.includes(`/${slug}/`) && k.endsWith(`at ${width}px`),
-      );
-      expect(entries.length, `${slug} at ${width}px: fixture post scanned`).toBe(1);
-      expect(entries[0][1], `${slug} at ${width}px: fixture post tables`).toBe(TABLES_PER_POST);
+      const entries = Object.entries(fixtureTables).filter(([k]) => k === `${path} at ${width}px`);
+      expect(entries.length, `${path} at ${width}px: rendering fixture scanned`).toBe(1);
+      expect(entries[0][1], `${path} at ${width}px: rendering fixture tables`).toBe(TABLES_PER_POST);
     }
   }
 });

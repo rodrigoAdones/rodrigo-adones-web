@@ -59,3 +59,6 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-006-1 | the built site has an English not-found page that mirrors the Spanish one | `tests/acceptance/F-006-english-not-found.spec.ts` |
 | AC-006-2 | the English not-found page is not a public route and the Spanish one remains | `tests/acceptance/F-006-english-not-found.spec.ts` |
 | AC-006-3 | the Spanish not-found page links only to the Spanish home | `tests/acceptance/F-006-english-not-found.spec.ts` |
+| AC-007-1 | the site under test publishes the fixture posts next to the real ones, and not the draft fixture | `tests/acceptance/F-007-content-agnostic-tests.spec.ts` |
+| AC-007-2 | the production build holds the real posts and no fixture post | `tests/acceptance/F-007-content-agnostic-tests.spec.ts` |
+| AC-007-3 | a build with no published post shows the empty state on the blog indexes and the home pages | `tests/acceptance/F-007-content-agnostic-tests.spec.ts` |
