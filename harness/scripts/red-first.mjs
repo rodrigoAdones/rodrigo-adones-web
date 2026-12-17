@@ -5,7 +5,7 @@
 // on an assertion, not on setup, a crash, a timeout or an unreachable site.
 // Usage: node harness/scripts/red-first.mjs <base-ref>
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -93,14 +93,33 @@ try {
   sh('pnpm', ['install', '--frozen-lockfile', '--prefer-offline'], {
     cwd: work,
   });
-  sh('pnpm', ['exec', 'astro', 'build'], { cwd: work });
+  // From F-007 on, the acceptance suite runs against the build under test: the real posts plus the test-only
+  // fixtures of tests/acceptance/fixtures/. A new criterion may need a fixture the base does not have yet, so
+  // the base is built with THIS checkout's fixtures: otherwise the criterion would be "red" only because its
+  // fixture is missing. Bases from before F-007 have no build variants and keep the plain build.
+  const baseScripts = JSON.parse(readFileSync(join(work, 'package.json'), 'utf8')).scripts ?? {};
+  const underTest = Boolean(baseScripts['build:under-test']);
+  if (underTest) {
+    const fixtures = 'tests/acceptance/fixtures';
+    rmSync(join(work, fixtures), { recursive: true, force: true });
+    if (existsSync(join(ROOT, fixtures))) cpSync(join(ROOT, fixtures), join(work, fixtures), { recursive: true });
+    sh('pnpm', ['run', 'build'], { cwd: work });
+  } else {
+    sh('pnpm', ['exec', 'astro', 'build'], { cwd: work });
+  }
 
   // Astro runs directly under node (not through `pnpm exec`, which can start it in another process group),
   // so stopping this process group really stops the server.
   server = spawn(
     process.execPath,
     [join(work, 'node_modules/astro/bin/astro.mjs'), 'preview', '--host', '127.0.0.1', '--port', String(PORT)],
-    { cwd: work, stdio: 'ignore', detached: true },
+    {
+      cwd: work,
+      // SITE_BUILD=under-test makes `astro preview` serve the build under test, as `pnpm acceptance` does.
+      env: underTest ? { ...process.env, SITE_BUILD: 'under-test' } : process.env,
+      stdio: 'ignore',
+      detached: true,
+    },
   );
   await waitUntilReady(`${BASE_URL}/`, server);
 
