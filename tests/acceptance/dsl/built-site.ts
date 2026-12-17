@@ -123,17 +123,43 @@ export class BuiltSite {
     return hits;
   }
 
-  // Built pages that show one of these titles in a post-list entry, a language switch or an alternate link.
-  async pagesShowingTitles(titles: string[]): Promise<string[]> {
-    const hits: string[] = [];
+  // Post-list entries of every built page that do not match the real post at the address they link to: the link
+  // must lead to one of these posts, and the entry must show that post's title. Two posts may share a title; what
+  // matters is that each entry shows the title of its own destination.
+  async listEntriesNotMatching(posts: { path: string; title: string }[]): Promise<string[]> {
+    const byPath = new Map(posts.map((p) => [p.path, p]));
+    const problems: string[] = [];
     for (const page of await this.pages()) {
-      for (const title of titles) {
-        const entry = page.listEntryTitles.includes(title);
-        const labelled = [...page.switchLabels, ...page.alternateLabels].some((label) => label.includes(title));
-        if (entry || labelled) hits.push(`${page.file}: "${title}"`);
+      for (const entry of page.listEntries) {
+        let path: string;
+        try {
+          path = safeDecode(new URL(entry.href, page.url).pathname);
+        } catch {
+          problems.push(`${page.file}: "${entry.title}" links to ${entry.href}, which is not an address`);
+          continue;
+        }
+        const post = byPath.get(path) ?? byPath.get(`${path}/`);
+        if (!post) problems.push(`${page.file}: "${entry.title}" links to ${path}, which is not a real post`);
+        else if (post.title !== entry.title)
+          problems.push(`${page.file}: ${path} shows "${entry.title}", the post is titled "${post.title}"`);
       }
     }
-    return hits;
+    return problems;
+  }
+
+  // What the blog index or the home page of this language shows where its posts go: the paragraphs, the list
+  // elements, the paths of the post links and the paragraph that follows each section heading.
+  async listingOf(lang: 'es' | 'en', page: 'blog' | 'home') {
+    const file = `${lang === 'es' ? '' : 'en/'}${page === 'blog' ? 'blog/' : ''}index.html`;
+    const found = (await this.pages()).find((p) => p.file === file);
+    if (!found) return null;
+    return {
+      paragraphs: found.paragraphs,
+      listElements: found.listElements,
+      postPaths: found.listEntries.map((e) => safeDecode(new URL(e.href, found.url).pathname)),
+      paragraphAfter: (heading: string) =>
+        found.paragraphsAfterHeadings.find((h) => h.heading === heading)?.paragraph ?? null,
+    };
   }
 
   pageLanguage() {

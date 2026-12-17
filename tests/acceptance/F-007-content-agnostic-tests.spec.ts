@@ -42,7 +42,6 @@ test('AC-007-1: the site under test publishes the fixture posts next to the real
     // And the draft fixture is listed on no index, and its path answers with the not-found page and status 404
     for (const draft of fixtures.filter((f) => f.lang === lang && f.draft)) {
       expect(listedPaths, `${lang} index: draft ${draft.path}`).not.toContain(draft.path);
-      expect(listedTitles, `${lang} index: draft title`).not.toContain(draft.title);
       expect(await site.visitPath(draft.path), `${draft.path} answers`).toBe(404);
       if (lang === 'es') expect(await site.notFoundMessage(), `${draft.path}: page`).toBe('Página no encontrada');
     }
@@ -85,8 +84,37 @@ test('AC-007-2: the production build holds the real posts and no fixture post', 
   // And no built page links to a fixture path: every link target, resolved against its page, is checked
   const fixturePaths = fixtures.map((f) => f.path);
   expect(await built.linksToPaths(fixturePaths), 'links that lead to a fixture path').toEqual([]);
-  // And no fixture title is in a post-list entry, a language switch or an alternate link
-  expect(await built.pagesShowingTitles(fixtures.map((f) => f.title)), 'fixture titles shown').toEqual([]);
+  // And each post-list entry shows the title of the real post at its destination (a real post may share a title with
+  // a fixture; what matters is that no entry leads to a fixture or shows another post's title)
+  const publishedReal = realPosts().filter((p) => !p.draft);
+  expect(await built.listEntriesNotMatching(publishedReal), 'post-list entries that do not match their post').toEqual(
+    [],
+  );
+  // And the language that has no published real post shows the empty state, and the one that has posts shows its list
+  for (const lang of LANGS) {
+    const expectedPaths = publishedReal
+      .filter((p) => p.lang === lang)
+      .map((p) => p.path)
+      .sort();
+    const blog = await built.listingOf(lang, 'blog');
+    const home = await built.listingOf(lang, 'home');
+    expect(blog, `${lang}: blog index is built`).not.toBeNull();
+    expect(home, `${lang}: home is built`).not.toBeNull();
+    if (expectedPaths.length === 0) {
+      expect(blog?.paragraphs, `${lang}: blog index paragraphs`).toContain(EMPTY_PARAGRAPH[lang]);
+      expect(blog?.listElements, `${lang}: blog index list elements`).toBe(0);
+      expect(blog?.postPaths, `${lang}: blog index post links`).toEqual([]);
+      expect(home?.paragraphAfter(LATEST_HEADING[lang]), `${lang}: home paragraph`).toBe(EMPTY_PARAGRAPH[lang]);
+      expect(home?.postPaths, `${lang}: home post links`).toEqual([]);
+    } else {
+      expect(blog?.paragraphs, `${lang}: blog index paragraphs`).not.toContain(EMPTY_PARAGRAPH[lang]);
+      expect([...(blog?.postPaths ?? [])].sort(), `${lang}: blog index post links`).toEqual(expectedPaths);
+      expect(blog?.listElements, `${lang}: blog index list elements`).toBeGreaterThan(0);
+      expect(home?.paragraphs, `${lang}: home paragraphs`).not.toContain(EMPTY_PARAGRAPH[lang]);
+      expect(home?.postPaths.length, `${lang}: home post links`).toBeGreaterThan(0);
+      for (const path of home?.postPaths ?? []) expect(expectedPaths, `${lang}: home links ${path}`).toContain(path);
+    }
+  }
 });
 
 test('AC-007-3: a build with no published post shows the empty state on the blog indexes and the home pages', async ({

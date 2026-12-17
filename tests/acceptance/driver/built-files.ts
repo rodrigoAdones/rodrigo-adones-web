@@ -37,12 +37,14 @@ export function listBuiltFiles(): string[] {
 export interface PageSnapshot {
   // Every target of an anchor or a link element, as written, and whether it is an alternate-language link.
   links: { href: string; alternate: boolean }[];
-  // What the post-list entries show.
-  listEntryTitles: string[];
-  // What the language switches show: their text, title and accessible label.
-  switchLabels: string[];
-  // What the alternate links carry besides their address: their title.
-  alternateLabels: string[];
+  // What the post-list entries show and where each one links, as written.
+  listEntries: { href: string; title: string }[];
+  // The text of every paragraph of the main content (the kicker excluded).
+  paragraphs: string[];
+  // For every section heading of the main content, the first paragraph that follows it (null when none does).
+  paragraphsAfterHeadings: { heading: string; paragraph: string | null }[];
+  // List elements (a list or one of its items, by tag or by role) in the main content.
+  listElements: number;
 }
 
 export class BuiltDocument {
@@ -55,19 +57,23 @@ export class BuiltDocument {
   async snapshot(): Promise<PageSnapshot> {
     return this.page.evaluate(() => {
       const attr = (e: Element, name: string) => e.getAttribute(name) ?? '';
-      const byId = (id: string) => [...document.querySelectorAll(`[data-testid="${id}"]`)];
       const isAlternate = (e: Element) =>
         e.tagName === 'LINK' && attr(e, 'rel').toLowerCase().split(/\s+/).includes('alternate');
       const elements = [...document.querySelectorAll('a[href], link[href]')];
+      const paragraphs = [...document.querySelectorAll('main p:not([data-testid="kicker"])')];
       return {
         links: elements.map((e) => ({ href: attr(e, 'href'), alternate: isAlternate(e) })),
-        listEntryTitles: byId('post-link').map((e) => (e.textContent ?? '').trim()),
-        switchLabels: byId('lang-switch').flatMap((e) => [
-          e.textContent ?? '',
-          attr(e, 'title'),
-          attr(e, 'aria-label'),
-        ]),
-        alternateLabels: elements.filter(isAlternate).map((e) => attr(e, 'title')),
+        listEntries: [...document.querySelectorAll('[data-testid="post-link"]')].map((e) => ({
+          href: attr(e, 'href'),
+          title: (e.textContent ?? '').trim(),
+        })),
+        paragraphs: paragraphs.map((p) => (p.textContent ?? '').trim()),
+        paragraphsAfterHeadings: [...document.querySelectorAll('main h2')].map((h) => {
+          const next = paragraphs.find((p) => h.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING);
+          return { heading: (h.textContent ?? '').trim(), paragraph: next ? (next.textContent ?? '').trim() : null };
+        }),
+        listElements: document.querySelectorAll('main ul, main ol, main li, main [role="list"], main [role="listitem"]')
+          .length,
       };
     });
   }

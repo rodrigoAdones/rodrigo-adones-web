@@ -41,16 +41,25 @@ function markdownFilesUnder(root: string): string[] {
   return found;
 }
 
-function frontMatterOf(file: string): Record<string, unknown> {
-  const text = readFileSync(file, 'utf8');
-  const match = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(text);
-  if (!match) throw new Error(`${file}: no front matter`);
+// The front-matter fence Astro recognises (@astrojs/internal-helpers, frontmatter.js): at the very start, allowing a
+// UTF-8 BOM, or after leading whitespace, with the fence on its own line. The package is not a direct dependency, so
+// the expression is mirrored here. TOML (+++) front matter is not used by any post and is refused loudly.
+const FRONT_MATTER = /(?:^\uFEFF?|^\s*\n)(---|\+\+\+)([\s\S]*?\n)(?:---|\+\+\+)/;
+
+export function parseFrontMatter(text: string, where: string): Record<string, unknown> {
+  const match = FRONT_MATTER.exec(text);
+  if (!match) throw new Error(`${where}: no front matter`);
+  if (match[1] !== '---') throw new Error(`${where}: only YAML front matter is supported`);
   // The options Astro uses to parse front matter.
-  const doc = parseDocument(match[1], { customTags: ['timestamp'], merge: true, schema: 'core' });
-  if (doc.errors.length > 0) throw new Error(`${file}: invalid front matter: ${doc.errors[0].message}`);
+  const doc = parseDocument(match[2], { customTags: ['timestamp'], merge: true, schema: 'core' });
+  if (doc.errors.length > 0) throw new Error(`${where}: invalid front matter: ${doc.errors[0].message}`);
   const data = doc.toJS();
-  if (!data || typeof data !== 'object') throw new Error(`${file}: front matter is not a mapping`);
+  if (!data || typeof data !== 'object') throw new Error(`${where}: front matter is not a mapping`);
   return data as Record<string, unknown>;
+}
+
+function frontMatterOf(file: string, where: string): Record<string, unknown> {
+  return parseFrontMatter(readFileSync(file, 'utf8'), where);
 }
 
 function readRoot(root: string, origin: SourceOrigin): SourcePost[] {
@@ -63,7 +72,7 @@ function readRoot(root: string, origin: SourceOrigin): SourcePost[] {
     const name = fileName.slice(0, -'.md'.length);
     if (!LANGS.includes(lang as SourceLang)) throw new Error(`${where}: the directory must be es or en`);
     if (!NAME.test(name) || name === 'index') throw new Error(`${where}: the file name must be lowercase kebab-case`);
-    const data = frontMatterOf(file);
+    const data = frontMatterOf(file, where);
     if ('slug' in data) throw new Error(`${where}: front matter must not set a slug`);
     if (data.lang !== lang) throw new Error(`${where}: front matter lang must equal the directory`);
     if (typeof data.title !== 'string' || data.title === '') throw new Error(`${where}: no title`);
