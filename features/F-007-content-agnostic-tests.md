@@ -1,8 +1,8 @@
 ---
 id: F-007
 tier: T2
-status: in-progress
-phase: implementing
+status: review
+phase: review
 triggers: [content-config, astro-config]
 flag: null
 links:
@@ -190,8 +190,8 @@ Every task leaves `pnpm verify:quick` green. Test-author tasks run in phase `tes
 - [x] T4 (test-author): point the F-003 table tests at the rendering fixtures, and update AC-003-8's fixture clause (covers the re-expression of AC-003-1 to AC-003-14)
 - [x] T5 (test-author): F-005 toggle, narrow and first-frame views (covers the re-expression of AC-005-1, AC-005-2, AC-005-3, AC-005-5, AC-005-6, AC-005-7 and AC-005-8)
 - [x] T6 (test-author): tests for AC-007-1, AC-007-2 and AC-007-3. On a throwaway scratchpad copy, never on the real tree, prove R4 for each minimum m1 to m7: remove the fixture that provides it, with no real post that provides it either, and the check must fail with a message naming the missing kind. Also prove that no spec under `tests/acceptance/` names a placeholder slug or title. Record the results in the Log, and regenerate the behaviour index (covers AC-007-1, AC-007-2, AC-007-3)
-- [ ] T7 (implementer): per the plan, the build under test includes the fixtures and the production build leaves them out, including the collision guard of ASSUMPTION-4 (covers AC-007-1, AC-007-2)
-- [ ] T8 (implementer): per the plan, the build with no published post used by AC-007-3. The empty-state rendering itself is expected to need no change (covers AC-007-3)
+- [x] T7 (implementer): per the plan, the build under test includes the fixtures and the production build leaves them out, including the collision guard of ASSUMPTION-4 (covers AC-007-1, AC-007-2)
+- [x] T8 (implementer): per the plan, the build with no published post used by AC-007-3. The empty-state rendering itself is expected to need no change (covers AC-007-3)
 - [ ] T9 (implementer, last, gated by ASSUMPTION-12): delete `src/content/blog/es/hola-mundo.md`, `src/content/blog/en/hello-world.md`, `src/content/blog/es/segundo-articulo.md` and `src/content/blog/es/borrador.md`. Confirm that no file under `tests/` refers to them by path. `pnpm verify` must be green, and the production build must hold only the real posts (covers AC-007-2)
 
 ## Plan
@@ -361,3 +361,10 @@ PR #13 already merged on `main` with AC-001-3 passing (its hardcoded list was up
   - No spec under `tests/acceptance/` names a placeholder slug or title (grep for the four slugs, the four titles and the real post's slug and title finds nothing in any `.ts`; the only hit is the word "borrador" inside the draft fixture's own title and body).
   - Satisfiability checks on throwaway copies: AC-007-3 passes against a real build of a site with no post placed at `node_modules/.site-empty/dist`; AC-007-1 passes when the fixtures are also served. AC-007-2's file checks could not be shown green before the variants exist.
   - For the implementer: the specs read the catalogue from the checkout (`process.cwd()` for fixtures, `RED_FIRST_BASE_DIR` for real posts). `build:under-test` must serve exactly real + fixture posts, `build:empty` must output to `node_modules/.site-empty/dist` with the post-build move applied, and `dist/` (production) must hold only the real posts (AC-007-2 compares its post pages with the published sources of `src/content/blog/`, so draft real sources must not be built). Specs expect the Spanish 404 message for the draft fixture on `/blog/fixture-draft/`. Post kickers are checked as a rule over every published post, including real ones (format in AC-002-13 above).
+- 2026-12-16 (implementer): T7 and T8 done, phase set to `review`. T9 not done (placeholders stay, later PR). Changes: new `src/lib/site-build.ts` (variant parsing, output and cache directories, `postId` guard) with `tests/unit/site-build.test.ts`; `src/content.config.ts` (loader by variant; the production `glob` call is unchanged); `astro.config.mjs` (spreads `outDir` and `cacheDir`, empty for production); `package.json` (`build` runs the three variants, each followed by `move-en-404.mjs <dir>`; `acceptance` sets `SITE_BUILD=under-test`). No protected file, acceptance test or contract touched.
+  - Results: `pnpm verify:quick` green (106 unit tests); `pnpm build` green; `pnpm acceptance` 58 passed; `pnpm features:check`, `pnpm contracts` and `pnpm trace` (58 criteria) OK; `pnpm mutation` 96.65% overall, `site-build.ts` 97.62% (break threshold 85).
+  - Proof (a), on a throwaway copy: `build:production` output `diff -r` against a build of `origin/main` (739ffea, same content) is identical (22 files). No file in `dist/` mentions "fixture".
+  - Proof (b), on a throwaway copy, each rule made `build:under-test` exit 1 with its own message: real `fixture-x.md` and real `translationKey: fixture-x` ("the prefix "fixture-" is reserved for test fixtures"); fixture slug without prefix and fixture translationKey without prefix ("a fixture slug and translationKey must start with "fixture-""); `lang` different from the directory; a `slug:` key; a nested path ("no nesting"); `index.md` and `Upper.md` ("lowercase kebab-case and not "index""). A valid real post in the same copy built and was served as `blog/valido`. So an error thrown from `generateId` does fail `astro build`.
+  - Proof (c): `SITE_BUILD=bogus astro build` exits 1 with `SITE_BUILD="bogus" is not valid. Use one of: production, under-test, empty.`
+  - Proof T8: `build:empty` works; `/blog/` and `/` hold "Todavía no hay artículos.", `/en/blog/` and `/en/` hold "No posts yet."; `node_modules/.site-empty/dist/blog` and `en/blog` hold only `index.html`; `en/404.html` was moved.
+  - Notes: (1) the `empty` build prints Astro's warning `The collection "blog" does not exist or is empty` once per page; it is harmless and the build exits 0. (2) The throwaway proof copy needed a real `cp -R` of `node_modules`; an rsync copy broke its pnpm links. (3) D7: the F-002 and F-003 rule guards pass on the real post `la-ia-no-acelera-tu-delivery`. (4) Nothing committed.
