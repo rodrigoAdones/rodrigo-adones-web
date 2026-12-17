@@ -1,8 +1,8 @@
 ---
 id: F-007
 tier: T2
-status: review
-phase: review
+status: done
+phase: closed
 triggers: [content-config, astro-config]
 flag: null
 links:
@@ -390,3 +390,4 @@ PR #13 already merged on `main` with AC-001-3 passing (its hardcoded list was up
 - 2026-12-16 (implementer): T9 done. Deleted `src/content/blog/es/hola-mundo.md`, `src/content/blog/es/segundo-articulo.md`, `src/content/blog/es/borrador.md` and `src/content/blog/en/hello-world.md`; `la-ia-no-acelera-tu-delivery.md` stays. No file under `src/`, `scripts/`, `tests/acceptance/` or the config refers to the deleted slugs (the only hits are the unit tests' made-up ids, `src/lib/posts.ts`'s comment, and the word "borrador" in the draft fixture, all left as they are). `pnpm verify` green: 106 unit tests, 58 acceptance tests passed, 58 criteria traced, contracts OK, mutation 96.65% (threshold 85), audit passes (9 moderate, below the high level). Production build: `dist/en/blog/index.html` shows "No posts yet.", `dist/en/blog/` holds only `index.html`, `dist/blog/` holds `index.html` and `la-ia-no-acelera-tu-delivery/`, and no file in `dist/` mentions "fixture". AC-007-2 now runs on English (empty state) and Spanish (list).
   - ASSUMPTION-16 (empty English folder): git does not track empty folders, so `src/content/blog/en/` no longer exists after the deletion. The build needs no `.gitkeep`: the `glob` loader's base is `src/content/blog`, which still exists, and `pnpm build` and the full suite passed. Reversible.
   - `done` is not a valid phase for `pnpm features:check`, so status and phase are set to `review`. The owner closes the feature after the review.
+- 2026-12-17: owner set F-007 to done after PR #14 (T1 to T8, T10 to T17) and PR #15 (T9, merge 455b4bc) passed their checks (`verify`, `preview`) and were merged. Still open for the owner, none blocking: protected-file proposals P1 (`red-first.mjs` builds the base's build under test with this checkout's fixtures; drafted, not yet applied), P2 (`webServer.env` in `playwright.config.ts`) and P3 (`AGENTS.md` conventions); round-2 Codex findings 3 and 4 accepted as known gaps. F-007 is set to done.
