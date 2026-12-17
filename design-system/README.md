@@ -87,7 +87,14 @@ Test every decision against these four. If a choice fails one, drop it.
 
 ## Name and logo
 
-There is no logo. Set the name "Rodrigo Adones" in Newsreader 500 in `ink` (or `on-inverse` on a band), with an optional `label` kicker. Do not draw a monogram, icon or mark until one is designed deliberately.
+There is no logo. Set the name "Rodrigo Adones" in Newsreader 500 in `ink` (or `on-inverse` on a band), with an optional `label` kicker.
+
+The one mark is the **favicon monogram**: a serif "R" with a short `signal` bar above it, echoing the signature rule over a kicker. It is used only as the site's icon, never inside a page.
+
+- **Where:** browser tab, bookmarks, home-screen and app icons (`favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` in `public/`). Not in the header, footer, posts, slides, carousels or OG images: those keep the name in type.
+- **Colours:** `ink` ground with a `paper` R and the `paper` theme's `signal` bar. In dark mode, `favicon.svg` swaps to an `ink`-theme `ink` ground, an `ink`-theme `paper` R and the `ink` theme's `signal` bar. The PNG and ICO files use the light version only.
+- **Signal budget:** the mark sits outside the page, so it does not count toward the one red element per view.
+- **Changes:** the files are drawn, not generated at build time. Change them only together, so every size shows the same mark. Do not draw another monogram, icon or mark.
 
 ## Imagery and iconography
 
