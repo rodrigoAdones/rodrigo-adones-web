@@ -1,0 +1,11 @@
+{
+  "name": "Rodrigo Adones",
+  "short_name": "Rodrigo Adones",
+  "icons": [
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ],
+  "theme_color": "#151413",
+  "background_color": "#f6f3ec",
+  "display": "browser"
+}

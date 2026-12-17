@@ -48,6 +48,10 @@ const pageTitle = title === t(locale, 'home.title') ? title : `${title} · Rodri
     </noscript>
     <link rel="preload" href="/fonts/newsreader-latin-variable-normal.woff2" as="font" type="font/woff2" crossorigin />
     <title>{pageTitle}</title>
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     {description && <meta name="description" content={description} />}
     <link rel="alternate" hreflang={locale} href={new URL(Astro.url.pathname, Astro.site)} />
     {alternatePath && <link rel="alternate" hreflang={other} href={new URL(alternatePath, Astro.site)} />}
