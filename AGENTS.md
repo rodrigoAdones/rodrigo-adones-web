@@ -39,7 +39,7 @@ Always use these commands, never the tools directly.
 | --------------------- | ---------------------------------------------------------------------------------------------------- |
 | `pnpm verify:quick`   | format, lint, types, design system and unit tests (the hook requires it before finishing)            |
 | `pnpm verify`         | everything: the above + feature docs, build, contracts, traceability, acceptance, mutation, security |
-| `pnpm acceptance`     | acceptance tests (run `pnpm build` first)                                                            |
+| `pnpm acceptance`     | acceptance tests against the build under test (run `pnpm build` first)                               |
 | `pnpm mutation`       | mutation testing of `src/lib/`                                                                       |
 | `pnpm design:check`   | design system rules: tokens only, no shadows, gradients, banned fonts or emoji                       |
 | `pnpm behavior:index` | regenerates `behavior-index.md`                                                                      |
@@ -81,6 +81,8 @@ The feature doc's `phase` decides what may be edited; the hooks enforce it.
 - UI strings in `src/lib/i18n.ts`; never hardcoded in components.
 - Logic in `src/lib/` (pure and testable); `.astro` components only present.
 - Acceptance tests go through the DSL (`tests/acceptance/dsl/`), never through raw selectors.
+- Acceptance tests never name real posts (slug, title, date or text): they find posts from the blog indexes and check them against their front matter. Markdown a test needs goes in a fixture post in `tests/acceptance/fixtures/blog/<language>/`; the `fixture-` prefix (file name and `translationKey`) is reserved for fixtures.
+- `pnpm build` makes three builds (ADR 0005): `dist/` (production, the one deployed, real posts only) and two test builds under `node_modules/.site-*` (under test: real posts plus fixtures; empty: no posts). `pnpm acceptance` serves the build under test.
 - Commits: `F-NNN Tn: <what> (AC-NNN-n)` or `T0: <what>`.
 
 ## Protected files

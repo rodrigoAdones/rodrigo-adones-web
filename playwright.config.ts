@@ -21,12 +21,15 @@ export default defineConfig({
       },
     },
   ],
-  // Without BASE_URL, tests the locally built site (requires `pnpm build` first).
+  // Without BASE_URL, tests the locally built site under test (requires `pnpm build` first). SITE_BUILD makes
+  // `astro preview` serve the build under test (real posts plus fixtures), never the production `dist/`, even when
+  // Playwright is run directly instead of through `pnpm acceptance`.
   webServer: process.env.BASE_URL
     ? undefined
     : {
         command: `pnpm exec astro preview --ignore-lock --host 127.0.0.1 --port ${PORT}`,
         url: `http://127.0.0.1:${PORT}/`,
         reuseExistingServer: !process.env.CI,
+        env: { SITE_BUILD: 'under-test' },
       },
 });
