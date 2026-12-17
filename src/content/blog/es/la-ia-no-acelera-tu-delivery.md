@@ -2,6 +2,7 @@
 title: La IA no acelera tu delivery si no miras el flujo completo
 description: Con IA se escribe código más rápido, pero el software no llega antes a producción si los cuellos de botella siguen en el diseño y la validación.
 pubDate: 2026-12-16
+updatedDate: 2026-12-17
 lang: es
 translationKey: la-ia-no-acelera-tu-delivery
 tags: [delivery, ia]
@@ -11,9 +12,9 @@ Con asistentes y agentes, escribir código se volvió mucho más rápido. Hay m�
 
 ## Más PRs no es más delivery
 
-El [reporte de Faros AI](https://www.faros.ai/blog/ai-productivity-paradox-report-2025) analizó a más de 10.000 desarrolladores en 1.255 equipos: en los equipos con alta adopción de IA se hicieron 98% más PRs que terminaron en merge, pero el tiempo de revisión sube 91% (code review y testing). A nivel de compañía, no encontraron una mejora significativa en delivery.
+El [reporte 2026 de Faros AI](https://www.faros.ai/blog/ai-acceleration-whiplash-takeaways) analizó a 22.000 desarrolladores en más de 4.000 equipos: en los equipos con alta adopción de IA se completan 66% más epics y la tasa de merge de PRs sube 16,2%, pero el tiempo mediano en revisión sube 441,5% (code review y testing) y los [despliegues por semana bajan 11,7%](https://www.faros.ai/research/ai-acceleration-whiplash). Y los incidentes por PR suben 242,7%.
 
-El [reporte DORA 2025](https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report) llega a algo parecido: la IA no arregla un equipo, amplifica lo que ya hay. La adopción de IA ya se relaciona con más throughput, pero sigue teniendo una relación negativa con la estabilidad.
+El [reporte DORA 2025](https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report), su último estudio, llega a algo parecido: la IA no arregla un equipo, amplifica lo que ya hay. La adopción de IA ya se relaciona con más throughput, pero sigue teniendo una relación negativa con la estabilidad.
 
 ## El cuello de botella se movió a las puntas
 
