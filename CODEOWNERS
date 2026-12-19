@@ -1,4 +1,4 @@
-# Files only a person may change. Keep this list aligned with PROTECTED in harness/scripts/paths.mjs.
+# Files only a person may change. Keep this first block aligned with PROTECTED in harness/scripts/paths.mjs.
 /harness/              @rodrigoAdones
 /.github/              @rodrigoAdones
 /.claude/              @rodrigoAdones
@@ -12,3 +12,11 @@
 /playwright.config.ts  @rodrigoAdones
 /vitest.config.ts      @rodrigoAdones
 /tsconfig.json         @rodrigoAdones
+
+# Agents may edit these (the path guard allows them), but a person reviews every change: they define what the
+# checks run (package.json scripts, formatter config), what "done" means (acceptance tests) or how the site builds.
+/package.json          @rodrigoAdones
+/scripts/              @rodrigoAdones
+/tests/acceptance/     @rodrigoAdones
+/.prettierrc.json      @rodrigoAdones
+/.prettierignore       @rodrigoAdones

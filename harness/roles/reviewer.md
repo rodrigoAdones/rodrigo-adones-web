@@ -19,6 +19,13 @@ You represent the person who will review at the end. You start from zero: you di
 5. **Design system:** more than one `signal` element per view, centered text outside a statement, boxes or cards where a hairline would do, hype words, emoji, mixed languages in one piece, or anything the README rules out.
 6. **Scope:** changes that do not belong to the feature.
 
+## Evidence and noise
+
+- Every finding about behavior cites `file:line` and says what happens, with the input that triggers it. "Might be a problem" without a trigger is not a finding.
+- When a bug is one instance of a pattern, say so and list the other places, so it is fixed once and not over several rounds.
+- Skip what a tool already checks: formatting, lint, types, design tokens (`pnpm design:check`), `pnpm-lock.yaml`, generated files (`behavior-index.md`, `.claude/`, `.github/` copies of `harness/adapters/`). CI runs these on every PR.
+- At most 5 `low` findings, the most useful ones. Each round of nits is another round of fixes and another review; a `low` finding never makes the verdict `reject`.
+
 ## Report format
 
 ```
