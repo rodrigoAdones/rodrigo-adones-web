@@ -17,10 +17,10 @@ const postViews = EVERY_VIEW.filter((v) => v.kind === 'post');
 
 function expectType(
   actual: { fontFamily: string; fontSize: string; lineHeight: string; fontWeight: string },
-  expected: { family: 'serif' | 'mono'; size: string; line: string; weight: string },
+  expected: { family: 'display' | 'sans' | 'mono'; size: string; line: string; weight: string },
   where: string,
 ) {
-  const family = expected.family === 'serif' ? 'Newsreader' : 'IBM Plex Mono';
+  const family = { display: 'Chakra Petch', sans: 'IBM Plex Sans', mono: 'IBM Plex Mono' }[expected.family];
   expect(actual.fontFamily, `${where}: family`).toContain(family);
   expect(actual.fontFamily.replace(/"/g, '').startsWith(family), `${where}: ${family} comes first`).toBe(true);
   expect(actual.fontSize, `${where}: size`).toBe(expected.size);
@@ -45,18 +45,18 @@ test('AC-002-1: text uses the design system type styles, and post titles shrink 
       const where = `${view.name} at ${width}px`;
       // Then body paragraphs use body, titles use display or h1, headings use h2, kickers and navigation use label
       for (const p of await site.typographyOf('body paragraph')) {
-        expectType(p, { family: 'serif', size: '19px', line: '30px', weight: '400' }, `${where} paragraph`);
+        expectType(p, { family: 'sans', size: '18px', line: '29px', weight: '400' }, `${where} paragraph`);
       }
       if (view.kind === 'post') {
         const [title] = await site.typographyOf('post title');
-        expectType(title, { family: 'serif', size: '56px', line: '60px', weight: '500' }, `${where} post title`);
+        expectType(title, { family: 'display', size: '56px', line: '60px', weight: '600' }, `${where} post title`);
         expect(title.letterSpacing, `${where}: display letter spacing`).toBe('-0.56px');
       } else {
         const [title] = await site.typographyOf('page title');
-        expectType(title, { family: 'serif', size: '40px', line: '46px', weight: '500' }, `${where} page title`);
+        expectType(title, { family: 'display', size: '40px', line: '46px', weight: '600' }, `${where} page title`);
       }
       for (const h of await site.typographyOf('section heading')) {
-        expectType(h, { family: 'serif', size: '28px', line: '34px', weight: '500' }, `${where} section heading`);
+        expectType(h, { family: 'display', size: '28px', line: '34px', weight: '600' }, `${where} section heading`);
       }
       for (const kind of ['kicker', 'navigation item'] as const) {
         const items = await site.typographyOf(kind);
@@ -83,7 +83,11 @@ test('AC-002-1: text uses the design system type styles, and post titles shrink 
       const headings = await site.postSectionHeadings();
       expect(headings.length, `${slug} in ${theme}: a section heading is rendered`).toBeGreaterThan(0);
       for (const h of headings) {
-        expectType(h, { family: 'serif', size: '28px', line: '34px', weight: '500' }, `${slug} in ${theme} ${h.text}`);
+        expectType(
+          h,
+          { family: 'display', size: '28px', line: '34px', weight: '600' },
+          `${slug} in ${theme} ${h.text}`,
+        );
       }
     }
   }
@@ -94,7 +98,7 @@ test('AC-002-1: text uses the design system type styles, and post titles shrink 
     for (const view of postViews) {
       await site.visitView(view);
       const [title] = await site.typographyOf('post title');
-      expectType(title, { family: 'serif', size: '40px', line: '46px', weight: '500' }, `${view.name} at ${width}px`);
+      expectType(title, { family: 'display', size: '40px', line: '46px', weight: '600' }, `${view.name} at ${width}px`);
       expect(title.letterSpacing, `${view.name} at ${width}px: h1 letter spacing`).toBe('normal');
     }
   }
@@ -103,6 +107,7 @@ test('AC-002-1: text uses the design system type styles, and post titles shrink 
 test('AC-002-2: the paper theme uses the paper ground, ink text and ink-muted metadata', async ({ page }) => {
   const site = new Site(page);
   const p = palette('paper');
+  let metadataSeen = 0;
   // Given the paper theme is active
   for (const view of EVERY_VIEW) {
     // When a visitor opens any view
@@ -111,10 +116,12 @@ test('AC-002-2: the paper theme uses the paper ground, ink text and ink-muted me
     const colours = await site.pageColours();
     expect(colours.background, view.name).toBe(p.paper);
     expect(colours.text, view.name).toBe(p.ink);
+    // Metadata is the kicker outside the kicker tag (none now) and the post-list dates
     const metadata = await site.metadataColours();
-    expect(metadata.length, `${view.name}: metadata present`).toBeGreaterThan(0);
+    metadataSeen += metadata.length;
     for (const colour of metadata) expect(colour, `${view.name}: metadata`).toBe(p.inkMuted);
   }
+  expect(metadataSeen, 'metadata is present on some view').toBeGreaterThan(0);
 });
 
 test('AC-002-3: the ink theme uses the ink ground, light text, ink-muted metadata and its own signal red', async ({
@@ -122,21 +129,23 @@ test('AC-002-3: the ink theme uses the ink ground, light text, ink-muted metadat
 }) => {
   const site = new Site(page);
   const p = palette('ink');
+  let metadataSeen = 0;
   // Given the ink theme is active
   for (const view of EVERY_VIEW) {
     // When a visitor opens any view
     await openIn(site, view, 'ink');
-    // Then background, text, metadata and the signature rule have the ink values
+    // Then background, text, metadata and the kicker tag have the ink values
     const colours = await site.pageColours();
     expect(colours.background, view.name).toBe(p.paper);
     expect(colours.text, view.name).toBe(p.ink);
     const metadata = await site.metadataColours();
-    expect(metadata.length, `${view.name}: metadata present`).toBeGreaterThan(0);
+    metadataSeen += metadata.length;
     for (const colour of metadata) expect(colour, `${view.name}: metadata`).toBe(p.inkMuted);
-    const rules = await site.signatureRules();
-    expect(rules.length, `${view.name}: signature rule`).toBe(1);
-    expect(rules[0].background, view.name).toBe(p.signal);
+    const tags = await site.kickerTags();
+    expect(tags.length, `${view.name}: kicker tag`).toBe(1);
+    expect(tags[0].background, view.name).toBe(p.signal);
   }
+  expect(metadataSeen, 'metadata is present on some view').toBeGreaterThan(0);
 });
 
 test('AC-002-4: one left-aligned text column, at most 680px, with margins that narrow with the screen', async ({
@@ -385,9 +394,7 @@ test('AC-002-11: when device storage is refused the toggle still works on the pa
   }
 });
 
-test('AC-002-12: every header has one signature rule directly above a kicker, directly above the title', async ({
-  page,
-}) => {
+test('AC-002-12: every header has one kicker tag directly above the title', async ({ page }) => {
   const site = new Site(page);
   // Given each page header and each post header, in both languages and both themes
   for (const theme of THEMES) {
@@ -395,20 +402,16 @@ test('AC-002-12: every header has one signature rule directly above a kicker, di
       // When a visitor opens it
       await openIn(site, view, theme);
       const where = `${view.name} in ${theme}`;
-      // Then exactly one signature rule appears, 48px by 4px, signal-coloured, with square corners
-      const rules = await site.signatureRules();
-      expect(rules.length, where).toBe(1);
-      expect(rules[0].width, `${where}: width`).toBe(48);
-      expect(rules[0].height, `${where}: height`).toBe(4);
-      expect(rules[0].background, `${where}: colour`).toBe(palette(theme).signal);
-      for (const radius of rules[0].radii) expect(radius, `${where}: corners`).toBe('0px');
-      // And it sits above the kicker, which sits above the title with 4px between kicker and title
+      // Then exactly one kicker tag appears, signal-coloured
+      const tags = await site.kickerTags();
+      expect(tags.length, where).toBe(1);
+      expect(tags[0].background, `${where}: colour`).toBe(palette(theme).signal);
+      // And it sits directly above the title with 4px between kicker tag and title
       const stack = await site.headerStack();
       expect(stack, where).not.toBeNull();
-      expect(stack!.kickerFollowsRule, `${where}: kicker follows rule`).toBe(true);
-      expect(stack!.titleFollowsKicker, `${where}: title follows kicker`).toBe(true);
-      expect(stack!.ruleAboveKicker, `${where}: rule above kicker`).toBe(true);
-      expect(stack!.gapKickerToTitle, `${where}: gap`).toBeCloseTo(4, 0);
+      expect(stack!.titleFollowsKickerTag, `${where}: title follows kicker tag`).toBe(true);
+      expect(stack!.kickerInsideTag, `${where}: kicker inside the tag`).toBe(true);
+      expect(stack!.gapKickerTagToTitle, `${where}: gap`).toBeCloseTo(4, 0);
     }
   }
 });
@@ -449,7 +452,7 @@ test('AC-002-14: code blocks follow the design system code style with a language
       const stringText = lang === 'es' ? "'días'" : "'days'";
       // When a visitor opens the post
       expect(await site.codeBlockCount(), `${where}: three code blocks`).toBe(3);
-      // Then the block is raised paper with a hairline rule edge, 2px radius, 16px padding and code type
+      // Then the block is raised paper with a hairline rule edge, square corners, 16px padding and code type
       const { style, left, right } = await site.codeBlock();
       expect(style['background-color'], `${where}: background`).toBe(p.paperRaised);
       for (const side of ['top', 'right', 'bottom', 'left']) {
@@ -459,7 +462,7 @@ test('AC-002-14: code blocks follow the design system code style with a language
       expect(style['border-top-style'], `${where}: border style`).toBe('solid');
       expect(style['border-top-color'], `${where}: border colour`).toBe(p.rule);
       for (const corner of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
-        expect(style[`border-${corner}-radius`], `${where}: ${corner} radius`).toBe('2px');
+        expect(style[`border-${corner}-radius`], `${where}: ${corner} radius`).toBe('0px');
       }
       // And every rendered token (const, comment, string) is IBM Plex Mono 15px/24px, not just the wrapper
       const comment = await site.codeToken(commentText);
@@ -546,7 +549,7 @@ test('AC-002-20: plain-text fences are labelled with their name, a fence with no
         expect(style['border-top-style'], `${where} #${index}: border style`).toBe('solid');
         expect(style['border-top-color'], `${where} #${index}: border colour`).toBe(p.rule);
         for (const corner of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
-          expect(style[`border-${corner}-radius`], `${where} #${index}: ${corner} radius`).toBe('2px');
+          expect(style[`border-${corner}-radius`], `${where} #${index}: ${corner} radius`).toBe('0px');
         }
         const token = await site.codeToken(text, index);
         expect(token, `${where} #${index}: rendered text`).not.toBeNull();
@@ -635,7 +638,7 @@ test('AC-002-15: links follow the Links and focus rules of the design system', a
         expect(link.textDecorationLine, `${where}: post title underline`).toContain('underline');
         expect(link.textDecorationThickness, `${where}: post title thickness`).toBe('1px');
         expect(link.textUnderlineOffset, `${where}: post title offset`).toBe('3px');
-        expect(link.fontFamily, `${where}: post title font`).toContain('Newsreader');
+        expect(link.fontFamily, `${where}: post title font`).toContain('IBM Plex Sans');
       }
 
       // And the home page link to the blog is a navigation link
@@ -712,9 +715,13 @@ test('AC-002-16: fonts come from the site origin and nothing is requested from a
   await site.reload();
   // Then every request goes to the site origin
   expect(site.requestOrigins()).toEqual([site.ownOrigin()]);
-  // And each of the nine required faces is matched by a declared, loaded face of the same family and style whose weight range includes it
+  // And each of the eight required faces is matched by a declared, loaded face of the same family and style whose weight range includes it
   const required = [
-    ...[400, 500, 600].flatMap((w) => (['normal', 'italic'] as const).map((s) => ['Newsreader', w, s] as const)),
+    ['Chakra Petch', 600, 'normal'] as const,
+    ['Chakra Petch', 700, 'normal'] as const,
+    ['IBM Plex Sans', 400, 'normal'] as const,
+    ['IBM Plex Sans', 500, 'normal'] as const,
+    ['IBM Plex Sans', 400, 'italic'] as const,
     ['IBM Plex Mono', 400, 'normal'] as const,
     ['IBM Plex Mono', 500, 'normal'] as const,
     ['IBM Plex Mono', 400, 'italic'] as const,
@@ -739,7 +746,7 @@ test('AC-002-16: fonts come from the site origin and nothing is requested from a
   expect(site.requestOrigins()).toEqual([site.ownOrigin()]);
 });
 
-test('AC-002-17: the signature rule is the only red element, whatever is focused or hovered', async ({ page }) => {
+test('AC-002-17: the kicker tag is the only red element, whatever is focused or hovered', async ({ page }) => {
   test.slow();
   const site = new Site(page);
   // Given any view in both themes
@@ -748,12 +755,12 @@ test('AC-002-17: the signature rule is the only red element, whatever is focused
       const where = `${view.name} in ${theme}`;
       // When a visitor opens it, then focuses the theme toggle, then points at a navigation link
       await openIn(site, view, theme);
-      // Then, leaving out running-text links, exactly one element is signal, and it is the signature rule
-      expect(await site.elementsUsingSignal(theme), `${where}: at rest`).toEqual(['signature-rule']);
+      // Then, leaving out running-text links, exactly one element is signal, and it is the kicker tag
+      expect(await site.elementsUsingSignal(theme), `${where}: at rest`).toEqual(['kicker-tag']);
       expect(await site.tabToThemeToggle(), `${where}: toggle reachable`).toBe(true);
-      expect(await site.elementsUsingSignal(theme), `${where}: toggle focused`).toEqual(['signature-rule']);
+      expect(await site.elementsUsingSignal(theme), `${where}: toggle focused`).toEqual(['kicker-tag']);
       await site.pointerOverNavigationLink();
-      expect(await site.elementsUsingSignal(theme), `${where}: pointer on navigation`).toEqual(['signature-rule']);
+      expect(await site.elementsUsingSignal(theme), `${where}: pointer on navigation`).toEqual(['kicker-tag']);
       // And no standalone link is signal
       const standalone = [
         ...(await site.navigationLinks()),
@@ -765,7 +772,7 @@ test('AC-002-17: the signature rule is the only red element, whatever is focused
   }
 });
 
-test('AC-002-18: no shadows, gradients, rounded corners other than code blocks, or banned fonts', async ({ page }) => {
+test('AC-002-18: no shadows, gradients, rounded corners or banned fonts', async ({ page }) => {
   const site = new Site(page);
   // Given any view in both themes
   for (const theme of THEMES) {

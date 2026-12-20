@@ -1,4 +1,4 @@
-/* Code blocks (README, Code): paper-raised, hairline rule edge, radius-sm, space-4 padding, code type.
+/* Code blocks (README, Code): paper-raised, hairline rule edge, square corners, space-4 padding, code type.
    Syntax is monochrome: only weight, style and ink-muted mark token kinds (ADR 0002). */
 .code-block {
   margin: 0 0 var(--space-4);
@@ -13,7 +13,6 @@
   margin: 0;
   padding: var(--space-4);
   border: var(--hairline) solid var(--rule);
-  border-radius: var(--radius-sm);
   background-color: var(--paper-raised);
   color: var(--ink);
   overflow-x: auto;

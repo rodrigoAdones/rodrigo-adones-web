@@ -21,13 +21,13 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-002-9 | the resolved theme is in place before the body exists, with no script switching it later | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-10 | the theme toggle is a named, keyboard-operable button that reports its pressed state | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-11 | when device storage is refused the toggle still works on the page and nothing is remembered | `tests/acceptance/F-002-design-system.spec.ts` |
-| AC-002-12 | every header has one signature rule directly above a kicker, directly above the title | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-12 | every header has one kicker tag directly above the title | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-13 | kickers read the site name on pages and the date and pillar on posts | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-14 | code blocks follow the design system code style with a language label | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-15 | links follow the Links and focus rules of the design system | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-16 | fonts come from the site origin and nothing is requested from a third party | `tests/acceptance/F-002-design-system.spec.ts` |
-| AC-002-17 | the signature rule is the only red element, whatever is focused or hovered | `tests/acceptance/F-002-design-system.spec.ts` |
-| AC-002-18 | no shadows, gradients, rounded corners other than code blocks, or banned fonts | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-17 | the kicker tag is the only red element, whatever is focused or hovered | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-18 | no shadows, gradients, rounded corners or banned fonts | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-19 | without JavaScript the pages follow the system and the toggle is hidden | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-20 | plain-text fences are labelled with their name, a fence with no language is not, and all are styled | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-21 | inline code in the post text uses the code type style | `tests/acceptance/F-002-design-system.spec.ts` |
@@ -62,3 +62,17 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-007-1 | the site under test publishes the fixture posts next to the real ones, and not the draft fixture | `tests/acceptance/F-007-content-agnostic-tests.spec.ts` |
 | AC-007-2 | the production build holds the real posts and no fixture post | `tests/acceptance/F-007-content-agnostic-tests.spec.ts` |
 | AC-007-3 | a build with no published post shows the empty state on the blog indexes and the home pages | `tests/acceptance/F-007-content-agnostic-tests.spec.ts` |
+| AC-008-1 | the eight v2 faces come from the site origin and nothing names Newsreader | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
+| AC-008-2 | every page preloads the IBM Plex Sans 400 file and no other font file | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
+| AC-008-3 | text is set in the v2 type styles at 1280px | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
+| AC-008-4 | below 640px the post title is h1 and nothing scrolls sideways | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
+| AC-008-5 | both themes use the v2 colours, navy rather than black in ink | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
+| AC-008-6 | the header starts with one home link holding the RA-01 unit tag and the wordmark | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
+| AC-008-6 | the English not-found page has the same header (built file) | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
+| AC-008-7 | the unit tag and the kicker tag have a 45 degree top-right chamfer and square other corners | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
+| AC-008-8 | the header home link shows the full 2px ink focus outline, unclipped by the chamfer | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
+| AC-008-9 | every header has one kicker tag, with the kicker, directly above the title | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
+| AC-008-10 | the kicker tag is the only red element, at rest, with the toggle focused and over a nav link | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
+| AC-008-11 | one caution stripe ends every page, hidden from assistive technology and the same in both themes | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
+| AC-008-12 | no rounded corner, shadow, gradient, banned font or background image but the stripe | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
+| AC-008-13 | the theme mechanism and the toggle work as before, with the v2 palettes | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |

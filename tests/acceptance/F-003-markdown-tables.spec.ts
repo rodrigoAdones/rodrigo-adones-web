@@ -34,7 +34,7 @@ const COLUMN_ALIGNMENT = ['left', 'right', 'right', 'left'];
 
 const normaliseAlign = (value: string) => (value === 'start' ? 'left' : value);
 const isMono = (family: string) => family.replace(/"/g, '').startsWith('IBM Plex Mono');
-const isSerif = (family: string) => family.replace(/"/g, '').startsWith('Newsreader');
+const isSans = (family: string) => family.replace(/"/g, '').startsWith('IBM Plex Sans');
 
 test('AC-003-1: every table spans the text column, aligned with the paragraphs', async ({ page }) => {
   const site = new Site(page);
@@ -157,7 +157,7 @@ test('AC-003-4: text in table body cells that is not code is set like the post b
     // When the visitor opens it
     await site.visitPost(lang, slug);
     const texts = await site.plainTextInTableBody();
-    // Then the cell text is found, in Newsreader at 19px/30px, weight 400
+    // Then the cell text is found, in IBM Plex Sans at 18px/29px, weight 400
     for (const expected of plainText) {
       expect(
         texts.map((t) => t.text),
@@ -166,9 +166,9 @@ test('AC-003-4: text in table body cells that is not code is set like the post b
     }
     for (const t of texts) {
       const name = `${slug}: "${t.text}"`;
-      expect(isSerif(t.fontFamily), `${name}: Newsreader`).toBe(true);
-      expect(t.fontSize, `${name}: size`).toBe('19px');
-      expect(t.lineHeight, `${name}: line height`).toBe('30px');
+      expect(isSans(t.fontFamily), `${name}: IBM Plex Sans`).toBe(true);
+      expect(t.fontSize, `${name}: size`).toBe('18px');
+      expect(t.lineHeight, `${name}: line height`).toBe('29px');
       expect(t.fontWeight, `${name}: weight`).toBe('400');
     }
   }

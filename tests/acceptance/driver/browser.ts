@@ -14,6 +14,16 @@ export interface Rect {
   height: number;
 }
 
+// A pixel of a screenshot, measured from its edges (whole pixels), or (for page crops) given in page coordinates.
+export interface PixelPoint {
+  fromLeft?: number;
+  fromRight?: number;
+  fromTop?: number;
+  fromBottom?: number;
+  x?: number;
+  y?: number;
+}
+
 export interface LinkSnapshot {
   text: string;
   href: string | null;
@@ -523,10 +533,18 @@ export class BrowserDriver {
   }
 
   async metadataColours(): Promise<string[]> {
+    // The kicker and the date inside the kicker tag are set on `signal`, so they are not metadata; any other kicker or date is.
     const kickers = await this.page
       .getByTestId('kicker')
-      .evaluateAll((els) => els.map((e) => getComputedStyle(e).color));
-    const times = await this.page.locator('time').evaluateAll((els) => els.map((e) => getComputedStyle(e).color));
+      .evaluateAll((els) =>
+        els.filter((e) => !e.closest('[data-testid="kicker-tag"]')).map((e) => getComputedStyle(e).color),
+      );
+    // The post date inside the kicker tag is kicker text, also on `signal`.
+    const times = await this.page
+      .locator('time')
+      .evaluateAll((els) =>
+        els.filter((e) => !e.closest('[data-testid="kicker-tag"]')).map((e) => getComputedStyle(e).color),
+      );
     return [...kickers, ...times];
   }
 
@@ -763,15 +781,22 @@ export class BrowserDriver {
 
   // ---- headers ----------------------------------------------------------------------------------
 
-  async signatureRules() {
-    const rules = this.page.getByTestId('signature-rule');
-    return rules.evaluateAll((els) =>
+  async elementCount(testId: string): Promise<number> {
+    return this.page.getByTestId(testId).count();
+  }
+
+  // Every kicker tag: its box, fill, corners and the kicker it holds, with that kicker's type.
+  async kickerTags() {
+    return this.page.getByTestId('kicker-tag').evaluateAll((els) =>
       els.map((el) => {
         const cs = getComputedStyle(el);
         const r = el.getBoundingClientRect();
+        const kicker = el.querySelector('[data-testid="kicker"]') as HTMLElement | null;
+        const kcs = kicker ? getComputedStyle(kicker) : null;
         return {
           width: r.width,
           height: r.height,
+          left: r.left,
           background: cs.backgroundColor,
           radii: [
             cs.borderTopLeftRadius,
@@ -779,23 +804,341 @@ export class BrowserDriver {
             cs.borderBottomLeftRadius,
             cs.borderBottomRightRadius,
           ],
+          kickerText: kicker ? kicker.innerText.trim() : null,
+          kickerColor: kcs?.color ?? null,
+          kickerFontFamily: kcs?.fontFamily ?? null,
+          kickerFontSize: kcs?.fontSize ?? null,
+          kickerLineHeight: kcs?.lineHeight ?? null,
+          kickerFontWeight: kcs?.fontWeight ?? null,
+          kickerTextTransform: kcs?.textTransform ?? null,
+          kickerLetterSpacing: kcs?.letterSpacing ?? null,
         };
       }),
     );
   }
 
+  // How the kicker tag and the title sit; null when the page lacks a kicker tag, a kicker or a title.
   async headerStack() {
     return this.page.evaluate(() => {
-      const rule = document.querySelector('[data-testid="signature-rule"]');
+      const tag = document.querySelector('[data-testid="kicker-tag"]');
       const kicker = document.querySelector('[data-testid="kicker"]');
       const title = document.querySelector('h1');
-      if (!rule || !kicker || !title) return null;
+      if (!tag || !kicker || !title) return null;
       return {
-        kickerFollowsRule: rule.nextElementSibling === kicker,
-        titleFollowsKicker: kicker.nextElementSibling === title,
-        gapKickerToTitle: title.getBoundingClientRect().top - kicker.getBoundingClientRect().bottom,
-        ruleAboveKicker: rule.getBoundingClientRect().bottom <= kicker.getBoundingClientRect().top,
+        kickerInsideTag: tag.contains(kicker),
+        titleFollowsKickerTag: tag.nextElementSibling === title,
+        gapKickerTagToTitle: title.getBoundingClientRect().top - tag.getBoundingClientRect().bottom,
+        tagLeft: tag.getBoundingClientRect().left,
+        titleLeft: title.getBoundingClientRect().left,
       };
+    });
+  }
+
+  // The header (banner landmark): its home link, with the unit tag and wordmark it holds. `home` is null when the
+  // header has no home link.
+  async siteHeader() {
+    const banner = this.page.getByRole('banner').first();
+    const read = await banner.evaluate((header) => {
+      const homes = [...header.querySelectorAll('[data-testid="site-home"]')] as HTMLElement[];
+      const links = [...header.querySelectorAll('a')];
+      const nav = header.querySelector('nav');
+      const home = homes[0] ?? null;
+      const box = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+      };
+      const type = (el: HTMLElement) => {
+        const cs = getComputedStyle(el);
+        return {
+          text: el.innerText.trim(),
+          rect: box(el),
+          color: cs.color,
+          background: cs.backgroundColor,
+          fontFamily: cs.fontFamily,
+          fontSize: cs.fontSize,
+          lineHeight: cs.lineHeight,
+          fontWeight: cs.fontWeight,
+          letterSpacing: cs.letterSpacing,
+          textTransform: cs.textTransform,
+          radii: [
+            cs.borderTopLeftRadius,
+            cs.borderTopRightRadius,
+            cs.borderBottomLeftRadius,
+            cs.borderBottomRightRadius,
+          ],
+        };
+      };
+      const unit = home?.querySelector('[data-testid="unit-tag"]') as HTMLElement | null | undefined;
+      const wordmark = home?.querySelector('[data-testid="wordmark"]') as HTMLElement | null | undefined;
+      return {
+        homeCount: homes.length,
+        home: home
+          ? {
+              href: home.getAttribute('href'),
+              firstLinkInHeader: links[0] === home,
+              insideNavigation: home.closest('nav') !== null,
+              beforeNavigation: !!nav && !!(home.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING),
+              color: getComputedStyle(home).color,
+              unitTag: unit ? type(unit) : null,
+              wordmark: wordmark ? type(wordmark) : null,
+            }
+          : null,
+        viewportWidth: document.documentElement.clientWidth,
+      };
+    });
+    let accessibleName: string | null = null;
+    if (read.home) {
+      const snapshot = await this.page.getByTestId('site-home').first().ariaSnapshot({ timeout: 5000 });
+      accessibleName = snapshot.match(/^- link "([^"]*)"/)?.[1] ?? null;
+    }
+    return { ...read, accessibleName };
+  }
+
+  // Colours of single pixels in a screenshot of the element: points are measured from its edges in whole pixels
+  // (`fromLeft: 0` is the first column, `fromRight: 1` the last one, and so on).
+  async pixelsOf(testId: string, points: PixelPoint[], index = 0): Promise<string[] | null> {
+    // Without the element there is nothing to photograph; do not wait for it.
+    if ((await this.page.getByTestId(testId).count()) <= index) return null;
+    const png = await this.page.getByTestId(testId).nth(index).screenshot();
+    return this.readPixels(png.toString('base64'), points, null);
+  }
+
+  private async readPixels(base64: string, points: PixelPoint[], origin: { x: number; y: number } | null) {
+    return this.page.evaluate(
+      async ([data, pts, o]) => {
+        const bytes = Uint8Array.from(atob(data as string), (c) => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext('2d', { willReadFrequently: true })!;
+        context.drawImage(bitmap, 0, 0);
+        return (pts as PixelPoint[]).map((point) => {
+          const x = o ? (point.x as number) - (o as { x: number }).x : 0;
+          const y = o ? (point.y as number) - (o as { y: number }).y : 0;
+          const px =
+            point.fromLeft !== undefined
+              ? point.fromLeft
+              : point.fromRight !== undefined
+                ? bitmap.width - point.fromRight
+                : x;
+          const py =
+            point.fromTop !== undefined
+              ? point.fromTop
+              : point.fromBottom !== undefined
+                ? bitmap.height - point.fromBottom
+                : y;
+          const [r, g, b] = context.getImageData(px, py, 1, 1).data;
+          return `rgb(${r}, ${g}, ${b})`;
+        });
+      },
+      [base64, points, origin] as const,
+    );
+  }
+
+  // Moves focus to the element with this test id with Tab; false if it never gets it.
+  async tabUntilTestIdFocused(testId: string): Promise<boolean> {
+    return this.tabUntil({ testId, href: null });
+  }
+
+  // The computed clip-path of the element and of every ancestor of it.
+  async clipPathsAlong(testId: string): Promise<{ name: string; clipPath: string }[]> {
+    return this.page
+      .getByTestId(testId)
+      .first()
+      .evaluate((el) => {
+        const found: { name: string; clipPath: string }[] = [];
+        for (let node: Element | null = el; node; node = node.parentElement) {
+          found.push({
+            name: node.getAttribute('data-testid') ?? node.tagName.toLowerCase(),
+            clipPath: getComputedStyle(node).clipPath,
+          });
+        }
+        return found;
+      });
+  }
+
+  // For the element that has focus (a solid outline drawn around its box): the colour of the pixel 1px inside
+  // each outer corner of the outline, in a screenshot of the page.
+  async focusOutlineCorners(): Promise<{ topLeft: string; topRight: string; bottomLeft: string; bottomRight: string }> {
+    const box = await this.page.evaluate(() => {
+      const r = (document.activeElement as HTMLElement).getBoundingClientRect();
+      const cs = getComputedStyle(document.activeElement as HTMLElement);
+      return {
+        left: r.left,
+        right: r.right,
+        top: r.top,
+        bottom: r.bottom,
+        reach: parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset),
+      };
+    });
+    const reach = Math.round(box.reach);
+    const margin = reach + 4;
+    const x0 = Math.max(0, Math.floor(box.left) - margin);
+    const y0 = Math.max(0, Math.floor(box.top) - margin);
+    const x1 = Math.ceil(box.right) + margin;
+    const y1 = Math.ceil(box.bottom) + margin;
+    const png = await this.page.screenshot({ clip: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } });
+    // The outline's outer corner is `reach` px away from the border box; the pixel 1px inside it is the second
+    // pixel of the band, counted from the outside.
+    const left = Math.round(box.left) - reach + 1;
+    const right = Math.round(box.right) + reach - 2;
+    const top = Math.round(box.top) - reach + 1;
+    const bottom = Math.round(box.bottom) + reach - 2;
+    const at = (x: number, y: number): PixelPoint => ({ x, y });
+    const [topLeft, topRight, bottomLeft, bottomRight] = await this.readPixels(
+      png.toString('base64'),
+      [at(left, top), at(right, top), at(left, bottom), at(right, bottom)],
+      { x: x0, y: y0 },
+    );
+    return { topLeft, topRight, bottomLeft, bottomRight };
+  }
+
+  // ---- caution stripe and fonts in the document ---------------------------------------------------
+
+  // Scrolls to the bottom and reads the caution stripe: how many there are, where the last one sits, and whether
+  // anything is rendered below or after it.
+  async cautionStripe() {
+    const count = await this.page.getByTestId('caution-stripe').count();
+    await this.page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const read = await this.page.evaluate(() => {
+      const stripes = [...document.querySelectorAll('[data-testid="caution-stripe"]')] as HTMLElement[];
+      const el = stripes[stripes.length - 1];
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const doc = document.documentElement;
+      const cs = getComputedStyle(el);
+      const rendered = (n: Element) => n.getClientRects().length > 0;
+      let lowest = 0;
+      for (const n of document.body.querySelectorAll('*')) {
+        if (!rendered(n) || el.contains(n) || n.contains(el)) continue;
+        lowest = Math.max(lowest, n.getBoundingClientRect().bottom + window.scrollY);
+      }
+      const after = [...document.body.querySelectorAll('*')].filter(
+        (n) =>
+          !el.contains(n) &&
+          !n.contains(el) &&
+          rendered(n) &&
+          !!(el.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING),
+      );
+      return {
+        left: r.left,
+        width: r.width,
+        height: r.height,
+        bottomOfDocument: r.bottom + window.scrollY,
+        documentHeight: doc.scrollHeight,
+        viewportWidth: doc.clientWidth,
+        lowestOtherContent: lowest,
+        renderedAfter: after.map((n) => n.getAttribute('data-testid') ?? n.tagName.toLowerCase()),
+        ariaHidden: el.getAttribute('aria-hidden'),
+        insideAriaHidden: el.closest('[aria-hidden="true"]') !== null,
+        text: (el.textContent ?? '').trim(),
+        focusableInside: el.querySelectorAll('a, button, input, [tabindex]').length,
+        backgroundImage: cs.backgroundImage,
+      };
+    });
+    return { count, stripe: read };
+  }
+
+  // The image the stripe uses: the urls in its computed background image, and how the site answers for the first.
+  async cautionStripeImage() {
+    const background = await this.page
+      .getByTestId('caution-stripe')
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundImage);
+    const urls = [...background.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)].map((m) => m[1]);
+    const first = urls[0];
+    if (!first) return { background, urls, status: null, contentType: null };
+    const response = await this.page.request.get(first);
+    return { background, urls, status: response.status(), contentType: response.headers()['content-type'] ?? null };
+  }
+
+  // A screenshot of the stripe, as it looks right now.
+  // Colours of the stripe's pixels at the given rows (from its top edge), for the first `columns` columns (from its
+  // left edge), read from a screenshot of the last stripe on the page.
+  async cautionStripeRows(rows: number[], columns: number): Promise<string[][]> {
+    const png = await this.page.getByTestId('caution-stripe').last().screenshot();
+    const points: PixelPoint[] = rows.flatMap((fromTop) =>
+      Array.from({ length: columns }, (_, fromLeft) => ({ fromLeft, fromTop })),
+    );
+    const flat = await this.readPixels(png.toString('base64'), points, null);
+    return rows.map((_, i) => flat.slice(i * columns, (i + 1) * columns));
+  }
+
+  async cautionStripeCrop(): Promise<Buffer> {
+    return this.page.getByTestId('caution-stripe').last().screenshot();
+  }
+
+  // Every <link rel="preload"> of the document, as the browser resolved it.
+  async preloadLinks() {
+    return this.page.locator('link[rel="preload"]').evaluateAll((els) =>
+      els.map((e) => {
+        const link = e as HTMLLinkElement;
+        return {
+          as: link.getAttribute('as'),
+          type: link.getAttribute('type'),
+          crossorigin: link.hasAttribute('crossorigin'),
+          href: link.href,
+          inHead: link.parentElement === document.head,
+        };
+      }),
+    );
+  }
+
+  // Font families of every declared font face (style sheets and the font set), as written.
+  async declaredFontFamilies(): Promise<string[]> {
+    return this.page.evaluate(() => {
+      const unquote = (v: string) => v.trim().replace(/^["']|["']$/g, '');
+      const families = new Set<string>();
+      for (const face of document.fonts) families.add(unquote(face.family));
+      for (const sheet of [...document.styleSheets]) {
+        let rules: CSSRule[];
+        try {
+          rules = [...sheet.cssRules];
+        } catch {
+          continue;
+        }
+        for (const rule of rules) {
+          if (rule instanceof CSSFontFaceRule) families.add(unquote(rule.style.getPropertyValue('font-family')));
+        }
+      }
+      return [...families];
+    });
+  }
+
+  // Rendered elements (and the root) whose computed font family names this family, case-insensitive.
+  async elementsNamingFont(family: string): Promise<string[]> {
+    return this.page.evaluate((wanted) => {
+      const found: string[] = [];
+      for (const el of [document.documentElement, ...document.querySelectorAll('*')]) {
+        if (getComputedStyle(el).fontFamily.toLowerCase().includes(wanted.toLowerCase())) {
+          found.push(el.getAttribute('data-testid') ?? el.tagName.toLowerCase());
+        }
+      }
+      return found;
+    }, family);
+  }
+
+  requestUrls(): string[] {
+    return this.requests.map((r) => r.url);
+  }
+
+  // Rendered elements, with their ::before and ::after, whose computed background image is not `none`.
+  async backgroundImageCensus(): Promise<string[]> {
+    return this.page.evaluate(() => {
+      const found: string[] = [];
+      for (const el of [document.documentElement, ...document.querySelectorAll('*')]) {
+        if (el !== document.documentElement && el.getClientRects().length === 0) continue;
+        const name = el.getAttribute('data-testid') ?? el.tagName.toLowerCase();
+        if (getComputedStyle(el).backgroundImage !== 'none') found.push(name);
+        for (const pseudo of ['::before', '::after']) {
+          const cs = getComputedStyle(el, pseudo);
+          if (cs.content !== 'none' && cs.content !== 'normal' && cs.backgroundImage !== 'none') {
+            found.push(`${name}${pseudo}`);
+          }
+        }
+      }
+      return found;
     });
   }
 
@@ -1430,32 +1773,37 @@ export class BrowserDriver {
 
   // ---- budget and bans --------------------------------------------------------------------------
 
-  async elementsUsingColour(colour: string): Promise<string[]> {
-    return this.page.evaluate((target) => {
-      const props = [
-        'color',
-        'backgroundColor',
-        'borderTopColor',
-        'borderRightColor',
-        'borderBottomColor',
-        'borderLeftColor',
-        'outlineColor',
-        'textDecorationColor',
-      ] as const;
-      const found: string[] = [];
-      for (const el of document.body.querySelectorAll('*')) {
-        if (el.getClientRects().length === 0) continue;
-        if (el.closest('[data-testid="running-text"] a')) continue;
-        const cs = getComputedStyle(el);
-        if (props.some((p) => cs[p] === target)) found.push(el.getAttribute('data-testid') ?? el.tagName.toLowerCase());
-      }
-      return found;
-    }, colour);
+  // Running-text links are exempt only from the signal budget (README, Links and focus), so the exemption is opt-in.
+  async elementsUsingColour(colour: string, exemptRunningTextLinks = false): Promise<string[]> {
+    return this.page.evaluate(
+      ([target, exempt]) => {
+        const props = [
+          'color',
+          'backgroundColor',
+          'borderTopColor',
+          'borderRightColor',
+          'borderBottomColor',
+          'borderLeftColor',
+          'outlineColor',
+          'textDecorationColor',
+        ] as const;
+        const found: string[] = [];
+        for (const el of document.body.querySelectorAll('*')) {
+          if (el.getClientRects().length === 0) continue;
+          if (exempt && el.closest('[data-testid="running-text"] a')) continue;
+          const cs = getComputedStyle(el);
+          if (props.some((p) => cs[p] === target))
+            found.push(el.getAttribute('data-testid') ?? el.tagName.toLowerCase());
+        }
+        return found;
+      },
+      [colour, exemptRunningTextLinks] as const,
+    );
   }
 
   async designViolations() {
     return this.page.evaluate(() => {
-      const banned = ['inter', 'roboto', 'poppins', 'space grotesk', 'montserrat'];
+      const banned = ['inter', 'roboto', 'poppins', 'space grotesk', 'montserrat', 'orbitron'];
       const out = {
         shadows: [] as string[],
         gradients: [] as string[],
@@ -1474,9 +1822,7 @@ export class BrowserDriver {
           cs.borderBottomLeftRadius,
           cs.borderBottomRightRadius,
         ];
-        const isCode = el.tagName === 'PRE' && !!el.closest('[data-testid="code-block"]');
-        const expected = isCode ? '2px' : '0px';
-        if (radii.some((r) => r !== expected)) out.radii.push(`${name}: ${radii.join(' ')}`);
+        if (radii.some((r) => r !== '0px')) out.radii.push(`${name}: ${radii.join(' ')}`);
         const families = cs.fontFamily
           .toLowerCase()
           .split(',')

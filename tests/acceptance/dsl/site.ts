@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import {
   BrowserDriver,
   type ColourScheme,
+  type PixelPoint,
   type ToggleAudit,
   type ToggleLook,
   type TogglePlacement,
@@ -16,7 +17,7 @@ import { blogPath, expectedPostPath, publishedPosts, type Post } from './content
 import { emptyBuildExists, EMPTY_SITE_ORIGIN, serveEmptyBuild } from '../driver/empty-site';
 
 export { palette };
-export type { Palette, Theme, ColourScheme, ToggleAudit, ToggleLook, TogglePlacement };
+export type { Palette, Theme, ColourScheme, PixelPoint, ToggleAudit, ToggleLook, TogglePlacement };
 
 type Lang = 'es' | 'en';
 
@@ -89,7 +90,7 @@ export function viewNamed(name: string): View {
 export type TextKind =
   'body paragraph' | 'post title' | 'page title' | 'section heading' | 'kicker' | 'navigation item';
 
-export type FontSystem = 'Newsreader' | 'IBM Plex Mono';
+export type FontSystem = 'Chakra Petch' | 'IBM Plex Sans' | 'IBM Plex Mono';
 
 export class Site {
   private readonly driver: BrowserDriver;
@@ -404,12 +405,96 @@ export class Site {
 
   // ---- headers ------------------------------------------------------------------------------
 
-  signatureRules() {
-    return this.driver.signatureRules();
+  // The kicker tags on the page: box, fill, corners and the kicker each one holds, with its type.
+  kickerTags() {
+    return this.driver.kickerTags();
   }
 
+  // How many elements carry this test hook (for example the retired `signature-rule`).
+  countOf(hook: string) {
+    return this.driver.elementCount(hook);
+  }
+
+  // How the kicker tag and the page title sit: null when the page lacks either.
   headerStack() {
     return this.driver.headerStack();
+  }
+
+  // The header (banner landmark) with its home link, the unit tag and the wordmark.
+  siteHeader() {
+    return this.driver.siteHeader();
+  }
+
+  // Colour of single pixels of the unit tag or of the first kicker tag, as a visitor sees them.
+  unitTagPixels(points: PixelPoint[]) {
+    return this.driver.pixelsOf('unit-tag', points);
+  }
+
+  kickerTagPixels(points: PixelPoint[]) {
+    return this.driver.pixelsOf('kicker-tag', points);
+  }
+
+  // Moves through the page with Tab until the header home link has focus. False if it never does.
+  tabToSiteHome() {
+    return this.driver.tabUntilTestIdFocused('site-home');
+  }
+
+  // The clip-path of the header home link and of each of its ancestors.
+  clipPathsAroundSiteHome() {
+    return this.driver.clipPathsAlong('site-home');
+  }
+
+  // Colour of the pixel 1px inside each outer corner of the focus outline of the focused element.
+  focusOutlineCorners() {
+    return this.driver.focusOutlineCorners();
+  }
+
+  // ---- caution stripe -----------------------------------------------------------------------
+
+  // Scrolls to the foot of the page and reads the stripe there; `stripe` is null when there is none.
+  cautionStripe() {
+    return this.driver.cautionStripe();
+  }
+
+  cautionStripeImage() {
+    return this.driver.cautionStripeImage();
+  }
+
+  // The stripe's pixel colours at these rows (from its top), over the first `columns` columns (from its left).
+  cautionStripeRows(rows: number[], columns: number) {
+    return this.driver.cautionStripeRows(rows, columns);
+  }
+
+  cautionStripeCrop() {
+    return this.driver.cautionStripeCrop();
+  }
+
+  // Elements (with their ::before and ::after) that show an image as background.
+  backgroundImageCensus() {
+    return this.driver.backgroundImageCensus();
+  }
+
+  // Rendered elements that use this colour in any colour property, leaving out running-text links.
+  // Every element using this colour in any colour property, running-text links included.
+  elementsUsingColour(colour: string) {
+    return this.driver.elementsUsingColour(colour);
+  }
+
+  // The <link rel="preload"> elements of the open page.
+  preloadLinks() {
+    return this.driver.preloadLinks();
+  }
+
+  declaredFontFamilies() {
+    return this.driver.declaredFontFamilies();
+  }
+
+  elementsNamingFont(family: string) {
+    return this.driver.elementsNamingFont(family);
+  }
+
+  requestedUrls() {
+    return this.driver.requestUrls();
   }
 
   kickerText() {
@@ -594,7 +679,8 @@ export class Site {
 
   // Rendered elements, other than running-text links, that use the given theme's signal colour.
   elementsUsingSignal(theme: Theme) {
-    return this.driver.elementsUsingColour(palette(theme).signal);
+    // Running-text links are exempt from the signal budget, and only from it.
+    return this.driver.elementsUsingColour(palette(theme).signal, true);
   }
 
   designViolations() {

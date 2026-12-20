@@ -11,10 +11,11 @@ const { title, variant, kicker, titleTestId } = Astro.props;
 ---
 
 <div class="page-header">
-  <span class="signature-rule" data-testid="signature-rule" aria-hidden="true"></span>
-  <p class="label kicker" data-testid="kicker">
-    {kicker ?? <slot name="kicker" />}
-  </p>
+  <div class="kicker-tag" data-testid="kicker-tag">
+    <p class="label kicker" data-testid="kicker">
+      {kicker ?? <slot name="kicker" />}
+    </p>
+  </div>
   <h1 class={variant === 'post' ? 'display post-title' : 'h1'} data-testid={titleTestId}>
     {title}
   </h1>

@@ -417,8 +417,8 @@ test('AC-005-7: the toggle uses no signal, icon, image, emoji, shadow, gradient 
           expect(el.radii, `${where}: ${el.name} corners`).toEqual(['0px', '0px', '0px', '0px']);
           expect(el.generatedContent, `${where}: ${el.name} generated content`).toEqual([]);
         }
-        // And the signature rule is still the only element counting toward the red budget
-        expect(await site.elementsUsingSignal(shownTheme), `${where}: red budget`).toEqual(['signature-rule']);
+        // And the kicker tag is still the only element counting toward the red budget
+        expect(await site.elementsUsingSignal(shownTheme), `${where}: red budget`).toEqual(['kicker-tag']);
         // And it holds no image-like element and no text but the letters of the two words
         expect(audit.forbiddenElements, `${where}: img, svg, picture, canvas or object`).toBe(0);
         const words = WORDS[view.lang];
