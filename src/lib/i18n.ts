@@ -42,6 +42,11 @@ const UI = {
     'lang.switch': 'English',
     'home.title': 'Rodrigo Adones',
     'home.latest': 'Últimos artículos',
+    'home.kicker': 'Engineering · Plataforma · Delivery',
+    'home.headline': 'Convierto la velocidad de la IA en delivery de equipo',
+    'home.lede':
+      'Lidero equipos de ingeniería en plataformas de comercio, pagos y movilidad en Latinoamérica. Escribo sobre cómo medir y mejorar el delivery cuando la IA ya escribe buena parte del código.',
+    'home.allPosts': 'Ver todos los artículos →',
     'blog.title': 'Blog',
     'blog.empty': 'Todavía no hay artículos.',
     'about.title': 'Sobre mí',
@@ -61,6 +66,11 @@ const UI = {
     'lang.switch': 'Español',
     'home.title': 'Rodrigo Adones',
     'home.latest': 'Latest posts',
+    'home.kicker': 'Engineering · Platform · Delivery',
+    'home.headline': 'I turn AI speed into team delivery',
+    'home.lede':
+      'I lead engineering teams on commerce, payments and mobility platforms across Latin America. I write about measuring and improving delivery now that AI writes much of the code.',
+    'home.allPosts': 'See all articles →',
     'blog.title': 'Blog',
     'blog.empty': 'No posts yet.',
     'about.title': 'About',

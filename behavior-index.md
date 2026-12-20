@@ -22,7 +22,7 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-002-10 | the theme toggle is a named, keyboard-operable button that reports its pressed state | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-11 | when device storage is refused the toggle still works on the page and nothing is remembered | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-12 | every header has one kicker tag directly above the title | `tests/acceptance/F-002-design-system.spec.ts` |
-| AC-002-13 | kickers read the site name on pages and the date and pillar on posts | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-13 | kickers read the site name on pages other than home and the date and pillar on posts | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-14 | code blocks follow the design system code style with a language label | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-15 | links follow the Links and focus rules of the design system | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-16 | fonts come from the site origin and nothing is requested from a third party | `tests/acceptance/F-002-design-system.spec.ts` |
@@ -76,3 +76,8 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-008-11 | one caution stripe ends every page, hidden from assistive technology and the same in both themes | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
 | AC-008-12 | no rounded corner, shadow, gradient, banned font or background image but the stripe | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
 | AC-008-13 | the theme mechanism and the toggle work as before, with the v2 palettes | `tests/acceptance/F-008-spec-sheet-look.spec.ts` |
+| AC-009-1 | the home kicker tag reads the three pillars and stays the only red element | `tests/acceptance/F-009-home-intro.spec.ts` |
+| AC-009-2 | the home page title is the headline of the page language, in h1 type | `tests/acceptance/F-009-home-intro.spec.ts` |
+| AC-009-3 | a lede in lede type and ink-muted sits directly under the home title | `tests/acceptance/F-009-home-intro.spec.ts` |
+| AC-009-4 | the home link to the blog reads | `tests/acceptance/F-009-home-intro.spec.ts` |
+| AC-009-5 | the home page shows the name only in the header wordmark, and its document title is the name | `tests/acceptance/F-009-home-intro.spec.ts` |

@@ -20,12 +20,18 @@ const latest = publishedPosts(await getCollection('blog'), locale).slice(0, 3);
   title={t(locale, 'home.title')}
   alternatePath={routeFor('home', otherLocale(locale))}
 >
-  <PageHeader variant="page" kicker={t(locale, 'kicker.site')} title={t(locale, 'home.title')} />
+  <!-- The name lives in the header wordmark only; home.title stays the document <title> (Base.astro). -->
+  <PageHeader
+    variant="page"
+    kicker={t(locale, 'home.kicker')}
+    title={t(locale, 'home.headline')}
+    lede={t(locale, 'home.lede')}
+  />
   <section>
     <h2 class="h2">{t(locale, 'home.latest')}</h2>
     <PostList locale={locale} posts={latest} />
     <a class="label nav-link" href={routeFor('blog', locale)} data-testid="blog-link">
-      {t(locale, 'nav.blog')}
+      {t(locale, 'home.allPosts')}
     </a>
   </section>
 </Base>

@@ -2,7 +2,16 @@ import { expect, test } from '@playwright/test';
 import { BuiltSite } from './dsl/built-site';
 import { RENDERING_FIXTURES, expectedKicker, postAtPath } from './dsl/content';
 import { pixelToken, toRgb } from './dsl/palette';
-import { EVERY_VIEW, Site, palette, type PixelPoint, type Theme, type View } from './dsl/site';
+import {
+  EVERY_VIEW,
+  HOME_KICKERS,
+  Site,
+  isHomeView,
+  palette,
+  type PixelPoint,
+  type Theme,
+  type View,
+} from './dsl/site';
 
 const THEMES: Theme[] = ['paper', 'ink'];
 const WIDTHS = [1280, 390] as const;
@@ -487,7 +496,11 @@ test('AC-008-9: every header has one kicker tag, with the kicker, directly above
         // And its kicker reads as before the migration
         const post = view.kind === 'post' ? postAtPath(view.path!) : undefined;
         if (view.kind === 'post') expect(post, `${where}: post in the catalogue`).toBeDefined();
-        const expectedText = post ? expectedKicker(post) : 'RODRIGOADONES.COM';
+        const expectedText = post
+          ? expectedKicker(post)
+          : isHomeView(view)
+            ? HOME_KICKERS[view.lang]
+            : 'RODRIGOADONES.COM';
         expect(tag.kickerText, `${where}: kicker`).toBe(expectedText);
         // And the tag is signal, with on-signal label text
         expect(tag.background, `${where}: tag fill`).toBe(p.signal);
