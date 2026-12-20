@@ -1,8 +1,8 @@
 ---
 id: F-008
 tier: T1
-status: in-progress
-phase: review
+status: done
+phase: closed
 triggers: []
 flag: null
 links:
@@ -387,3 +387,4 @@ Not needed (T1).
   - Follow-up A (medium): AC-008-9 checks the kicker paragraph's colour, not the post date's `<time>` child. Today the date is `on-signal` (`.kicker time { color: inherit }`), but removing that rule would leave the date `ink-muted` on the red tag unnoticed. Check the rendered date's computed colour too.
   - Follow-up B (medium): the English 404 structural-only check, as recorded after the first review.
   - Follow-up C (low): the long-tag fixtures are selected by a slug substring with an exact count of four. Match the two fixture paths exactly, so a real post with a similar slug cannot be caught by it.
+- 2026-12-20: owner set F-008 to done after PR #24 (merge 6681de8) was merged. Still open, none blocking: the three test-strength follow-ups from the two Codex reviews (the post date's colour inside the kicker tag, the English 404 checked only structurally, the long-tag fixtures matched by slug substring); the favicon redraw as the v2 mark (T0, drawn files from the owner); and F-009, the post spec sheet.
