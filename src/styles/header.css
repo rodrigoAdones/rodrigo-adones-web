@@ -1,20 +1,28 @@
-/* Page and post headers: signature rule, label kicker, title (README, Layout). */
+/* Page and post headers: kicker tag, then the title (README, Shape and Layout). The tag is a `signal` box with a
+   `chamfer-sm` top-right cut, made with clip-path on this inner box only (F-008 ASSUMPTION-3). It fits its text. */
 .page-header {
   margin-block-end: var(--space-8);
 }
 
-.signature-rule {
+.kicker-tag {
   display: block;
-  inline-size: 48px;
-  block-size: var(--signature-rule);
-  margin-block-end: var(--space-2);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-block-end: var(--space-1);
+  padding: var(--space-1) var(--space-2);
   background-color: var(--signal);
-  border-radius: var(--radius-0);
+  color: var(--on-signal);
+  clip-path: polygon(0 0, calc(100% - var(--chamfer-sm)) 0, 100% var(--chamfer-sm), 100% 100%, 0 100%);
 }
 
 .kicker {
-  margin: 0 0 var(--space-1);
-  color: var(--ink-muted);
+  margin: 0;
+  color: var(--on-signal);
+}
+
+/* The date in a post kicker is a <time>, which is ink-muted elsewhere. On the tag it takes the tag's text colour. */
+.kicker time {
+  color: inherit;
 }
 
 .page-header h1 {

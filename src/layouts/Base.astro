@@ -46,7 +46,7 @@ const pageTitle = title === t(locale, 'home.title') ? title : `${title} · Rodri
         }
       </style>
     </noscript>
-    <link rel="preload" href="/fonts/newsreader-latin-variable-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <title>{pageTitle}</title>
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -58,6 +58,14 @@ const pageTitle = title === t(locale, 'home.title') ? title : `${title} · Rodri
   </head>
   <body class="body">
     <header class="site-header">
+      <a class="site-home" href={routeFor('home', locale)} data-testid="site-home">
+        <span class="unit-tag unit" data-testid="unit-tag" aria-hidden="true">
+          {t(locale, 'brand.unit')}
+        </span>
+        <span class="wordmark" data-testid="wordmark">
+          {t(locale, 'brand.name')}
+        </span>
+      </a>
       <nav class="site-nav" aria-label={t(locale, 'nav.label')}>
         <a
           class:list={['label', 'nav-link', { 'is-active': state('home').active }]}
@@ -89,5 +97,6 @@ const pageTitle = title === t(locale, 'home.title') ? title : `${title} · Rodri
     <main>
       <slot />
     </main>
+    <div class="caution-stripe" data-testid="caution-stripe" aria-hidden="true"></div>
   </body>
 </html>

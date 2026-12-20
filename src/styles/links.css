@@ -23,7 +23,7 @@
   color: var(--ink);
 }
 
-/* Post lists: titles keep the serif type in ink, underlined, unchanged on hover (DECISION-5). */
+/* Post lists: titles keep the reading type (IBM Plex Sans) in ink, underlined, unchanged on hover (DECISION-5). */
 .post-list {
   margin: 0;
   padding: 0;

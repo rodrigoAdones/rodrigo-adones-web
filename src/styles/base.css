@@ -32,7 +32,7 @@ body {
   .post-title {
     font-size: 40px;
     line-height: 46px;
-    font-weight: 500;
+    font-weight: 600;
     letter-spacing: normal;
   }
 }
@@ -46,10 +46,10 @@ time {
    the design-system tokens (ASSUMPTION-26, like the post title above). Keep it in sync with `.h2`. */
 .prose h2 {
   margin: var(--space-8) 0 var(--space-4);
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: 28px;
   line-height: 34px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* Inline Markdown code cannot take the `.code` class either, so this restates the `.code` values from the
