@@ -131,8 +131,8 @@ test('AC-007-3: a build with no published post shows the empty state on the blog
         const where = `${lang} in ${theme}`;
         // When a visitor opens the blog index
         await site.visitBlog(lang);
-        // Then its header is as on any page: one signature rule, the kicker and the title "Blog"
-        expect((await site.signatureRules()).length, `${where}: blog index signature rules`).toBe(1);
+        // Then its header is as on any page: one kicker tag, the kicker and the title "Blog"
+        expect((await site.kickerTags()).length, `${where}: blog index kicker tags`).toBe(1);
         expect(await site.kickerText(), `${where}: blog index kicker`).toBe('RODRIGOADONES.COM');
         expect(await site.title(), `${where}: blog index title`).toBe('Blog');
         // And it shows the empty paragraph, in the body style, with no post list and no post link
@@ -141,33 +141,33 @@ test('AC-007-3: a build with no published post shows the empty state on the blog
           paragraphs.map((t) => t.text),
           `${where}: blog index paragraphs`,
         ).toEqual([EMPTY_PARAGRAPH[lang]]);
-        expect(paragraphs[0].fontFamily.replace(/"/g, ''), `${where}: family`).toMatch(/^Newsreader/);
-        expect(paragraphs[0].fontSize, `${where}: size`).toBe('19px');
-        expect(paragraphs[0].lineHeight, `${where}: line height`).toBe('30px');
+        expect(paragraphs[0].fontFamily.replace(/"/g, ''), `${where}: family`).toMatch(/^IBM Plex Sans/);
+        expect(paragraphs[0].fontSize, `${where}: size`).toBe('18px');
+        expect(paragraphs[0].lineHeight, `${where}: line height`).toBe('29px');
         expect(paragraphs[0].fontWeight, `${where}: weight`).toBe('400');
         expect(await site.listElementsInMainContent(), `${where}: blog index list elements`).toBe(0);
         expect(await site.listedPostTitles(), `${where}: blog index post links`).toEqual([]);
         expect(await site.postLinkTargetsInMainContent(), `${where}: blog index post targets`).toEqual([]);
         // And the language switch leads to the other language's blog index
         expect(await site.languageSwitchTarget(), `${where}: language switch`).toBe(blogPath(otherLanguage(lang)));
-        // And the signature rule is the only element that counts toward the signal budget
-        expect(await site.elementsUsingSignal(theme), `${where}: blog index signal budget`).toEqual(['signature-rule']);
-        expect((await site.signatureRules())[0].background, `${where}: rule colour`).toBe(p.signal);
+        // And the kicker tag is the only element that counts toward the signal budget
+        expect(await site.elementsUsingSignal(theme), `${where}: blog index signal budget`).toEqual(['kicker-tag']);
+        expect((await site.kickerTags())[0].background, `${where}: kicker tag colour`).toBe(p.signal);
 
         // When the visitor opens the home page
         await site.visitHome(lang);
         // Then the latest-posts heading is followed by the same paragraph, with no post link
         const homeParagraph = await site.paragraphAfterHeading(LATEST_HEADING[lang]);
         expect(homeParagraph?.text, `${where}: home paragraph`).toBe(EMPTY_PARAGRAPH[lang]);
-        expect(homeParagraph?.fontFamily.replace(/"/g, ''), `${where}: home family`).toMatch(/^Newsreader/);
-        expect(homeParagraph?.fontSize, `${where}: home size`).toBe('19px');
-        expect(homeParagraph?.lineHeight, `${where}: home line height`).toBe('30px');
+        expect(homeParagraph?.fontFamily.replace(/"/g, ''), `${where}: home family`).toMatch(/^IBM Plex Sans/);
+        expect(homeParagraph?.fontSize, `${where}: home size`).toBe('18px');
+        expect(homeParagraph?.lineHeight, `${where}: home line height`).toBe('29px');
         expect(homeParagraph?.fontWeight, `${where}: home weight`).toBe('400');
         expect(await site.listedPostTitles(), `${where}: home post links`).toEqual([]);
         expect(await site.postLinkTargetsInMainContent(), `${where}: home post targets`).toEqual([]);
         // And the link to the blog is present
         expect(await site.blogLinkTarget(), `${where}: home blog link`).toBe(blogPath(lang));
-        expect(await site.elementsUsingSignal(theme), `${where}: home signal budget`).toEqual(['signature-rule']);
+        expect(await site.elementsUsingSignal(theme), `${where}: home signal budget`).toEqual(['kicker-tag']);
       }
     }
   } finally {
