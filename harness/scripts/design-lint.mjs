@@ -10,9 +10,9 @@ const errors = [];
 const report = (file, line, msg) => errors.push(`${relative(root, file)}:${line} ${msg}`);
 
 // Fonts the design system bans by name.
-const BANNED_FONTS = ['Inter', 'Roboto', 'Poppins', 'Space Grotesk', 'Montserrat'];
+const BANNED_FONTS = ['Inter', 'Roboto', 'Poppins', 'Space Grotesk', 'Montserrat', 'Orbitron'];
 // The only literal family names allowed, and only as the `font-family` descriptor of an @font-face rule.
-const SELF_HOSTED_FAMILIES = ['Newsreader', 'IBM Plex Mono'];
+const SELF_HOSTED_FAMILIES = ['Chakra Petch', 'IBM Plex Sans', 'IBM Plex Mono'];
 
 const STYLE_RULES = [
   [/#[0-9a-fA-F]{3,8}\b/, 'literal colour: use a colour token, e.g. var(--ink)'],
@@ -23,8 +23,8 @@ const STYLE_RULES = [
     'shadows are not part of the design system: separate with a hairline rule',
   ],
   [
-    /border-radius\s*:(?!\s*(?:0\b|var\(--radius-(?:0|sm|full)\)))/,
-    'radius must be 0 or var(--radius-sm|--radius-full)',
+    /border-radius\s*:(?!\s*(?:0\b|var\(--radius-(?:0|full)\)))/,
+    'radius must be 0, var(--radius-0) or var(--radius-full): corners are square or chamfered',
   ],
   [new RegExp(`\\b(?:${BANNED_FONTS.join('|')})\\b`), 'banned font family'],
 ];
@@ -100,7 +100,7 @@ function checkFontFamilies(file, css, offsetLine) {
     const m = decl.text.match(/^font-family\s*:\s*([\s\S]*)$/i);
     if (!m) continue;
     const value = m[1].replace(/\s*!important\s*$/i, '').trim();
-    if (/^(?:var\(--font-(?:serif|mono)\)|inherit)$/.test(value)) continue;
+    if (/^(?:var\(--font-(?:display|sans|mono)\)|inherit)$/.test(value)) continue;
     const literal = value.match(/^(['"])(.+)\1$/);
     if (decl.inFontFace && literal && SELF_HOSTED_FAMILIES.includes(literal[2])) continue;
     report(
@@ -108,7 +108,7 @@ function checkFontFamilies(file, css, offsetLine) {
       offsetLine + decl.line,
       decl.inFontFace
         ? `@font-face family must be exactly one of: ${SELF_HOSTED_FAMILIES.map((f) => `"${f}"`).join(', ')}`
-        : 'font-family must be var(--font-serif) or var(--font-mono)',
+        : 'font-family must be var(--font-display), var(--font-sans) or var(--font-mono)',
     );
   }
 }
