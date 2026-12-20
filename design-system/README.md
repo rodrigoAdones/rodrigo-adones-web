@@ -98,7 +98,7 @@ Test every decision against these four. If a choice fails one, drop it.
 
 There is no logo beyond the unit tag. The wordmark is "Rodrigo Adones" in Chakra Petch 600 in `ink` (or `on-navy`), always preceded by the `RA-01` unit tag.
 
-The one drawn mark is the **favicon**: the unit tag reduced to an icon. A `navy` square with its top-right corner chamfered, "RA" in Chakra Petch 700 in `on-navy`, and the chamfer cut filled with a small `signal` triangle. It is used only as the site's icon, never inside a page.
+The one drawn mark is the **favicon**: the unit tag reduced to an icon. A `navy` square with its top-right corner chamfered, "R" in Chakra Petch 700 in `on-navy`, and the chamfer cut filled with a small `signal` triangle. It is used only as the site's icon, never inside a page.
 
 - **Where:** browser tab, bookmarks, home-screen and app icons (`favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`). Not in the header, footer, posts, slides, carousels or OG images: those use the unit tag and the wordmark in type.
 - **Colours:** the light theme's `navy`, `on-navy` and `signal`. In dark mode `favicon.svg` uses the dark theme's values. The PNG and ICO files use the light version only.
