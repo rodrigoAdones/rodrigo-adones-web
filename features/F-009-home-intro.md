@@ -1,8 +1,8 @@
 ---
 id: F-009
 tier: T1
-status: review
-phase: review
+status: done
+phase: closed
 triggers: []
 flag: null
 links:
@@ -180,3 +180,4 @@ Not needed (T1).
 - 2026-12-20: **implementing phase (implementer).** TI1 and TI2 done; no source change.
   - **TI1:** reviewed the branch source against the doc and AGENTS.md. Strings are in `src/lib/i18n.ts` (both locales, literals match the doc); `PageHeader.astro` and `HomePage.astro` only present; `home.title` stays the `Base` title; `.page-lede` uses `--space-4` and `--ink-muted` tokens only, and the `lede` class comes from `tokens.css`; no new JS. Nothing to fix. `pnpm verify` (77/77 acceptance) and `red-first.mjs main` were confirmed by the coordinator.
   - **TI2:** `pnpm build` and `node .claude/skills/verify/screenshots.mjs / /en/` (outside the sandbox, which blocks port binding): "All 8 views loaded cleanly". Opened `/` and `/en/` in paper and ink at 1280px and 390px: one red element (the kicker tag), h1 in Chakra Petch, lede in muted IBM Plex Sans and aligned with the h1, the name only in the header wordmark, "Ver todos los artículos →" / "See all articles →" in label style, nothing overlapping or overflowing at 390px. The other language and the theme change served as the "should look wrong if broken" check.
+- 2026-12-20: owner set F-009 to done after PR #26 (merge cd76f4d) was merged. Still open, none blocking: ASSUMPTION-1 (the Spanish kicker mixes languages; the alternative is "Ingeniería · Plataforma · Delivery"), and the other pages' "<title> · Rodrigo Adones" document title format has no test.
