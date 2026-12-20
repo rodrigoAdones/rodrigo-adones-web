@@ -2,12 +2,13 @@
 title: AI won't speed up your delivery if you don't look at the whole flow
 description: AI makes writing code faster, but software doesn't reach production any sooner while the bottlenecks stay in design and validation.
 pubDate: 2026-12-17
+updatedDate: 2026-12-20
 lang: en
 translationKey: la-ia-no-acelera-tu-delivery
 tags: [delivery, ai]
 ---
 
-With assistants and agents, writing code got much faster. There are more pull requests and more tasks closed (if you don't believe me, ask the poor folks at GitHub). But that doesn't mean software reaches production any sooner.
+With assistants and agents, writing code got much faster. There are more pull requests and more tasks closed (if you don't believe me, look at how the GitHub team is suffering). But that doesn't mean software reaches production any sooner.
 
 ## More PRs isn't more delivery
 
@@ -19,7 +20,7 @@ The [2025 DORA report](https://cloud.google.com/blog/products/ai-machine-learnin
 
 What I see as an engineering manager: the bottleneck moved. If writing code is no longer the slow part, the slow part became everything around it.
 
-That's what I see in my teams. Code generation got faster, but the bottlenecks are still there, because of how the flow is structured. At the start, when the tech lead/architect designs the solution before anyone writes a line. And at the end, in validation: the developer's own and QA's. AI sped up the middle stretch, and the change still waits at both ends.
+That's what I see in my teams. Code generation got faster, but the bottlenecks are still there, because of how the flow is structured. At the start, when the solution is designed, before anyone writes a line. And at the end, in validation: the developer's own and QA's. AI sped up the middle stretch, and the change still waits at both ends.
 
 ## Measuring it with DORA
 
@@ -35,11 +36,11 @@ Just one detail: DORA's lead time starts at the commit, so design time doesn't s
 
 ## What I'd do differently
 
-On design, it depends a lot on the project's context. Something I keep seeing in my teams: first, classify each feature's complexity. That way you don't fall into a habit of spec-driven development, writing documentation for documentation's sake on every feature. In a healthy, well-documented project, design can be handed to AI too, with the tech lead as a validation check.
+It's not about rushing off to build and burning tokens. Planning is essential, but I'd start by classifying the complexity of each new piece of work and approaching it in its own context. The industry has no silver bullets, and each case has to be handled on its own terms: not SDD (spec-driven development) for everything, nor indiscriminate vibe coding. Some requirements will need more planning time and some less, and the simplest ones can be solved by an agent on its own.
 
-On QA, AI can help as well: generating better, more robust tests that give you confidence in what it delivers, even letting it behave like a user of the platform/app.
+On validation, AI can generate better and more robust tests every time, tests that give you confidence in what's being delivered, and even behave like a user of the platform/app.
 
-But underneath it all is trust. Part of a leader's job is engaging the team so they trust what AI delivers more, working on how the agents work, the harness and the validations.
+But to get there, there's a matter of trust. Part of a leader's job is getting the team to trust what AI delivers. I'm not talking about blind trust, but about working on the agents, the guardrails and the validations, so the team can keep control over the quality of what gets delivered.
 
 AI pays off when it improves the whole path to production, not just the part where code gets written.
 
