@@ -6,3 +6,4 @@ playwright-report
 test-results
 behavior-index.md
 design-system
+.claude/settings.local.json
