@@ -4,10 +4,12 @@ interface Props {
   variant: 'page' | 'post';
   // Plain-text kicker; posts pass the named slot "kicker" instead, to mark up the date.
   kicker?: string;
+  // Optional lede under the title (README, Typography: `lede` in `ink-muted`).
+  lede?: string;
   titleTestId?: string;
 }
 
-const { title, variant, kicker, titleTestId } = Astro.props;
+const { title, variant, kicker, lede, titleTestId } = Astro.props;
 ---
 
 <div class="page-header">
@@ -19,4 +21,9 @@ const { title, variant, kicker, titleTestId } = Astro.props;
   <h1 class={variant === 'post' ? 'display post-title' : 'h1'} data-testid={titleTestId}>
     {title}
   </h1>
+  {lede && (
+    <p class="lede page-lede" data-testid="lede">
+      {lede}
+    </p>
+  )}
 </div>

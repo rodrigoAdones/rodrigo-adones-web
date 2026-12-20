@@ -30,3 +30,9 @@
 .page-header h1 {
   margin: 0;
 }
+
+/* The lede under a page title (README, Typography: `lede` in `ink-muted`). */
+.page-lede {
+  margin: var(--space-4) 0 0;
+  color: var(--ink-muted);
+}
