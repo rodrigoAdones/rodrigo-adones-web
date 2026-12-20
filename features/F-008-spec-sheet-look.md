@@ -2,7 +2,7 @@
 id: F-008
 tier: T1
 status: in-progress
-phase: review
+phase: implementing
 triggers: []
 flag: null
 links:
@@ -372,3 +372,13 @@ Not needed (T1).
 - 2026-12-20: **back to `phase: tests` for two test faults** found by the implementer and confirmed by the coordinator: `metadataColours()` counts the `<time>` inside the kicker tag (it must be `on-signal`, AC-008-9), and AC-008-3 checks the keyword token `const`, which is weight 500 under ADR 0002. Returns to `phase: implementing` once fixed.
 - 2026-12-20: **test-author (fixes).** `metadataColours()` now also leaves out `<time>` elements inside the kicker tag (their text is `on-signal`, AC-008-9). AC-008-3 checks the `code` type on the plain identifier `leadTime` from the rendering fixture instead of the keyword `const` (weight 500 under ADR 0002). Back to `phase: implementing`.
 - 2026-12-20: **TI6 done (coordinator).** `pnpm verify` exits 0: 106 unit tests, feature docs, contracts, traceability, 72/72 acceptance, mutation and the high-level audit. `grep -ri newsreader src public` returns nothing; in `tests/` the only matches are the F-008 negative assertions that Newsreader is absent, which is intended. Screenshots: `reports/verify/` (16 PNGs: home, sobre-mi, blog, one post; paper and ink; 1280px and 390px). Phase moved to `review`.
+- 2026-12-20: **Codex review** (`reports/review/F-008.md`): approve with changes; no high, three medium, one low. Owner decision (Rodrigo): fix findings 1, 3 and 4 now; record finding 2 as a follow-up. Back to `phase: tests`.
+  - Finding 1 (medium): at 390px a long first tag makes the kicker tag wrap and fill the text column (AC-008-9). Test-author adds a fixture post with a long first tag; implementer caps the tag width.
+  - Finding 3 (medium): AC-008-11 passes with a solid `#14171c` rectangle. Test-author samples both bands and the 45° repeat.
+  - Finding 4 (low): the colour reader skips running-text links for every colour, though the exemption is only for `signal`. Test-author limits it to the signal check.
+  - Finding 2 (medium), **follow-up, not fixed in F-008**: the English 404 (`en/404.html`) is checked structurally only, because the preview server cannot serve it; a missing stylesheet there would pass. Follow-up: serve the built `en/404.html` at a same-origin test URL and add it to the shared view checks.
+- 2026-12-20: **test-author (review findings 1, 3, 4).** Back to `phase: implementing`.
+  - **Finding 1:** new fixture pair `fixture-long-tag` (es) and `fixture-long-tag-en` (en), translation key `fixture-long-tag`, dated 2026-12-02 (older than the rendering fixtures, so no index order changes), with a long first tag. AC-008-9 now also checks that the tag wraps (two lines or more) on these posts at 390px in each theme and language, and that this happened four times. The existing "tag narrower than the text column" check runs against them. Red: `es:fixture-long-tag in paper at 390px: column`, expected the column (358) to be greater than the tag width, received 358. The tag fills the column when it wraps.
+  - **Finding 3:** AC-008-11 reads the stripe's pixels at two interior rows (3 and 9) over three pitches and requires both `--caution` and `#14171c` in each row, the pattern repeating after `--stripe-pitch` (14px), the lower row equal to the upper row slid by 6px in exactly one direction (45 degrees), and rows that differ (not vertical). New DSL `cautionStripeRows` and driver method. Passes against the current stripe.
+  - **Finding 4:** `elementsUsingColour` exempts running-text links only when asked; the signal check asks, the caution check does not.
+  - **Results:** `pnpm verify:quick` green, `pnpm build` ok, `pnpm acceptance` 71 passed, 1 failed (AC-008-9, as above).

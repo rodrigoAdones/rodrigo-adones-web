@@ -1054,6 +1054,17 @@ export class BrowserDriver {
   }
 
   // A screenshot of the stripe, as it looks right now.
+  // Colours of the stripe's pixels at the given rows (from its top edge), for the first `columns` columns (from its
+  // left edge), read from a screenshot of the last stripe on the page.
+  async cautionStripeRows(rows: number[], columns: number): Promise<string[][]> {
+    const png = await this.page.getByTestId('caution-stripe').last().screenshot();
+    const points: PixelPoint[] = rows.flatMap((fromTop) =>
+      Array.from({ length: columns }, (_, fromLeft) => ({ fromLeft, fromTop })),
+    );
+    const flat = await this.readPixels(png.toString('base64'), points, null);
+    return rows.map((_, i) => flat.slice(i * columns, (i + 1) * columns));
+  }
+
   async cautionStripeCrop(): Promise<Buffer> {
     return this.page.getByTestId('caution-stripe').last().screenshot();
   }
@@ -1762,27 +1773,32 @@ export class BrowserDriver {
 
   // ---- budget and bans --------------------------------------------------------------------------
 
-  async elementsUsingColour(colour: string): Promise<string[]> {
-    return this.page.evaluate((target) => {
-      const props = [
-        'color',
-        'backgroundColor',
-        'borderTopColor',
-        'borderRightColor',
-        'borderBottomColor',
-        'borderLeftColor',
-        'outlineColor',
-        'textDecorationColor',
-      ] as const;
-      const found: string[] = [];
-      for (const el of document.body.querySelectorAll('*')) {
-        if (el.getClientRects().length === 0) continue;
-        if (el.closest('[data-testid="running-text"] a')) continue;
-        const cs = getComputedStyle(el);
-        if (props.some((p) => cs[p] === target)) found.push(el.getAttribute('data-testid') ?? el.tagName.toLowerCase());
-      }
-      return found;
-    }, colour);
+  // Running-text links are exempt only from the signal budget (README, Links and focus), so the exemption is opt-in.
+  async elementsUsingColour(colour: string, exemptRunningTextLinks = false): Promise<string[]> {
+    return this.page.evaluate(
+      ([target, exempt]) => {
+        const props = [
+          'color',
+          'backgroundColor',
+          'borderTopColor',
+          'borderRightColor',
+          'borderBottomColor',
+          'borderLeftColor',
+          'outlineColor',
+          'textDecorationColor',
+        ] as const;
+        const found: string[] = [];
+        for (const el of document.body.querySelectorAll('*')) {
+          if (el.getClientRects().length === 0) continue;
+          if (exempt && el.closest('[data-testid="running-text"] a')) continue;
+          const cs = getComputedStyle(el);
+          if (props.some((p) => cs[p] === target))
+            found.push(el.getAttribute('data-testid') ?? el.tagName.toLowerCase());
+        }
+        return found;
+      },
+      [colour, exemptRunningTextLinks] as const,
+    );
   }
 
   async designViolations() {

@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { BuiltSite } from './dsl/built-site';
 import { RENDERING_FIXTURES, expectedKicker, postAtPath } from './dsl/content';
-import { toRgb } from './dsl/palette';
+import { pixelToken, toRgb } from './dsl/palette';
 import { EVERY_VIEW, Site, palette, type PixelPoint, type Theme, type View } from './dsl/site';
 
 const THEMES: Theme[] = ['paper', 'ink'];
 const WIDTHS = [1280, 390] as const;
 const systemFor = (theme: Theme) => (theme === 'ink' ? 'dark' : 'light');
+// The caution stripe's dark band, the one literal the README allows (the same in both themes).
+const STRIPE_DARK = toRgb('#14171c');
 const postViews = EVERY_VIEW.filter((v) => v.kind === 'post');
 
 // The v2 values written out, so that a stale tokens.css cannot make a v1 page pass: the colours the criteria pin.
@@ -468,6 +470,7 @@ test('AC-008-8: the header home link shows the full 2px ink focus outline, uncli
 test('AC-008-9: every header has one kicker tag, with the kicker, directly above the title', async ({ page }) => {
   test.slow();
   const site = new Site(page);
+  let wrappedTagsSeen = 0;
   // Given every page header and post header, in both languages, both themes and both widths
   for (const theme of THEMES) {
     const p = pinnedPalette(theme);
@@ -497,6 +500,12 @@ test('AC-008-9: every header has one kicker tag, with the kicker, directly above
         expect(tag.kickerFontWeight, `${where}: kicker weight`).toBe('500');
         expect(tag.kickerTextTransform, `${where}: kicker case`).toBe('uppercase');
         expect(tag.kickerLetterSpacing, `${where}: kicker letter spacing`).toBe('0.96px');
+        // And on the long-tag fixture at 390px the kicker really wraps (two lines at least), so the width rule below
+        // is checked against a wrapped tag
+        if (width === 390 && view.path?.includes('fixture-long-tag')) {
+          expect(tag.height, `${where}: the kicker wraps`).toBeGreaterThanOrEqual(2 * 16);
+          wrappedTagsSeen += 1;
+        }
         // And the tag is narrower than the text column and lines up with the title's left edge
         expect((await site.textColumn()).width, `${where}: column`).toBeGreaterThan(tag.width);
         const stack = await site.headerStack();
@@ -509,6 +518,7 @@ test('AC-008-9: every header has one kicker tag, with the kicker, directly above
       }
     }
   }
+  expect(wrappedTagsSeen, 'a long-tag fixture was checked at 390px in each theme and language').toBe(4);
 });
 
 test('AC-008-10: the kicker tag is the only red element, at rest, with the toggle focused and over a nav link', async ({
@@ -586,6 +596,54 @@ test('AC-008-11: one caution stripe ends every page, hidden from assistive techn
         expect(image.contentType, `${where}: image type`).toContain('image/svg+xml');
         // And the caution yellow is used by no element in any colour property
         expect(await site.elementsUsingColour(p.caution), `${where}: elements using caution`).toEqual([]);
+        // And both bands show in its interior: caution yellow and the dark band, as 45 degree stripes that repeat
+        // every --stripe-pitch (a solid dark band, or vertical stripes, would fail)
+        const pitch = pixelToken('--stripe-pitch');
+        const rowTop = 3;
+        const rowBottom = 9;
+        const shift = rowBottom - rowTop;
+        const columns = 3 * pitch;
+        const [upper, lower] = (await site.cautionStripeRows([rowTop, rowBottom], columns)).map((row) =>
+          row.map((c) => (c === p.caution ? 'caution' : c === STRIPE_DARK ? 'dark' : 'other')),
+        );
+        for (const [name, row] of [
+          ['upper', upper],
+          ['lower', lower],
+        ] as const) {
+          expect(row, `${where}: ${name} row shows the caution band`).toContain('caution');
+          expect(row, `${where}: ${name} row shows the dark band`).toContain('dark');
+          // The pattern repeats every pitch along the row
+          const comparable = row
+            .slice(0, columns - pitch)
+            .filter((c, x) => c !== 'other' && row[x + pitch] !== 'other');
+          expect(comparable.length, `${where}: ${name} row, repeat samples`).toBeGreaterThan(pitch);
+          row.slice(0, columns - pitch).forEach((c, x) => {
+            if (c !== 'other' && row[x + pitch] !== 'other') {
+              expect(row[x + pitch], `${where}: ${name} row repeats after ${pitch}px at x=${x}`).toBe(c);
+            }
+          });
+        }
+        // The lower row is the upper row slid sideways by the height between them (a 45 degree diagonal), in one
+        // direction only, and the two rows differ (so the stripes are not vertical)
+        const slid = (offset: number) => {
+          let compared = 0;
+          let same = 0;
+          upper.forEach((c, x) => {
+            const other = lower[x + offset];
+            if (c === 'other' || other === undefined || other === 'other') return;
+            compared += 1;
+            if (c === other) same += 1;
+          });
+          return { compared, same };
+        };
+        const towardsRight = slid(shift);
+        const towardsLeft = slid(-shift);
+        const diagonal = [towardsRight, towardsLeft].filter((d) => d.compared > pitch && d.same === d.compared);
+        expect(
+          diagonal.length,
+          `${where}: stripes run at 45 degrees (right ${JSON.stringify(towardsRight)}, left ${JSON.stringify(towardsLeft)})`,
+        ).toBe(1);
+        expect(slid(0).same, `${where}: stripes are not vertical`).toBeLessThan(slid(0).compared);
         // And it looks the same in both themes
         const key = `${view.name} at ${width}px`;
         const crop = await site.cautionStripeCrop();

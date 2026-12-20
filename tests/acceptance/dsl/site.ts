@@ -460,6 +460,11 @@ export class Site {
     return this.driver.cautionStripeImage();
   }
 
+  // The stripe's pixel colours at these rows (from its top), over the first `columns` columns (from its left).
+  cautionStripeRows(rows: number[], columns: number) {
+    return this.driver.cautionStripeRows(rows, columns);
+  }
+
   cautionStripeCrop() {
     return this.driver.cautionStripeCrop();
   }
@@ -470,6 +475,7 @@ export class Site {
   }
 
   // Rendered elements that use this colour in any colour property, leaving out running-text links.
+  // Every element using this colour in any colour property, running-text links included.
   elementsUsingColour(colour: string) {
     return this.driver.elementsUsingColour(colour);
   }
@@ -673,7 +679,8 @@ export class Site {
 
   // Rendered elements, other than running-text links, that use the given theme's signal colour.
   elementsUsingSignal(theme: Theme) {
-    return this.driver.elementsUsingColour(palette(theme).signal);
+    // Running-text links are exempt from the signal budget, and only from it.
+    return this.driver.elementsUsingColour(palette(theme).signal, true);
   }
 
   designViolations() {
