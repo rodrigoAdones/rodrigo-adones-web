@@ -6,7 +6,8 @@ import {
   expectedKicker,
   publishedPosts,
 } from './dsl/content';
-import { EVERY_VIEW, Site, palette, type Theme, type View } from './dsl/site';
+import { BuiltSite } from './dsl/built-site';
+import { EVERY_VIEW, HOME_KICKERS, Site, isHomeView, palette, type Theme, type View } from './dsl/site';
 
 const THEMES: Theme[] = ['paper', 'ink'];
 const systemFor = (theme: Theme) => (theme === 'ink' ? 'dark' : 'light');
@@ -416,13 +417,17 @@ test('AC-002-12: every header has one kicker tag directly above the title', asyn
   }
 });
 
-test('AC-002-13: kickers read the site name on pages and the date and pillar on posts', async ({ page }) => {
+test('AC-002-13: kickers read the site name on pages other than home and the date and pillar on posts', async ({
+  page,
+}) => {
   const site = new Site(page);
   // Given the published site / When a visitor opens a page header and a post header
   for (const view of [...pageViews, EVERY_VIEW.find((v) => v.kind === 'not-found')!]) {
     await site.visitView(view);
-    // Then page kickers read the domain
-    expect(await site.kickerText(), view.name).toBe('RODRIGOADONES.COM');
+    // Then page kickers read the domain, except on home, which reads its pillars (AC-009-1)
+    expect(await site.kickerText(), view.name).toBe(isHomeView(view) ? HOME_KICKERS[view.lang] : 'RODRIGOADONES.COM');
+    // And no page other than home shows a lede (AC-009-3 covers home's)
+    if (!isHomeView(view)) expect(await site.ledeText(), `${view.name}: lede`).toBeNull();
   }
   // And the content has posts with a first tag and posts with no tags, so both parts of the rule are checked
   expectMinimum('m6');
@@ -431,12 +436,19 @@ test('AC-002-13: kickers read the site name on pages and the date and pillar on 
   for (const post of publishedPosts()) {
     expect(await site.visitPost(post.lang, post.slug), `${post.path} answers`).toBe(200);
     expect(await site.kickerText(), post.path).toBe(expectedKicker(post));
+    expect(await site.ledeText(), `${post.path}: lede`).toBeNull();
   }
   // And the rendering fixtures read exactly the pinned strings
   for (const { lang, slug } of RENDERING_FIXTURES) {
     await site.visitPost(lang, slug);
     expect(await site.kickerText(), `${slug} (${lang})`).toBe(RENDERING_FIXTURE_KICKERS[lang]);
   }
+  // And the English not-found page, read from the built file, keeps the domain kicker and has no lede
+  const built = new BuiltSite(page);
+  expect(await built.openFile('en/404.html'), 'en/404.html exists').toBe(true);
+  // (the built file is read without its styles, so the uppercase of the label style is not applied)
+  expect((await built.kicker()).toUpperCase(), 'English not-found kicker').toBe('RODRIGOADONES.COM');
+  expect(await site.ledeText(), 'English not-found lede').toBeNull();
 });
 
 test('AC-002-14: code blocks follow the design system code style with a language label', async ({ page }) => {

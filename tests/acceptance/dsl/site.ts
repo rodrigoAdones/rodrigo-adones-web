@@ -87,6 +87,13 @@ export function viewNamed(name: string): View {
   return view;
 }
 
+// The kicker of each home page, as rendered (uppercase through the label style), and whether a view is a home page.
+export const HOME_KICKERS: Record<Lang, string> = {
+  es: 'ENGINEERING · PLATAFORMA · DELIVERY',
+  en: 'ENGINEERING · PLATFORM · DELIVERY',
+};
+export const isHomeView = (view: View) => view.kind === 'page' && (view.path === '/' || view.path === '/en/');
+
 export type TextKind =
   'body paragraph' | 'post title' | 'page title' | 'section heading' | 'kicker' | 'navigation item';
 
@@ -215,6 +222,36 @@ export class Site {
 
   blogLinkTarget() {
     return this.driver.hrefOf('blog-link');
+  }
+
+  // The home page's link to the blog, as rendered (uppercase by its label style).
+  blogLinkText() {
+    return this.driver.renderedTextOf('blog-link');
+  }
+
+  // The lede under the page title, or null when the page has none.
+  async ledeText(): Promise<string | null> {
+    return (await this.driver.elementCount('lede')) === 0 ? null : this.driver.renderedTextOf('lede');
+  }
+
+  // The document title shown in the browser tab.
+  documentTitle() {
+    return this.driver.documentTitle();
+  }
+
+  // The text of the main content, leaving out the site header and the post list.
+  mainContentTextWithoutPostList() {
+    return this.driver.mainTextWithoutPostList();
+  }
+
+  // The lede under the page title: its text, type, colour and position; null when the page has none.
+  ledeLook() {
+    return this.driver.ledeLook();
+  }
+
+  // How many links to the blog the page has, and whether the first comes after the post list.
+  blogLinkPlacement() {
+    return this.driver.blogLinkPlacement();
   }
 
   notFoundMessage() {

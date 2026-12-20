@@ -512,6 +512,62 @@ export class BrowserDriver {
     await this.page.getByTestId(testId).first().click();
   }
 
+  async documentTitle(): Promise<string> {
+    return this.page.title();
+  }
+
+  // The text of the main landmark with the post list left out (its titles come from real posts).
+  async mainTextWithoutPostList(): Promise<string> {
+    return this.page.locator('main').evaluate((main) => {
+      const copy = main.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('[data-testid="post-list"]').forEach((el) => el.remove());
+      return copy.textContent ?? '';
+    });
+  }
+
+  // The lede and how it sits under the page title; null when the page has no lede.
+  async ledeLook() {
+    const count = await this.page.getByTestId('lede').count();
+    if (count === 0) return null;
+    return this.page.evaluate((n) => {
+      const lede = document.querySelector('[data-testid="lede"]') as HTMLElement;
+      const h1 = document.querySelector('h1');
+      const cs = getComputedStyle(lede);
+      const r = lede.getBoundingClientRect();
+      const h = h1?.getBoundingClientRect();
+      return {
+        count: n,
+        tag: lede.tagName,
+        text: lede.innerText.trim(),
+        followsTitle: !!h1 && h1.nextElementSibling === lede,
+        belowTitle: !!h && r.top >= h.bottom - 0.5,
+        left: r.left,
+        titleLeft: h ? h.left : null,
+        width: r.width,
+        fontFamily: cs.fontFamily,
+        fontSize: cs.fontSize,
+        lineHeight: cs.lineHeight,
+        fontWeight: cs.fontWeight,
+        fontStyle: cs.fontStyle,
+        textTransform: cs.textTransform,
+        color: cs.color,
+      };
+    }, count);
+  }
+
+  // Whether the link to the blog comes after the post list in the document, and how many of each there are.
+  async blogLinkPlacement() {
+    return this.page.evaluate(() => {
+      const links = document.querySelectorAll('[data-testid="blog-link"]');
+      const list = document.querySelector('[data-testid="post-list"]');
+      const link = links[0] ?? null;
+      return {
+        links: links.length,
+        afterPostList: !!link && !!list && !!(list.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING),
+      };
+    });
+  }
+
   async heading(): Promise<string> {
     return (await this.page.locator('h1').first().textContent())?.trim() ?? '';
   }
@@ -728,7 +784,7 @@ export class BrowserDriver {
   private typographyLocator(kind: string): Locator {
     switch (kind) {
       case 'body paragraph':
-        return this.page.locator('main p:not([data-testid="kicker"])');
+        return this.page.locator('main p:not([data-testid="kicker"]):not([data-testid="lede"])');
       case 'post title':
       case 'page title':
         return this.page.locator('h1');
