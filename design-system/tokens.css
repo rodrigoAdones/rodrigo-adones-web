@@ -1,41 +1,48 @@
 /* Rodrigo Adones — generated from tokens.json */
 :root, [data-theme="paper"] {
-  --paper: #f6f3ec;
-  --paper-raised: #fcfaf5;
-  --ink: #151413;
-  --ink-muted: #57534d;
-  --rule: #d8d1c4;
-  --signal: #c4161c;
+  --paper: #eceeec;
+  --paper-raised: #f7f8f7;
+  --ink: #14171c;
+  --ink-muted: #4c525c;
+  --rule: #b9bdc0;
+  --signal: #d0202a;
   --on-signal: #ffffff;
-  --inverse: #151413;
-  --on-inverse: #f6f3ec;
-  --data-muted: #8c8478;
+  --navy: #1d2b4f;
+  --on-navy: #eceeec;
+  --inverse: var(--navy);
+  --on-inverse: #eceeec;
+  --caution: #e8b400;
+  --data-muted: #7d838c;
 }
 [data-theme="ink"] {
-  --paper: #121110;
-  --paper-raised: #1c1a18;
-  --ink: #ece7dd;
-  --ink-muted: #a39d92;
-  --rule: #34302b;
-  --signal: #ef4438;
-  --on-signal: #121110;
-  --inverse: #ece7dd;
-  --on-inverse: #151413;
-  --data-muted: #6f6a62;
+  --paper: #141d33;
+  --paper-raised: #1d2b4f;
+  --ink: #e6e9ee;
+  --ink-muted: #a9b2c3;
+  --rule: #34425f;
+  --signal: #ff6a5f;
+  --on-signal: #141d33;
+  --navy: #3b5594;
+  --on-navy: #e6e9ee;
+  --inverse: #e6e9ee;
+  --on-inverse: #141d33;
+  --data-muted: #6b7790;
 }
 /* Follow the system setting without JavaScript; an explicit data-theme on <html> wins. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="paper"]) {
-    --paper: #121110;
-    --paper-raised: #1c1a18;
-    --ink: #ece7dd;
-    --ink-muted: #a39d92;
-    --rule: #34302b;
-    --signal: #ef4438;
-    --on-signal: #121110;
-    --inverse: #ece7dd;
-    --on-inverse: #151413;
-    --data-muted: #6f6a62;
+    --paper: #141d33;
+    --paper-raised: #1d2b4f;
+    --ink: #e6e9ee;
+    --ink-muted: #a9b2c3;
+    --rule: #34425f;
+    --signal: #ff6a5f;
+    --on-signal: #141d33;
+    --navy: #3b5594;
+    --on-navy: #e6e9ee;
+    --inverse: #e6e9ee;
+    --on-inverse: #141d33;
+    --data-muted: #6b7790;
   }
 }
 :root {
@@ -45,17 +52,23 @@
   --space-8: 32px;
   --space-16: 64px;
   --radius-0: 0;
-  --radius-sm: 2px;
   --radius-full: 9999px;
+  --chamfer-sm: 8px;
+  --chamfer-md: 12px;
+  --chamfer-lg: 22px;
+  --stripe-pitch: 14px;
   --hairline: 1px;
-  --signature-rule: 4px;
-  --font-serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --tick: 4px;
+  --font-display: "Chakra Petch", "Arial Narrow", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
 }
-.display { font-family: var(--font-serif); font-size: 56px; line-height: 60px; font-weight: 500; letter-spacing: -0.01em; }
-.h1 { font-family: var(--font-serif); font-size: 40px; line-height: 46px; font-weight: 500; }
-.h2 { font-family: var(--font-serif); font-size: 28px; line-height: 34px; font-weight: 500; }
-.body { font-family: var(--font-serif); font-size: 19px; line-height: 30px; font-weight: 400; }
-.small { font-family: var(--font-serif); font-size: 16px; line-height: 24px; font-weight: 400; }
+.display { font-family: var(--font-display); font-size: 56px; line-height: 60px; font-weight: 600; letter-spacing: -0.01em; }
+.h1 { font-family: var(--font-display); font-size: 40px; line-height: 46px; font-weight: 600; }
+.h2 { font-family: var(--font-display); font-size: 28px; line-height: 34px; font-weight: 600; }
+.unit { font-family: var(--font-display); font-size: 15px; line-height: 20px; font-weight: 700; letter-spacing: 0.06em; }
+.body { font-family: var(--font-sans); font-size: 18px; line-height: 29px; font-weight: 400; }
+.lede { font-family: var(--font-sans); font-size: 20px; line-height: 31px; font-weight: 400; }
+.small { font-family: var(--font-sans); font-size: 15px; line-height: 23px; font-weight: 400; }
 .label { font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; }
 .code { font-family: var(--font-mono); font-size: 15px; line-height: 24px; font-weight: 400; }
