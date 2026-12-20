@@ -2,7 +2,7 @@
 id: F-008
 tier: T1
 status: in-progress
-phase: implementing
+phase: review
 triggers: []
 flag: null
 links:
@@ -382,3 +382,4 @@ Not needed (T1).
   - **Finding 3:** AC-008-11 reads the stripe's pixels at two interior rows (3 and 9) over three pitches and requires both `--caution` and `#14171c` in each row, the pattern repeating after `--stripe-pitch` (14px), the lower row equal to the upper row slid by 6px in exactly one direction (45 degrees), and rows that differ (not vertical). New DSL `cautionStripeRows` and driver method. Passes against the current stripe.
   - **Finding 4:** `elementsUsingColour` exempts running-text links only when asked; the signal check asks, the caution check does not.
   - **Results:** `pnpm verify:quick` green, `pnpm build` ok, `pnpm acceptance` 71 passed, 1 failed (AC-008-9, as above).
+- 2026-12-20: **implementer (review finding 1).** `.kicker-tag` in `src/styles/header.css` now has `box-sizing: border-box` and `max-inline-size: calc(100% - var(--space-8))`, so a long tag wraps inside a box 32px narrower than the column (326px of 358 at 390px) and keeps the chamfer. `pnpm verify:quick` green, `pnpm build` ok, `pnpm acceptance` 72/72 (run outside the sandbox for port 4321). No screenshot taken. Phase moved to `review`.

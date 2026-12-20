@@ -1,5 +1,6 @@
 /* Page and post headers: kicker tag, then the title (README, Shape and Layout). The tag is a `signal` box with a
-   `chamfer-sm` top-right cut, made with clip-path on this inner box only (F-008 ASSUMPTION-3). It fits its text. */
+   `chamfer-sm` top-right cut, made with clip-path on this inner box only (F-008 ASSUMPTION-3). It fits its text and,
+   when the text is long, wraps inside a box one `--space-8` narrower than the column, so it never reads as a full-width bar. */
 .page-header {
   margin-block-end: var(--space-8);
 }
@@ -7,7 +8,8 @@
 .kicker-tag {
   display: block;
   inline-size: fit-content;
-  max-inline-size: 100%;
+  box-sizing: border-box;
+  max-inline-size: calc(100% - var(--space-8));
   margin-block-end: var(--space-1);
   padding: var(--space-1) var(--space-2);
   background-color: var(--signal);
