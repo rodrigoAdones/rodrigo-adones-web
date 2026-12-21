@@ -89,8 +89,8 @@ Test-author (phase `tests`; every task leaves `pnpm verify:quick` green):
 
 Implementer (phase `implementing`):
 
-- [ ] TI1: `src/lib/i18n.ts`: `home.latest` → "Últimos artículos" / "Latest articles"; `home.table.essay` → "Artículo" / "Article" (covers AC-012-1, AC-012-2)
-- [ ] TI2: `h3` class on the home title links (`EssayTable.astro`) and the service titles (`ServicesSection.astro`); remove the hard-coded type from `.essay-link` and `.service-title` in `home.css` and update their comments (ASSUMPTION-3) (covers AC-010-6, AC-010-9 re-expressed)
+- [x] TI1: `src/lib/i18n.ts`: `home.latest` → "Últimos artículos" / "Latest articles"; `home.table.essay` → "Artículo" / "Article" (covers AC-012-1, AC-012-2)
+- [x] TI2: `h3` class on the home title links (`EssayTable.astro`) and the service titles (`ServicesSection.astro`); remove the hard-coded type from `.essay-link` and `.service-title` in `home.css` and update their comments (ASSUMPTION-3) (covers AC-010-6, AC-010-9 re-expressed)
 - [ ] TI3: done check: `pnpm verify` green; following the `verify` skill, screenshots of the home in paper and ink at 1280px and 390px, compared with `main` (no visual change besides the wording). Open the PR. No merge, no deploy
 
 ## Plan
@@ -107,3 +107,7 @@ Not needed (T1).
   - **TT1:** `tests/acceptance/F-012-article-wording.spec.ts` (AC-012-1, AC-012-2). The DSL gained `pageHeadings()` (driver `headingTexts()`) so "no heading reads the old wording" is checked over every heading on the page.
   - **TT2:** AC-010-3 and AC-007-3 literals re-expressed; AC-010-6 and AC-010-9 tightened through `TYPE.h3` and `expectType`; test titles of AC-010-3, -4, -5, -6, -8 say "article(s)".
   - **TT3 (red-first, unsandboxed `pnpm build` + `pnpm acceptance` on the current build):** 4 failed, 100 passed. Failing: AC-012-1, AC-012-2, AC-010-3, AC-007-3, all on the wording ("Últimos ensayos" received for "Últimos artículos", and so on). AC-010-6 and AC-010-9 (tightened to the `h3` style) pass.
+- 2026-12-21: implementation (implementer).
+  - **TI1:** `home.latest` and `home.table.essay` changed in both languages; key names kept (ASSUMPTION-1).
+  - **TI2:** `h3` class added to the title link (`EssayTable.astro`) and the service `<h3>` (`ServicesSection.astro`); the four font declarations removed from `.essay-link` and `.service-title`, comment updated. Cascade: no other rule sets font on these elements (`links.css` has no font rules), so `.h3` from `tokens.css` applies without a specificity fight.
+  - **Checks:** `pnpm verify:quick` green (134 unit tests, design lint OK); `pnpm build`; unsandboxed `pnpm acceptance` 104/104. Screenshots (`home-paper-desktop.png`, `en-ink-mobile.png`): titles look unchanged, new wording shows. TI3 left for the PR.
