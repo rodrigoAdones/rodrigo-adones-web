@@ -59,12 +59,18 @@ main .home-essays {
   padding-inline-start: var(--space-2);
 }
 
-.essay-table :where(th, td):last-child {
+.essay-table :where(th, td):where(:first-child, :last-child) {
   white-space: nowrap;
 }
 
 .essay-number {
   color: var(--ink);
+}
+
+/* Number and date start on the same line as the title: the link's 44px box centres a 26px line, so these cells are
+   inset by the difference (44 - 26) / 2 = 9px, plus the 1px of line height they gain (26 vs 24). */
+.essay-table td:is(:first-child, :last-child) {
+  padding-block-start: calc(var(--space-4) + var(--space-2));
 }
 
 /* Title links: Chakra Petch 600 in ink, underlined, unchanged on hover. Box at least 44px tall (ASSUMPTION-12). */
