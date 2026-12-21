@@ -2,7 +2,7 @@
 id: F-011
 tier: T2
 status: in-progress
-phase: tests
+phase: implementing
 triggers: [contracts, dependency]
 flag: null
 links:
@@ -174,10 +174,10 @@ Architect (phase `spec`, T2):
 
 Test-author (phase `tests`; every task leaves `pnpm verify:quick` green):
 
-- [ ] TT1: DSL and driver: a feed reader that requests a feed from the preview server and reads one from a built file (production, empty). It parses XML without a new dependency (for example the browser's `DOMParser` through the driver) and returns the channel and items as data. The head reader for `link[rel=alternate][type=application/rss+xml]`. `description` added to the content catalogue. No raw selectors in specs (supports AC-011-1 to AC-011-7)
-- [ ] TT2: new `tests/acceptance/F-011-rss-feed.spec.ts`, one test per criterion, AC-011-1 to AC-011-7. AC-011-7 also gets a built-file test for the English not-found page, as AC-010-11 does
-- [ ] TT3: re-express AC-010-11 (both tests) and check AC-002-15, AC-007-2, the built-file readers and AC-004-3, as "Existing criteria re-expressed" says
-- [ ] TT4: red-first against `main` (every new criterion fails on an assertion, not on an exception: a missing feed file or a 404 must be reported as a failed expectation). Then `pnpm behavior:index`, `pnpm features:check`, `pnpm trace`; results in the Log
+- [x] TT1: DSL and driver: a feed reader that requests a feed from the preview server and reads one from a built file (production, empty). It parses XML without a new dependency (for example the browser's `DOMParser` through the driver) and returns the channel and items as data. The head reader for `link[rel=alternate][type=application/rss+xml]`. `description` added to the content catalogue. No raw selectors in specs (supports AC-011-1 to AC-011-7)
+- [x] TT2: new `tests/acceptance/F-011-rss-feed.spec.ts`, one test per criterion, AC-011-1 to AC-011-7. AC-011-7 also gets a built-file test for the English not-found page, as AC-010-11 does
+- [x] TT3: re-express AC-010-11 (both tests) and check AC-002-15, AC-007-2, the built-file readers and AC-004-3, as "Existing criteria re-expressed" says
+- [x] TT4: red-first against `main` (every new criterion fails on an assertion, not on an exception: a missing feed file or a 404 must be reported as a failed expectation). Then `pnpm behavior:index`, `pnpm features:check`, `pnpm trace`; results in the Log
 
 Implementer (phase `implementing`):
 
@@ -295,3 +295,9 @@ Rollback: before the first deploy, revert the PR (no data, no hosting change). A
   - **BLOCKED-1 closed:** PR #30 is merged and `f011/rss` is rebased on `main`, so F-010 is `done` and F-011 is the only open feature. Applied `contracts/routes.json` (new `"feeds"` key) and `docs/adr/0006-rss-feed-urls-and-generation.md` (status accepted), and added the ADR to `links.adr`.
   - **State:** `status: in-progress`, `phase: tests`. It went through `in-progress` + `spec` first so the guard allowed the contract and ADR writes. The template's intermediate `approved` state was skipped, because the role moves straight to `in-progress` / `tests`.
   - **Checks** (run by the coordinator after the architect's edits): `pnpm features:check` OK; `pnpm test` 119/119; `pnpm build && pnpm contracts` OK; Prettier clean on the three changed files.
+- 2026-12-21: test-author (TT1 to TT4; phase set to `implementing`).
+  - **DSL and driver:** `driver/feeds.ts` (feed parsing with the browser's `DOMParser`, no new dependency; a body that is not XML comes back as `wellFormed: false`, never an exception; head reader for `link[type=application/rss+xml]`), `dsl/feeds.ts` (`Feeds`: request a feed, request a link target, read the production and empty-build files), `readEmptyBuildFile` in `driver/empty-site.ts`, and `description` in the content catalogue (`driver/content-sources.ts`, `dsl/content.ts`).
+  - **Spec:** `tests/acceptance/F-011-rss-feed.spec.ts`, AC-011-1 to AC-011-7, plus the built-file test of the English not-found footer. AC-011-3 compares each item with the blog index entry at the same position and with the post's front matter; links are compared as resolved URLs (`new URL(path, origin).href`). AC-011-4 compares item links as a set against the real published posts and checks that dates do not increase (ties have no pinned order). AC-011-7 checks the footer at 1280px and 390px in both themes; "at the right of the footer" and hover are checked at 1280px only, as AC-010-11 does, and the feed request from the link target runs once per view (paper, 1280px).
+  - **TT3:** AC-010-11 (both tests) re-expressed: the first two footer links are LinkedIn then GitHub; `#`, empty and placeholder targets are refused for every footer link; `https://` only for the two profile links; the RSS prohibition and the count of two are gone. AC-002-15 reads `role=navigation` links (the header), so the footer RSS link never reaches it: no change needed. AC-007-2 and the built-file readers: `postPageSlugs` only matches `<slug>/index.html`, `pages()` filters on `.html`, and `files()` is only filtered by prefix, so the `.xml` files break nothing. `linksToPaths` reads anchors and `link[href]`, and the new alternate link (own origin `https://rodrigoadones.com`) only adds an origin to its own-origin set. AC-004-3 reads every `link[rel=alternate]` and requires the custom domain over https, which the feed link must satisfy (AC-011-6).
+  - **Red-first** (build of this branch, preview of the build under test): 8 new tests fail on assertions, none on an exception: AC-011-1 to AC-011-3 (status 404 instead of 200), AC-011-4 and AC-011-5 (feed file absent), AC-011-6 (no RSS link in the head), AC-011-7 both tests (footer has two links, not three). The other 94 pass, AC-010-11 included. The parser was checked once on a hand-written feed (channel, item, `content:encoded`, entity, and a non-XML body), so a correct feed can pass.
+  - **Not testable here:** the `Content-Type` of the served feed (ASSUMPTION-12) and what Cloudflare serves for `.xml`; `pnpm contracts` coverage of the feeds (proposal (a)); a validator run on the feed (no network).

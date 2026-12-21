@@ -14,6 +14,7 @@ export interface SourcePost {
   lang: SourceLang;
   slug: string;
   title: string;
+  description: string;
   pubDate: Date;
   tags: string[];
   draft: boolean;
@@ -78,6 +79,7 @@ function readRoot(root: string, origin: SourceOrigin): SourcePost[] {
     if (typeof data.title !== 'string' || data.title === '') throw new Error(`${where}: no title`);
     if (typeof data.translationKey !== 'string' || data.translationKey === '')
       throw new Error(`${where}: no translationKey`);
+    if (typeof data.description !== 'string' || data.description === '') throw new Error(`${where}: no description`);
     const pubDate = new Date(data.pubDate as string | number | Date);
     if (Number.isNaN(pubDate.getTime())) throw new Error(`${where}: invalid pubDate`);
     return {
@@ -85,6 +87,7 @@ function readRoot(root: string, origin: SourceOrigin): SourcePost[] {
       lang: lang as SourceLang,
       slug: name,
       title: data.title,
+      description: data.description,
       pubDate,
       tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
       draft: data.draft === true,

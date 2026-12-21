@@ -763,7 +763,7 @@ test('AC-010-10: the English not-found page has the same footer (built file)', a
 
 // ---- AC-010-11 --------------------------------------------------------------------------------
 
-test('AC-010-11: the footer links to the LinkedIn and GitHub profiles, in the navigation-link style', async ({
+test('AC-010-11: the footer links to the LinkedIn and GitHub profiles first, in the navigation-link style', async ({
   page,
 }) => {
   test.slow();
@@ -776,13 +776,15 @@ test('AC-010-11: the footer links to the LinkedIn and GitHub profiles, in the na
       await openIn(site, view, theme, 1280);
       const where = `${view.name} in ${theme}`;
       const s = await site.home();
-      // Then the footer holds exactly two links, at its right, in order, with the profile targets
+      // Then the first two footer links are LinkedIn then GitHub, with the profile targets
+      // (the count, the order of the rest and the RSS link are pinned by AC-011-7)
+      const profiles = s.footer.links.slice(0, PROFILES.length);
       expect(
-        s.footer.links.map((l) => [l.text, l.href]),
-        `${where}: footer links`,
+        profiles.map((l) => [l.text, l.href]),
+        `${where}: first footer links`,
       ).toEqual(PROFILES.map((l) => [l.text, l.href]));
       const footer = s.footer.footer!;
-      for (const [i, link] of s.footer.links.entries()) {
+      for (const [i, link] of profiles.entries()) {
         const at = `${where}: ${link.text}`;
         expect(link.rect.left + link.rect.width / 2, `${at}: at the right of the footer`).toBeGreaterThan(
           footer.rect.left + footer.rect.width / 2,
@@ -798,28 +800,27 @@ test('AC-010-11: the footer links to the LinkedIn and GitHub profiles, in the na
         expect(hovered.color, `${at}: hover colour`).toBe(p.ink);
         expect(hovered.textDecorationLine, `${at}: hover underline`).toBe('none');
       }
-      // And no footer link is an RSS feed, `#`, an empty URL, a placeholder host or not https
+      // And no footer link is `#`, an empty URL or a placeholder host, and each profile link is https
       for (const link of s.footer.links) {
-        expect(link.href ?? '', `${where}: ${link.text} target`).toMatch(/^https:\/\//);
-        expect(link.href ?? '', `${where}: ${link.text} target`).not.toMatch(
-          /rss|feed|#|example|placeholder|todo|localhost/i,
-        );
+        expect(link.href ?? '', `${where}: ${link.text} target`).not.toBe('');
+        expect(link.href ?? '', `${where}: ${link.text} target`).not.toMatch(/#|example|placeholder|todo|localhost/i);
       }
+      for (const link of profiles) expect(link.href ?? '', `${where}: ${link.text} target`).toMatch(/^https:\/\//);
     }
   }
 });
 
-test('AC-010-11: the English not-found page has the same footer links (built file)', async ({ page }) => {
+test('AC-010-11: the English not-found page has the same profile links first (built file)', async ({ page }) => {
   // Given the built English not-found page
   const built = new BuiltSite(page);
   expect(await built.openFile('en/404.html'), 'en/404.html exists').toBe(true);
   const site = new Site(page);
   // When its footer is read
   const s = await site.home();
-  // Then it holds the same two profile links
+  // Then its first two links are the same profile links
   expect(
-    s.footer.links.map((l) => [l.textContent.toUpperCase(), l.href]),
-    'footer links',
+    s.footer.links.slice(0, PROFILES.length).map((l) => [l.textContent.toUpperCase(), l.href]),
+    'first footer links',
   ).toEqual(PROFILES.map((l) => [l.text, l.href]));
 });
 

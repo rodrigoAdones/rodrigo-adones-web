@@ -57,3 +57,10 @@ export async function serveEmptyBuild(context: BrowserContext): Promise<void> {
     });
   });
 }
+
+// A file of the empty build as text; null when the build or the file is absent.
+export function readEmptyBuildFile(path: string): string | null {
+  const full = resolve(ROOT, path);
+  if (full !== ROOT && !full.startsWith(ROOT + sep)) return null;
+  return existsSync(full) && statSync(full).isFile() ? readFileSync(full, 'utf8') : null;
+}
