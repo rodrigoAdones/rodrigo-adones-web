@@ -1,8 +1,8 @@
 ---
 id: F-012
 tier: T1
-status: in-progress
-phase: review
+status: done
+phase: closed
 triggers: []
 flag: null
 links:
@@ -114,3 +114,4 @@ Not needed (T1).
 - 2026-12-21: review follow-up (test-author, Codex finding on the F-012 spec). AC-012-1 and AC-012-2 now run at 1280px and 390px, each language and theme, so a width-specific wording or casing difference fails. Phase went to `tests` for the edit and back to `implementing`. The implementation (be8d669) already satisfies them.
 - 2026-12-21: Codex review (`reports/review/F-012.md`, base origin/main 4f72bf3): **approve with changes**. (1) Wording criteria ran only at 1280px: fixed in bc7ad34 (1280px and 390px, both languages and themes). (2) Visual check incomplete: the coordinator opened `home-paper-desktop.png`, `home-ink-desktop.png` and `en-paper-mobile.png`; new wording shows in both languages and themes, and article and service titles have the same size and position as the F-010 screenshots on main. (3) ASSUMPTION-3 question ("the other proposals"): Rodrigo's "other proposals" were the protected-file proposals, applied by him in PR #33; this feature only adopts the resulting `h3` token on home, as proposed to him before he asked.
 - 2026-12-21: TI3. `pnpm verify` green (unit 134/134, acceptance 104/104, contracts and traceability OK, mutation 97.14, audit 9 moderate as on main). Phase set to `review`; PR opened from `f012/article-wording`.
+- 2026-12-21: owner set F-012 to done after PR #34 (merge 2ca30fc) was merged. Nothing left open.
