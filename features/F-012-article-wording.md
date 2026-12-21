@@ -2,7 +2,7 @@
 id: F-012
 tier: T1
 status: in-progress
-phase: implementing
+phase: review
 triggers: []
 flag: null
 links:
@@ -91,7 +91,7 @@ Implementer (phase `implementing`):
 
 - [x] TI1: `src/lib/i18n.ts`: `home.latest` → "Últimos artículos" / "Latest articles"; `home.table.essay` → "Artículo" / "Article" (covers AC-012-1, AC-012-2)
 - [x] TI2: `h3` class on the home title links (`EssayTable.astro`) and the service titles (`ServicesSection.astro`); remove the hard-coded type from `.essay-link` and `.service-title` in `home.css` and update their comments (ASSUMPTION-3) (covers AC-010-6, AC-010-9 re-expressed)
-- [ ] TI3: done check: `pnpm verify` green; following the `verify` skill, screenshots of the home in paper and ink at 1280px and 390px, compared with `main` (no visual change besides the wording). Open the PR. No merge, no deploy
+- [x] TI3: done check: `pnpm verify` green; following the `verify` skill, screenshots of the home in paper and ink at 1280px and 390px, compared with `main` (no visual change besides the wording). Open the PR. No merge, no deploy
 
 ## Plan
 
@@ -112,3 +112,5 @@ Not needed (T1).
   - **TI2:** `h3` class added to the title link (`EssayTable.astro`) and the service `<h3>` (`ServicesSection.astro`); the four font declarations removed from `.essay-link` and `.service-title`, comment updated. Cascade: no other rule sets font on these elements (`links.css` has no font rules), so `.h3` from `tokens.css` applies without a specificity fight.
   - **Checks:** `pnpm verify:quick` green (134 unit tests, design lint OK); `pnpm build`; unsandboxed `pnpm acceptance` 104/104. Screenshots (`home-paper-desktop.png`, `en-ink-mobile.png`): titles look unchanged, new wording shows. TI3 left for the PR.
 - 2026-12-21: review follow-up (test-author, Codex finding on the F-012 spec). AC-012-1 and AC-012-2 now run at 1280px and 390px, each language and theme, so a width-specific wording or casing difference fails. Phase went to `tests` for the edit and back to `implementing`. The implementation (be8d669) already satisfies them.
+- 2026-12-21: Codex review (`reports/review/F-012.md`, base origin/main 4f72bf3): **approve with changes**. (1) Wording criteria ran only at 1280px: fixed in bc7ad34 (1280px and 390px, both languages and themes). (2) Visual check incomplete: the coordinator opened `home-paper-desktop.png`, `home-ink-desktop.png` and `en-paper-mobile.png`; new wording shows in both languages and themes, and article and service titles have the same size and position as the F-010 screenshots on main. (3) ASSUMPTION-3 question ("the other proposals"): Rodrigo's "other proposals" were the protected-file proposals, applied by him in PR #33; this feature only adopts the resulting `h3` token on home, as proposed to him before he asked.
+- 2026-12-21: TI3. `pnpm verify` green (unit 134/134, acceptance 104/104, contracts and traceability OK, mutation 97.14, audit 9 moderate as on main). Phase set to `review`; PR opened from `f012/article-wording`.
