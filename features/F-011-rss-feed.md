@@ -1,8 +1,8 @@
 ---
 id: F-011
 tier: T2
-status: in-progress
-phase: review
+status: done
+phase: closed
 triggers: [contracts, dependency]
 flag: null
 links:
@@ -310,3 +310,4 @@ Rollback: before the first deploy, revert the PR (no data, no hosting change). A
 - 2026-12-21: implementer, Codex finding (reports/review/F-011.md). `buildFeed` now removes the characters XML 1.0 forbids from item titles and descriptions through `xmlText` (plan P4): C0 controls except tab, newline and carriage return, lone surrogates, U+FFFE and U+FFFF. Unit tests cover vertical tab, NUL, other controls, lone surrogates, U+FFFE/U+FFFF removed and tab, newline, emoji, U+10FFFF kept.
 - 2026-12-21: Codex review (`reports/review/F-011.md`, base origin/main af24f3d): **approve with changes**. Four findings, all fixed: XML-forbidden characters in item text (edf0107, plan P4); whole-second date precision in AC-011-3, item order checked against front-matter dates, and the English 404 RSS target resolved against the page URL (2c514b1).
 - 2026-12-21: TI5. `pnpm verify` green on edf0107: unit 134/134, acceptance 102/102, contracts and traceability OK, mutation 97.14, `pnpm audit --audit-level high` passes (9 moderate, same as main). Phase set to `review`; PR opened from `f011/rss`. After deploy: `curl -sI https://rodrigoadones.com/rss.xml` to record the served Content-Type (ASSUMPTION-12).
+- 2026-12-21: owner set F-011 to done after PR #31 (merge 92d8d38) was merged. Still open, none blocking: confirm the served Content-Type after deploy (`curl -sI https://rodrigoadones.com/rss.xml`, ASSUMPTION-12); the protected-file proposals in this Log (`contracts.mjs` checks the `feeds` paths, `paths.mjs` picks the active feature by branch, README rule that ↗ marks only links that leave the site), for Rodrigo to apply.
