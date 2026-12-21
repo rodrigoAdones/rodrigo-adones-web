@@ -868,3 +868,37 @@ test('AC-010-13: the text of the home content and the footer has a contrast of a
     }
   }
 });
+
+// ---- AC-010-14 --------------------------------------------------------------------------------
+
+test('AC-010-14: from 1024px the navigation and the theme toggle sit at the right edge of the header, the home link at the left', async ({
+  page,
+}) => {
+  test.slow();
+  const site = new Site(page);
+  // Given every view, in both themes
+  for (const theme of THEMES) {
+    for (const width of [1280, 1024]) {
+      for (const view of EVERY_VIEW) {
+        // When a visitor opens it at 1280px, and at 1024px
+        await openIn(site, view, theme, width);
+        const where = `${view.name} in ${theme} at ${width}px`;
+        const s = await site.home();
+        // Then the home link starts at the header's left edge
+        expect(s.homeLinkLeft, `${where}: home link`).not.toBeNull();
+        expect(s.homeLinkLeft!, `${where}: home link left edge`).toBeCloseTo(s.headerLeft!, 0);
+        // And the theme toggle, the last navigation item, ends at the header's right edge
+        const last = s.nav[s.nav.length - 1];
+        expect(last?.testId, `${where}: last navigation item`).toBe('theme-toggle');
+        expect(Math.abs(last.rect.right - s.headerRight!), `${where}: toggle right edge`).toBeLessThanOrEqual(1);
+        // And the navigation is to the right of the home link
+        const wordmarkRight = (await site.siteHeader()).home!.wordmark!.rect.right;
+        for (const item of s.nav) {
+          expect(item.rect.left, `${where}: ${item.testId ?? item.href} right of the wordmark`).toBeGreaterThanOrEqual(
+            wordmarkRight,
+          );
+        }
+      }
+    }
+  }
+});

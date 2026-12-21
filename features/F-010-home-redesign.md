@@ -66,6 +66,8 @@ REQ-010-11: While the viewport is a phone width, the site shall keep every link 
 
 REQ-010-12: The site shall render every text of the home content and of the footer with a contrast of at least 4.5:1 against its background, in both themes.
 
+REQ-010-13: From a viewport of 1024px, the site shall show the navigation, the theme toggle last, at the right edge of the header on every page, with the home link at its left edge (DECISION-6).
+
 ## Acceptance criteria
 
 Common ground for every criterion below, unless it says otherwise:
@@ -207,6 +209,14 @@ When a visitor opens it
 Then every visible text node in the essays column, the spec sheet, the services section and the footer has a contrast ratio of at least 4.5:1 between its computed colour and the computed background behind it
 (Source: the request, "contrast ≥4.5:1"; WCAG 1.4.3.)
 
+AC-010-14 (REQ-010-13)
+Given every view, in both themes
+When a visitor opens it at 1280px, and at 1024px
+Then the home link starts at the header's left edge
+And the theme toggle (the last navigation item) ends at the header's right edge, the edge of its bottom rule
+And the navigation is to the right of the home link
+(Source: DECISION-6, the mockup.)
+
 ## Covered by existing criteria (no new criterion)
 
 New criteria must fail against `main` (CI runs `red-first.mjs`), so behaviour that already holds is not given a new ID:
@@ -232,7 +242,7 @@ The closed feature docs are not edited (F-007 ASSUMPTION-10, F-008 and F-009 pre
 
 ## Assumptions
 
-- ASSUMPTION-1 (shared chrome; Rodrigo to confirm): "Do not change other pages" is read as "do not change the bodies of other pages". The header navigation (new "work with me" item, 44px touch targets on phones) and the new footer live in the shared `Base` layout and appear on every page, because the design puts them in the site chrome and a home-only menu item would make navigation inconsistent. Reversible: the footer and the nav item can be limited to home with one condition.
+- ASSUMPTION-1 (shared chrome; confirmed by Rodrigo 2026-12-21, DECISION-5): "Do not change other pages" is read as "do not change the bodies of other pages". The header navigation (new "work with me" item, 44px touch targets on phones) and the new footer live in the shared `Base` layout and appear on every page, because the design puts them in the site chrome and a home-only menu item would make navigation inconsistent. Reversible: the footer and the nav item can be limited to home with one condition.
 - ASSUMPTION-2 (test hooks; the test-author does not read `src/`): existing hooks stay (`kicker-tag`, `kicker`, `lede`, `blog-link`, `post-list`, `post-link`, `wordmark`, `unit-tag`, `site-home`, `caution-stripe`). `post-list` now names the home essays `<table>` (and stays the list on the blog index). New: `nav-work`, `home-essays`, `essay-number`, `essay-tags`, `essay-date`, `author-spec-sheet`, `spec-sheet-header`, `spec-row`, `spec-label`, `spec-value`, `services`, `services-label`, `service`, `service-number`, `service-duration`, `service-title`, `site-footer`, `footer-unit-tag`, `footer-wordmark`, `footer-link`. Reversible.
 - ASSUMPTION-3 (left-aligned, not centred; confirmed by Rodrigo 2026-12-21, "keep it left-aligned, follow the design system"): the request says "max-width ~1240px, centered". The README says "Align to a left edge", and every other page's column starts at the page margin under the header; centring home alone would break that shared edge on wide screens, and centring all pages would change their bodies. So the home content is capped at 1240px and starts at the page margin, like the header. At 1280px and below there is no visible difference (the content area is narrower than 1240px); above about 1370px home content stops at 1240px instead of re-centring. Reversible in CSS.
 - ASSUMPTION-4 (type for new elements, no new token): the README has no `h3` style and no 14px mono. Essay title links and service titles use Chakra Petch 600 (`--font-display`) with metrics taken from an existing type style; the implementer picks the style and records it in the Log. The most restrained choice is the size and line height of an existing style (`lede`, 20px/31px, if `pnpm design:check` accepts it; otherwise `h2`, the smallest display style). Tests pin family, weight and colour, not size. Spec-sheet values use `code` (15px), not 14px. Proposed README addition (protected, Rodrigo): an `h3` style and "home essays table" under Shape.
@@ -241,7 +251,7 @@ The closed feature docs are not edited (F-007 ASSUMPTION-10, F-008 and F-009 pre
 - ASSUMPTION-7 (tag line): "first tags" is read as at most the first two, in front-matter order (the example shows two). Tags are shown as written in the front matter, uppercased by `label` (so `ia` reads "IA"). Reversible.
 - ASSUMPTION-8 (number ties): two published posts with the same `pubDate` are numbered in blog-index order (the index's order for ties), so the home number and the index always agree. The pure function in `src/lib/` takes the published posts sorted as the index sorts them.
 - ASSUMPTION-9 (date format; confirmed by Rodrigo 2026-12-21): the date column shows `YYYY-MM-DD` in `code` type, the same in both languages, because the README puts every number in a table in `code` and the long localised date ("16 de diciembre de 2026") does not fit a narrow column at 390px. The blog index keeps its own format. Reversible.
-- ASSUMPTION-10 (English copy): the English translations in AC-010-7 and AC-010-9 are the analyst's, in the README's voice (first person, "you", British spelling as in the README, numbers as digits). Rodrigo to confirm; each is one string in `src/lib/i18n.ts` and one test literal. The Spanish "Engineering Manager" role and the mixed-language kicker are kept as given (F-009 ASSUMPTION-1 still applies).
+- ASSUMPTION-10 (English copy; approved as is by Rodrigo 2026-12-21, DECISION-7): the English translations in AC-010-7 and AC-010-9 are the analyst's, in the README's voice (first person, "you", British spelling as in the README, numbers as digits). Rodrigo to confirm; each is one string in `src/lib/i18n.ts` and one test literal. The Spanish "Engineering Manager" role and the mixed-language kicker are kept as given (F-009 ASSUMPTION-1 still applies).
 - ASSUMPTION-11 (footer identity is not a link): the footer's unit tag and wordmark are plain text, so the header keeps the only home link and the existing header criteria stay true. Reversible.
 - ASSUMPTION-12 (touch targets): ≥44px is applied to links and buttons in the header, the footer and the home `main`, as a box of at least 44×44 CSS px (padding, not larger type). Links inside running text are exempt, as WCAG 2.5.5 allows; the home has none. The criterion pins 390px; the implementer may apply the same box at every width if the desktop header still matches the design.
 - ASSUMPTION-13 (lede colour): the lede stays `lede` in `ink-muted` as F-009 set it (F-009 ASSUMPTION-3); no change.
@@ -251,7 +261,7 @@ The closed feature docs are not edited (F-007 ASSUMPTION-10, F-008 and F-009 pre
 ## Open questions
 
 - [x] LinkedIn and GitHub profile URLs (DECISION-4): given 2026-12-21.
-- ASSUMPTION-1 and ASSUMPTION-10 are for Rodrigo to confirm; none blocks the work, each is reversible in one place.
+- ASSUMPTION-1 and ASSUMPTION-10: confirmed by Rodrigo on 2026-12-21 (DECISION-5, DECISION-7).
 
 ## Tasks
 
@@ -305,3 +315,9 @@ Not needed (T1).
   - **ASSUMPTION-16 (h3 and essay title type, ASSUMPTION-4):** essay title links and service titles use Chakra Petch 600, 20px/26px (`.essay-link`, `.service-title` in `home.css`); no new token. Proposal for a person: an `h3` style in the README.
   - **ASSUMPTION-17 (44px boxes at every width):** `a.nav-link`, the theme toggle and the header home link get `min-block-size: 44px` at every width (header is about 28px taller on desktop). `display: inline-flex` is set on `a.nav-link` only, because the toggle shares the class and the no-JS rule hides it with `display: none`.
 - 2026-12-21: test-author fix (phase set back to `tests` for the edit, then to `implementing`). The footer reader skipped the caution stripe itself (`stripe.contains(el)` is true for the node itself), so `leavesAfterFooter` was always empty and AC-010-10 could not fail on it. Fixed with `el !== stripe`. No other self-contains mistake in the readers. Acceptance after the fix: 93 passed.
+- 2026-12-21: Codex review (`reports/review/F-010.md`, base origin/main): **reject**. Findings: (1) high, shared chrome changes every page despite "do not change other pages"; (2) medium, nav not at the header's right edge as in the mockup; (3) medium, footer-link reader counts only `footer-link` hooks anywhere, so an unmarked RSS link in the footer would pass, and the footer unit tag/wordmark readers are not scoped to the footer; (4) low, the fixture-based tag/no-tag check would break if a real post were dated after 2030-01-02; (5) medium, PR screenshots and full verify not yet recorded.
+  - DECISION-5 (Rodrigo, 2026-12-21): the new nav item and footer are site-wide; only the home body is redesigned. Closes finding (1).
+  - DECISION-6 (Rodrigo, 2026-12-21): the nav and theme toggle move to the right edge of the header on desktop, as in the mockup, on every page; they still wrap on phones. Addresses finding (2); needs a test and an implementation change.
+  - DECISION-7 (Rodrigo, 2026-12-21): the English copy (ASSUMPTION-10) is approved as is.
+  - Finding (3): to the test-author. Finding (4): accepted risk, recorded here; real posts are not dated in 2030. Finding (5): screenshots go in the PR.
+- 2026-12-21: test-author (phase set to `tests` for this edit, back to `implementing`). DECISION-6: added REQ-010-13 and AC-010-14 (home link at the header's left edge, theme toggle ending at the header's right edge, navigation right of the wordmark, every view, both themes, 1280px and 1024px); red on the current build (toggle ends 380px short of the right edge). Review finding 3: the footer-links reader now reads every anchor inside the footer element (exactly two, LinkedIn then GitHub, none to RSS, `#` or empty), and the footer unit tag and wordmark readers are scoped to the footer. Acceptance: 93 passed, 1 failed (AC-010-14).

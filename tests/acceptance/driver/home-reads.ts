@@ -88,6 +88,8 @@ export interface TextContrast {
 export interface HomeSnapshot {
   viewportWidth: number;
   headerLeft: number | null;
+  headerRight: number | null;
+  homeLinkLeft: number | null;
   bodyText: string;
   main: Look | null;
   h1: (Look & { zeroWidth: number }) | null;
@@ -362,9 +364,10 @@ function readHomeInPage(): HomeSnapshot {
     afterMain: follows(main, footerEl),
     footer: footerEl ? look(footerEl) : null,
     leavesAfterFooter: leaves,
-    unitTags: looks(q(document, 'footer-unit-tag')),
-    wordmarks: looks(q(document, 'footer-wordmark')),
-    links: looks(q(document, 'footer-link')),
+    unitTags: looks(footerEl ? q(footerEl, 'footer-unit-tag') : []),
+    wordmarks: looks(footerEl ? q(footerEl, 'footer-wordmark') : []),
+    // every anchor in the footer, marked or not
+    links: looks(footerEl ? ([...footerEl.querySelectorAll('a')] as HTMLElement[]) : []),
   };
 
   // ---- navigation, tap targets, contrast ----------------------------------------------------
@@ -450,6 +453,8 @@ function readHomeInPage(): HomeSnapshot {
   return {
     viewportWidth: document.documentElement.clientWidth,
     headerLeft: document.querySelector('header, [role="banner"]')?.getBoundingClientRect().left ?? null,
+    headerRight: document.querySelector('header, [role="banner"]')?.getBoundingClientRect().right ?? null,
+    homeLinkLeft: first(document, 'site-home')?.getBoundingClientRect().left ?? null,
     bodyText: document.body.innerText,
     main: main ? look(main) : null,
     h1,

@@ -97,3 +97,4 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-010-11 | the English not-found page has the same footer links (built file) | `tests/acceptance/F-010-home-redesign.spec.ts` |
 | AC-010-12 | at 390px the navigation wraps, nothing scrolls sideways and every link and button is at least 44px | `tests/acceptance/F-010-home-redesign.spec.ts` |
 | AC-010-13 | the text of the home content and the footer has a contrast of at least 4.5:1 | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-14 | from 1024px the navigation and the theme toggle sit at the right edge of the header, the home link at the left | `tests/acceptance/F-010-home-redesign.spec.ts` |
