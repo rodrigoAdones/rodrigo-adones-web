@@ -13,7 +13,7 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-002-1 | text uses the design system type styles, and post titles shrink below 640px | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-2 | the paper theme uses the paper ground, ink text and ink-muted metadata | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-3 | the ink theme uses the ink ground, light text, ink-muted metadata and its own signal red | `tests/acceptance/F-002-design-system.spec.ts` |
-| AC-002-4 | one left-aligned text column, at most 680px, with margins that narrow with the screen | `tests/acceptance/F-002-design-system.spec.ts` |
+| AC-002-4 | one left-aligned text column, at most 680px (1240px on home), with margins that narrow with the screen | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-5 | with no stored choice the page follows the system and leaves data-theme unset | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-6 | with no stored choice the page switches live when the system preference changes | `tests/acceptance/F-002-design-system.spec.ts` |
 | AC-002-7 | activating the toggle switches the theme and the choice is remembered on the device | `tests/acceptance/F-002-design-system.spec.ts` |
@@ -81,3 +81,20 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-009-3 | a lede in lede type and ink-muted sits directly under the home title | `tests/acceptance/F-009-home-intro.spec.ts` |
 | AC-009-4 | the home link to the blog reads | `tests/acceptance/F-009-home-intro.spec.ts` |
 | AC-009-5 | the home page shows the name only in the header wordmark, and its document title is the name | `tests/acceptance/F-009-home-intro.spec.ts` |
+| AC-010-1 | the navigation holds a work-with-me link to the services section, between about and the language switch | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-1 | the English not-found page has the same navigation (built file) | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-2 | the home services section has the fragment id, and the work link from another page leads to it | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-3 | the home shows the latest essays as a table of at most two published posts, newest first | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-4 | each listed essay is numbered by its position among the published posts, the oldest being 001 | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-5 | a listed essay shows its first two tags under the title, and no tag line when it has none | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-6 | the essays table has an ink header bar, underlined Chakra Petch titles, code numbers and hairline rows | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-7 | the author spec sheet has an ink header and exactly five rows, and no results row | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-8 | the essays and the spec sheet sit side by side at 1280px and stack at 390px, in at most 1240px | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-9 | the services section has a label, a heading and three numbered pieces, and no link | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-10 | every page ends with a footer holding the unit tag and the wordmark, then the caution stripe | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-10 | the English not-found page has the same footer (built file) | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-11 | the footer links to the LinkedIn and GitHub profiles, in the navigation-link style | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-11 | the English not-found page has the same footer links (built file) | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-12 | at 390px the navigation wraps, nothing scrolls sideways and every link and button is at least 44px | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-13 | the text of the home content and the footer has a contrast of at least 4.5:1 | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-14 | from 1024px the navigation and the theme toggle sit at the right edge of the header, the home link at the left | `tests/acceptance/F-010-home-redesign.spec.ts` |

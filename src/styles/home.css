@@ -1,0 +1,228 @@
+/* Home layout (F-010): two columns, the essays table, the author spec sheet and the services section.
+   Colours, spacing and type come from tokens; the 44px touch target and 1240px width are the request's own numbers. */
+
+/* The home content is wider than the 680px text column, and starts at the same left edge (ASSUMPTION-3). */
+.main-wide {
+  max-width: 1240px;
+}
+
+.main-wide .page-header h1 {
+  max-inline-size: 24ch;
+}
+
+.main-wide .page-lede {
+  max-inline-size: 680px;
+}
+
+/* Two columns from 1024px, one below (ASSUMPTION-5). */
+.home-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+  margin-block: var(--space-8);
+}
+
+@media (min-width: 1024px) {
+  .home-columns {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+main .home-essays {
+  margin-block: 0;
+}
+
+/* Essays table: an ink header bar, hairline rows (README, Shape, Spec sheet). */
+.essay-table {
+  inline-size: 100%;
+  margin: 0 0 var(--space-4);
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+.essay-table th {
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--ink);
+  color: var(--paper);
+  text-align: start;
+  font-weight: 500;
+}
+
+.essay-table td {
+  padding: var(--space-4);
+  border-bottom: var(--hairline) solid var(--rule);
+  vertical-align: top;
+}
+
+.essay-table :where(th, td):first-child {
+  padding-inline-start: var(--space-2);
+}
+
+.essay-table :where(th, td):where(:first-child, :last-child) {
+  white-space: nowrap;
+}
+
+.essay-number {
+  color: var(--ink);
+}
+
+/* Number and date start on the same line as the title: the link's 44px box centres a 26px line, so these cells are
+   inset by the difference (44 - 26) / 2 = 9px, plus the 1px of line height they gain (26 vs 24). */
+.essay-table td:is(:first-child, :last-child) {
+  padding-block-start: calc(var(--space-4) + var(--space-2));
+}
+
+/* Title links: Chakra Petch 600 in ink, underlined, unchanged on hover. Box at least 44px tall (ASSUMPTION-12). */
+.essay-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+}
+
+.essay-tags {
+  display: block;
+  color: var(--ink-muted);
+}
+
+.essay-date {
+  display: block;
+}
+
+/* Author spec sheet: 1px ink frame, ink header row, label and value rows (README, Shape, Spec sheet). */
+.spec-sheet {
+  border: var(--hairline) solid var(--ink);
+  border-radius: var(--radius-0);
+}
+
+.spec-sheet-header {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--ink);
+  color: var(--paper);
+}
+
+.spec-rows {
+  margin: 0;
+}
+
+.spec-row {
+  padding: var(--space-2) var(--space-4);
+}
+
+.spec-row + .spec-row {
+  border-top: var(--hairline) solid var(--rule);
+}
+
+.spec-label {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.spec-value {
+  margin: 0;
+  color: var(--ink);
+}
+
+/* Services: a hairline rule above, a label, a heading and three bordered pieces. */
+main .services {
+  margin-block-end: 0;
+  padding-block-start: var(--space-8);
+  border-top: var(--hairline) solid var(--rule);
+}
+
+.services-label {
+  margin: 0 0 var(--space-2);
+  color: var(--ink-muted);
+}
+
+.service-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1024px) {
+  .service-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.service {
+  padding: var(--space-4);
+  border: var(--hairline) solid var(--ink);
+  border-radius: var(--radius-0);
+}
+
+.service-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-block-end: var(--space-4);
+}
+
+/* The one allowed round shape: a numbered hairline circle (README, Shape, Numbered parts). */
+.service-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: calc(var(--space-8) + var(--space-2));
+  block-size: calc(var(--space-8) + var(--space-2));
+  border: var(--hairline) solid var(--ink);
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--ink);
+}
+
+.service-duration {
+  color: var(--ink-muted);
+  text-align: end;
+}
+
+.service-title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+}
+
+.service p {
+  margin: 0;
+}
+
+/* Footer: unit tag and wordmark at the left, profile links at the right, a hairline rule above. */
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-8);
+  padding-block: var(--space-4);
+  margin-block-start: var(--space-8);
+  border-top: var(--hairline) solid var(--rule);
+}
+
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}

@@ -1,0 +1,38 @@
+---
+import { t, type Locale } from '../lib/i18n';
+import { workFragment } from '../lib/essays';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const pieces = ['1', '2', '3'] as const;
+---
+
+<section class="services" id={workFragment(locale)} data-testid="services" aria-labelledby="services-title">
+  <p class="label services-label" data-testid="services-label">
+    {t(locale, 'services.label')}
+  </p>
+  <h2 class="h2" id="services-title">
+    {t(locale, 'services.title')}
+  </h2>
+  <ol class="service-list">
+    {pieces.map((n) => (
+      <li class="service" data-testid="service">
+        <div class="service-head">
+          <span class="code service-number" data-testid="service-number">
+            {n}
+          </span>
+          <span class="label service-duration" data-testid="service-duration">
+            {t(locale, `service.${n}.duration`)}
+          </span>
+        </div>
+        <h3 class="service-title" data-testid="service-title">
+          {t(locale, `service.${n}.title`)}
+        </h3>
+        <p>{t(locale, `service.${n}.text`)}</p>
+      </li>
+    ))}
+  </ol>
+</section>

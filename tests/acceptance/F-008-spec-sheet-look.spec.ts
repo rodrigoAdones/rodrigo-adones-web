@@ -186,11 +186,12 @@ test('AC-008-3: text is set in the v2 type styles at 1280px', async ({ page }) =
         expectType(title, H1, `${where} page title`);
       }
       for (const h of await site.typographyOf('section heading')) expectType(h, H2, `${where} section heading`);
-      // And post-list title links are IBM Plex Sans
+      // And post-list title links are IBM Plex Sans, except in the home essays table, where they are Chakra Petch
+      // (AC-010-6)
       for (const link of await site.postListTitleLinks()) {
         postListTitles += 1;
         expect(link.fontFamily.replace(/"/g, '').split(',')[0].trim(), `${where}: post-list title`).toBe(
-          'IBM Plex Sans',
+          isHomeView(view) ? 'Chakra Petch' : 'IBM Plex Sans',
         );
       }
       // And kickers and navigation items are label
@@ -686,7 +687,9 @@ test('AC-008-12: no rounded corner, shadow, gradient, banned font or background 
         // When a visitor opens it
         await openIn(site, view, theme, width);
         const where = `${view.name} in ${theme} at ${width}px`;
-        // Then every corner is square (code blocks included), nothing has a shadow, a gradient or a banned family
+        // Then every corner is square (code blocks included; the numbered circle of a service piece is the one
+        // allowed full radius, README Numbered parts, pinned by AC-010-9), nothing has a shadow, a gradient or a
+        // banned family
         expect(await site.designViolations(), where).toEqual({
           shadows: [],
           gradients: [],

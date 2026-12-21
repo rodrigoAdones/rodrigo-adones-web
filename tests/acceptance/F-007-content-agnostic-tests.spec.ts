@@ -8,7 +8,7 @@ const THEMES: Theme[] = ['paper', 'ink'];
 const systemFor = (theme: Theme) => (theme === 'ink' ? 'dark' : 'light');
 
 const EMPTY_PARAGRAPH: Record<Lang, string> = { es: 'Todavía no hay artículos.', en: 'No posts yet.' };
-const LATEST_HEADING: Record<Lang, string> = { es: 'Últimos artículos', en: 'Latest posts' };
+const LATEST_HEADING: Record<Lang, string> = { es: 'Últimos ensayos', en: 'Latest essays' };
 
 test('AC-007-1: the site under test publishes the fixture posts next to the real ones, and not the draft fixture', async ({
   page,
@@ -165,6 +165,13 @@ test('AC-007-3: a build with no published post shows the empty state on the blog
         expect(homeParagraph?.fontWeight, `${where}: home weight`).toBe('400');
         expect(await site.listedPostTitles(), `${where}: home post links`).toEqual([]);
         expect(await site.postLinkTargetsInMainContent(), `${where}: home post targets`).toEqual([]);
+        // And there is no essays table and no table header row, while the spec sheet and the services section remain
+        const home = await site.home();
+        expect(home.essays.isTable, `${where}: home essays table`).toBe(false);
+        expect(home.essays.headerCells, `${where}: home table header cells`).toEqual([]);
+        expect(home.essays.rows, `${where}: home table rows`).toEqual([]);
+        expect(home.spec.count, `${where}: home spec sheet`).toBe(1);
+        expect(home.services.count, `${where}: home services section`).toBe(1);
         // And the link to the blog is present
         expect(await site.blogLinkTarget(), `${where}: home blog link`).toBe(blogPath(lang));
         expect(await site.elementsUsingSignal(theme), `${where}: home signal budget`).toEqual(['kicker-tag']);

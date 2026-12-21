@@ -36,6 +36,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  min-block-size: 44px;
   color: var(--ink);
   text-decoration: none;
 }
@@ -61,6 +62,13 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
+}
+
+/* From 1024px the navigation sits at the header's right edge, the wordmark at the left (F-010 DECISION-6). */
+@media (min-width: 1024px) {
+  .site-nav {
+    margin-inline-start: auto;
+  }
 }
 
 main {

@@ -1,6 +1,9 @@
 // Driver: the only layer that knows how to talk to the system (a browser).
 // If the way the site is served changes, only this file changes.
 import type { Locator, Page } from '@playwright/test';
+import { readHome, type HomeSnapshot } from './home-reads';
+
+export type { HomeSnapshot };
 
 export type ColourScheme = 'dark' | 'light' | 'no-preference';
 export type Style = Record<string, string>;
@@ -252,6 +255,21 @@ const LINK_PROPS = [
   'text-transform',
   'letter-spacing',
 ] as const;
+
+// Hooks of elements that may be paragraphs but are set in their own type style (label or code), not in body.
+const NOT_BODY = [
+  'kicker',
+  'lede',
+  'services-label',
+  'service-number',
+  'service-duration',
+  'essay-number',
+  'essay-tags',
+  'essay-date',
+  'spec-sheet-header',
+  'spec-label',
+  'spec-value',
+];
 
 export class BrowserDriver {
   private readonly requests: { url: string; type: string }[] = [];
@@ -784,7 +802,8 @@ export class BrowserDriver {
   private typographyLocator(kind: string): Locator {
     switch (kind) {
       case 'body paragraph':
-        return this.page.locator('main p:not([data-testid="kicker"]):not([data-testid="lede"])');
+        // Paragraph-like parts of the home content that have their own type style are not body paragraphs.
+        return this.page.locator('main p' + NOT_BODY.map((id) => `:not([data-testid="${id}"])`).join(''));
       case 'post title':
       case 'page title':
         return this.page.locator('h1');
@@ -829,6 +848,44 @@ export class BrowserDriver {
 
   async headerLeftEdge(): Promise<number> {
     return (await this.rectOf(this.page.getByRole('banner').first())).left;
+  }
+
+  // Everything the home content, the navigation and the footer show, read in one pass. With a hook and a position,
+  // the pointer rests on that element while it is read (to see its hover state).
+  async homeSnapshot(hover?: { testId: string; index: number }): Promise<HomeSnapshot> {
+    if (hover) await this.page.getByTestId(hover.testId).nth(hover.index).hover({ timeout: 5000 });
+    const snapshot = await readHome(this.page);
+    if (hover) await this.pointerAwayFromEverything();
+    return snapshot;
+  }
+
+  // Follows the work-with-me link of the navigation, then waits until the page has moved to a fragment.
+  async followNavWork(): Promise<void> {
+    await this.page.getByTestId('nav-work').first().click({ timeout: 5000 });
+    await this.page.waitForURL((url) => url.hash.length > 1, { timeout: 5000 });
+  }
+
+  currentHash(): string {
+    return new URL(this.page.url()).hash;
+  }
+
+  // True when the top edge of the element is inside the viewport, once any scrolling has settled.
+  async topEdgeInView(testId: string): Promise<boolean> {
+    try {
+      await this.page.waitForFunction(
+        (id) => {
+          const el = document.querySelector(`[data-testid="${id}"]`);
+          if (!el) return false;
+          const top = el.getBoundingClientRect().top;
+          return top >= -1 && top < window.innerHeight;
+        },
+        testId,
+        { timeout: 3000 },
+      );
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async scrollsHorizontally(): Promise<boolean> {
@@ -1878,7 +1935,9 @@ export class BrowserDriver {
           cs.borderBottomLeftRadius,
           cs.borderBottomRightRadius,
         ];
-        if (radii.some((r) => r !== '0px')) out.radii.push(`${name}: ${radii.join(' ')}`);
+        // The numbered circle of a service piece is the one allowed full radius (README, Shape, Numbered parts).
+        // AC-010-9 pins that it is a circle; every other element keeps square corners.
+        if (name !== 'service-number' && radii.some((r) => r !== '0px')) out.radii.push(`${name}: ${radii.join(' ')}`);
         const families = cs.fontFamily
           .toLowerCase()
           .split(',')

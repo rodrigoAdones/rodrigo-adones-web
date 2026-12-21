@@ -149,7 +149,7 @@ test('AC-002-3: the ink theme uses the ink ground, light text, ink-muted metadat
   expect(metadataSeen, 'metadata is present on some view').toBeGreaterThan(0);
 });
 
-test('AC-002-4: one left-aligned text column, at most 680px, with margins that narrow with the screen', async ({
+test('AC-002-4: one left-aligned text column, at most 680px (1240px on home), with margins that narrow with the screen', async ({
   page,
 }) => {
   const site = new Site(page);
@@ -164,9 +164,10 @@ test('AC-002-4: one left-aligned text column, at most 680px, with margins that n
       // When a visitor opens any view
       await site.visitView(view);
       const where = `${view.name} at ${width}px`;
-      // Then the column is at most 680px, starts at the margin, lines up with the header, and nothing scrolls sideways
+      // Then the column is at most 680px (1240px on the home views, F-010), starts at the margin, lines up with the
+      // header, and nothing scrolls sideways
       const column = await site.textColumn();
-      expect(column.width, `${where}: width`).toBeLessThanOrEqual(680);
+      expect(column.width, `${where}: width`).toBeLessThanOrEqual(isHomeView(view) ? 1240 : 680);
       expect(column.left, `${where}: left edge`).toBeCloseTo(margin, 0);
       // at 375px the column fills the width, so its right edge is one margin from the viewport edge too
       if (width === 375) expect(column.right, `${where}: right edge`).toBeCloseTo(width - margin, 0);
@@ -628,6 +629,10 @@ test('AC-002-15: links follow the Links and focus rules of the design system', a
         nav.filter((l) => l.ariaCurrent !== null).map((l) => [l.href, l.ariaCurrent]),
         `${where}: aria-current`,
       ).toEqual(exactTarget ? [[exactTarget, 'page']] : []);
+      // A link to a fragment of another section of the page (work with me, F-010) is never the current one
+      for (const link of nav.filter((l) => (l.href ?? '').includes('#'))) {
+        expect(link.ariaCurrent, `${where}: aria-current on ${link.href}`).toBeNull();
+      }
       for (const link of nav) {
         const isCurrent = link.href === view.currentNavTarget;
         expect(link.color, `${where}: nav ${link.href}`).toBe(isCurrent ? p.ink : p.inkMuted);
@@ -650,7 +655,10 @@ test('AC-002-15: links follow the Links and focus rules of the design system', a
         expect(link.textDecorationLine, `${where}: post title underline`).toContain('underline');
         expect(link.textDecorationThickness, `${where}: post title thickness`).toBe('1px');
         expect(link.textUnderlineOffset, `${where}: post title offset`).toBe('3px');
-        expect(link.fontFamily, `${where}: post title font`).toContain('IBM Plex Sans');
+        // The home essays table sets its titles in Chakra Petch (AC-010-6); everywhere else they stay IBM Plex Sans
+        expect(link.fontFamily, `${where}: post title font`).toContain(
+          isHomeView(view) ? 'Chakra Petch' : 'IBM Plex Sans',
+        );
       }
 
       // And the home page link to the blog is a navigation link
@@ -791,7 +799,8 @@ test('AC-002-18: no shadows, gradients, rounded corners or banned fonts', async 
     for (const view of EVERY_VIEW) {
       // When a visitor opens it
       await openIn(site, view, theme);
-      // Then the page is styled in the theme and nothing breaks the visual rules
+      // Then the page is styled in the theme and nothing breaks the visual rules (the numbered circle of a
+      // service piece is the one allowed full radius, README Numbered parts; AC-010-9 pins it)
       expect(await site.activeTheme(), `${view.name} in ${theme}: theme applied`).toBe(theme);
       const violations = await site.designViolations();
       expect(violations, `${view.name} in ${theme}`).toEqual({
