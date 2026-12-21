@@ -26,6 +26,10 @@ for (const [lang, pattern] of Object.entries(contract.posts)) {
     if (!existsSync(file(pattern.replace('{slug}', slug.name)))) errors.push(`post without index.html: ${slug.name}`);
   }
 }
+// Every feed is a file at its contracted path (F-011, ADR 0006).
+for (const [lang, path] of Object.entries(contract.feeds ?? {})) {
+  if (!existsSync(join(dist, path))) errors.push(`missing feed ${path} (${lang})`);
+}
 if (!existsSync(join(dist, '404.html'))) errors.push('missing 404.html');
 
 if (errors.length) {

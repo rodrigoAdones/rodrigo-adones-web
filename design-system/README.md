@@ -18,7 +18,7 @@ Test every decision against these four. If a choice fails one, drop it.
 - Cut hype words: revolutionary, game-changer, unlock, supercharge, disruptivo, potenciar.
 - No emoji anywhere.
 - Name sources in a `small` caption under each figure: "Source: Senna team deploy log, Q3 2026."
-- Number essays: "ENSAYO · 014". Number figures: "FIG. 01". The numbering is part of the voice.
+- Number articles: "ARTÍCULO · 014" (English: "ARTICLE · 014"). Number figures: "FIG. 01". The numbering is part of the voice.
 
 ## Color
 
@@ -36,9 +36,9 @@ Test every decision against these four. If a choice fails one, drop it.
 - Three families, all on Google Fonts (self-host them in the site): **Chakra Petch** (display: titles, the wordmark, the unit tag) at 600 and 700; **IBM Plex Sans** (reading) at 400, 500 and italic 400; **IBM Plex Mono** (labels, code, numbers) at 400 and 500.
 - Do not use Inter, Roboto, Poppins, Space Grotesk, Montserrat, Orbitron or any franchise-associated typeface.
 - `display` once per view: post title, carousel cover, cover slide. Preceded by a kicker tag.
-- `h1` for page and slide titles, `h2` for post sections and carousel headings.
-- `body` at a 62–72 character measure; `lede` under a post title in `ink-muted`; `small` for captions.
-- `label` is always uppercase, with `·` as separator: `ENSAYO · 014 · DELIVERY`.
+- `h1` for page and slide titles, `h2` for post sections and carousel headings, `h3` for a title inside a box or a list row (a service piece, an article in a table).
+- `body` at a 62–72 character measure; `lede` under a post or page title (home included) in `ink-muted`; `small` for captions.
+- `label` is always uppercase, with `·` as separator: `ARTÍCULO · 014 · DELIVERY`.
 - `code` for code, spec-sheet values and every number in a table.
 - Italics for emphasis; bold only for the single most important phrase in a section.
 
@@ -46,8 +46,8 @@ Test every decision against these four. If a choice fails one, drop it.
 
 - **Chamfer.** The only corner treatment: a cut on the top-right corner, `chamfer-sm` on tags, `chamfer-md` on a highlighted diagram part, `chamfer-lg` on cover blocks. Everything else is square (`radius-0`). Never round a corner except the portrait and part numbers (`radius-full`).
 - **Unit tag.** `RA-01` in `unit` type on a `navy` chamfered tag, `on-navy` text. It precedes the wordmark "Rodrigo Adones" in the header, footer, carousels and OG images. It is the brand's mark.
-- **Kicker tag.** The red element of a post or cover header: `label` text (`ENSAYO · 014`) on a `signal` chamfered tag, followed by plain `label` metadata in `ink-muted`.
-- **Spec sheet.** Each post header carries a bordered table: an `ink` header row (`FICHA TÉCNICA` / `REV 1.0` in `label`, `paper` text) and field rows (`PILAR`, `LECTURA`, `PIEZAS`, `ESTADO`) with names in `ink-muted` `label` and values in `code`, separated by `rule` hairlines.
+- **Kicker tag.** The red element of a post or cover header: `label` text (`ARTÍCULO · 014`) on a `signal` chamfered tag, followed by plain `label` metadata in `ink-muted`.
+- **Spec sheet.** Each post header carries a bordered table: an `ink` header row (`FICHA TÉCNICA` / `REV 1.0` in `label`, `paper` text) and field rows (`PILAR`, `LECTURA`, `PIEZAS`, `ESTADO`) with names in `ink-muted` `label` and values in `code`, separated by `rule` hairlines. The same pattern serves the author spec sheet on home (`FICHA TÉCNICA` / `RA-01`; fields `ROL`, `EXPERIENCIA`, `SECTORES`, `IDIOMAS`, `BASE`) and the articles table (an `ink` header row `Nº · ARTÍCULO · FECHA`; number and date in `code`, the title as an `h3` link in `ink`, underlined, its tags in `label`).
 - **Numbered parts.** Key ideas are numbered ①②③ (a `radius-full` hairline circle) and the same numbers appear in the spec sheet and the diagram.
 - **Caution stripe.** A band of 45° stripes alternating `caution` and `#14171c`, `stripe-pitch` wide, at the very bottom of a page, cover or OG image. Once per surface. It looks the same in both themes. On the site it is a static SVG pattern file used as a background image, not a CSS gradient (gradients stay banned everywhere else).
 - **Registration ticks.** On covers and OG images, four L-shaped corner ticks (`tick` stroke) frame the content inside a `hairline` border.
@@ -57,6 +57,7 @@ Test every decision against these four. If a choice fails one, drop it.
 - Spacing: `space-1`, `space-2`, `space-4`, `space-8`, `space-16`.
 - Page margins narrow with the screen: `space-16` from 1024px wide, `space-8` from 640px to 1023px, `space-4` below 640px. Below 640px, set the post title in `h1` and stack the spec sheet under the title. Slides and social posts have fixed sizes and keep `space-16`.
 - Figures, diagrams, code blocks and tables share the text column (680px on the blog): their edges line up with the paragraphs. Break out wider only on purpose, past both margins, never past one. The post header (title + spec sheet) is the exception: it spans the full content width.
+- Home is the other exception: its content spans up to 1240px, aligned to the left page margin like the header, never centred.
 - Separate content with `hairline` rules, not shadows. Align to a left edge; centre only a single statement slide.
 - No left-border accent cards, no rounded "feature cards", no icon grids.
 
@@ -65,6 +66,7 @@ Test every decision against these four. If a choice fails one, drop it.
 - Links in running text are `signal`, always underlined (1px, offset 3px). Hover turns them `ink`; visited links look the same.
 - Navigation and footer links are `label` in `ink-muted`, without underline; the current page is `ink`. Hover turns them `ink`.
 - A link counts toward the one-red-thing budget only when it stands alone (a call to action).
+- ↗ marks only a link that leaves the site (LinkedIn, GitHub). Internal links, the RSS feed included, carry no arrow. → marks a link to a fuller list (`VER TODOS LOS ARTÍCULOS →`).
 - Focus is a solid 2px outline in `ink`, offset 2px, on every link and control, in both themes. Never remove it.
 
 ## Code

@@ -26,7 +26,8 @@ export const T2_TRIGGERS = ['contracts/', 'src/content.config.ts', 'astro.config
 
 // What each feature phase may write, besides the feature doc itself. Paths not listed under any phase
 // (README, package.json, docs/…) stay writable; protected paths and T2 triggers are checked separately.
-// Known limit: the guard only knows the phase of the feature whose status is `in-progress`.
+// Known limit: the guard only knows the phase of one `in-progress` feature: the one matching the branch
+// (`f011/…` → F-011), else the first one found.
 export const PHASE_WRITABLE = {
   spec: ['features/', 'docs/adr/', 'contracts/'],
   tests: ['features/', 'tests/acceptance/', 'behavior-index.md'],
@@ -61,12 +62,27 @@ export function frontmatter(text) {
   return data;
 }
 
-export function activeFeatureLite(root = ROOT) {
+// Branch checked out in `root`, or null (detached HEAD, or a worktree whose .git is a file).
+export function currentBranch(root = ROOT) {
+  try {
+    const head = readFileSync(join(root, '.git/HEAD'), 'utf8').trim();
+    return head.startsWith('ref: refs/heads/') ? head.slice('ref: refs/heads/'.length) : null;
+  } catch {
+    return null;
+  }
+}
+
+// The in-progress feature the guard enforces. When several are open (a close-out PR not merged yet), the one
+// whose id matches the branch prefix wins, so the next feature's phases apply on its own branch.
+export function activeFeatureLite(root = ROOT, branch = currentBranch(root)) {
   const dir = join(root, 'features');
   if (!existsSync(dir)) return null;
+  const open = [];
   for (const file of readdirSync(dir).filter((f) => /^F-\d{3}.*\.md$/.test(f))) {
     const data = frontmatter(readFileSync(join(dir, file), 'utf8'));
-    if (data?.status === 'in-progress') return { file, data };
+    if (data?.status === 'in-progress') open.push({ file, data });
   }
-  return null;
+  const match = branch?.match(/^f(\d{3})\//i);
+  const byBranch = match ? open.find((f) => f.data.id === `F-${match[1]}`) : undefined;
+  return byBranch ?? open[0] ?? null;
 }
