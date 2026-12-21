@@ -3,7 +3,7 @@ import '../styles/global.css';
 import ThemeToggle from '../components/ThemeToggle.astro';
 import { navLinkState, type NavSection } from '../lib/nav';
 import { THEME_STORAGE_KEY } from '../lib/theme';
-import { routeFor, otherLocale, t, type Locale } from '../lib/i18n';
+import { feedPath, routeFor, otherLocale, t, type Locale } from '../lib/i18n';
 import { workFragment } from '../lib/essays';
 import { PROFILES } from '../lib/profiles';
 
@@ -59,6 +59,12 @@ const pageTitle = title === t(locale, 'home.title') ? title : `${title} · Rodri
     {description && <meta name="description" content={description} />}
     <link rel="alternate" hreflang={locale} href={new URL(Astro.url.pathname, Astro.site)} />
     {alternatePath && <link rel="alternate" hreflang={other} href={new URL(alternatePath, Astro.site)} />}
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={t(locale, 'brand.name')}
+      href={new URL(feedPath(locale), Astro.site)}
+    />
   </head>
   <body class="body">
     <header class="site-header">
@@ -119,6 +125,9 @@ const pageTitle = title === t(locale, 'home.title') ? title : `${title} · Rodri
         </a>
         <a class="label nav-link" href={PROFILES.github} data-testid="footer-link">
           {t(locale, 'footer.github')}
+        </a>
+        <a class="label nav-link" href={feedPath(locale)} data-testid="footer-link">
+          {t(locale, 'footer.rss')}
         </a>
       </div>
     </footer>

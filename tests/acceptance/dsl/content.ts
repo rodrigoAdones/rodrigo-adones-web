@@ -29,6 +29,8 @@ export interface Post {
   lang: Lang;
   slug: string;
   title: string;
+  // The front-matter description, as written.
+  description: string;
   pubDate: Date;
   tags: string[];
   draft: boolean;
@@ -69,6 +71,7 @@ function loadCatalogue(): Catalogue {
     lang: s.lang,
     slug: s.slug,
     title: s.title,
+    description: s.description,
     pubDate: s.pubDate,
     tags: s.tags,
     draft: s.draft,

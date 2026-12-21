@@ -93,8 +93,16 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-010-9 | the services section has a label, a heading and three numbered pieces, and no link | `tests/acceptance/F-010-home-redesign.spec.ts` |
 | AC-010-10 | every page ends with a footer holding the unit tag and the wordmark, then the caution stripe | `tests/acceptance/F-010-home-redesign.spec.ts` |
 | AC-010-10 | the English not-found page has the same footer (built file) | `tests/acceptance/F-010-home-redesign.spec.ts` |
-| AC-010-11 | the footer links to the LinkedIn and GitHub profiles, in the navigation-link style | `tests/acceptance/F-010-home-redesign.spec.ts` |
-| AC-010-11 | the English not-found page has the same footer links (built file) | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-11 | the footer links to the LinkedIn and GitHub profiles first, in the navigation-link style | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-11 | the English not-found page has the same profile links first (built file) | `tests/acceptance/F-010-home-redesign.spec.ts` |
 | AC-010-12 | at 390px the navigation wraps, nothing scrolls sideways and every link and button is at least 44px | `tests/acceptance/F-010-home-redesign.spec.ts` |
 | AC-010-13 | the text of the home content and the footer has a contrast of at least 4.5:1 | `tests/acceptance/F-010-home-redesign.spec.ts` |
 | AC-010-14 | from 1024px the navigation and the theme toggle sit at the right edge of the header, the home link at the left | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-011-1 | each language publishes a well-formed RSS 2.0 feed with one channel | `tests/acceptance/F-011-rss-feed.spec.ts` |
+| AC-011-2 | the channel of each feed names the site, its blog, its lede and its language | `tests/acceptance/F-011-rss-feed.spec.ts` |
+| AC-011-3 | the items of each feed are the posts of its blog index, in index order, with their front matter | `tests/acceptance/F-011-rss-feed.spec.ts` |
+| AC-011-4 | the production feeds hold exactly the published real posts and no fixture | `tests/acceptance/F-011-rss-feed.spec.ts` |
+| AC-011-5 | a build with no published post still publishes both feeds, with the channel and no item | `tests/acceptance/F-011-rss-feed.spec.ts` |
+| AC-011-6 | every page declares the RSS feed of its language in the head | `tests/acceptance/F-011-rss-feed.spec.ts` |
+| AC-011-7 | the footer ends with an RSS link to the feed of the page language, in the navigation-link style | `tests/acceptance/F-011-rss-feed.spec.ts` |
+| AC-011-7 | the English not-found page has the same footer links (built file) | `tests/acceptance/F-011-rss-feed.spec.ts` |
