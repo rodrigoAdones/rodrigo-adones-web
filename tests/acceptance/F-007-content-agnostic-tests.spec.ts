@@ -8,7 +8,7 @@ const THEMES: Theme[] = ['paper', 'ink'];
 const systemFor = (theme: Theme) => (theme === 'ink' ? 'dark' : 'light');
 
 const EMPTY_PARAGRAPH: Record<Lang, string> = { es: 'Todavía no hay artículos.', en: 'No posts yet.' };
-const LATEST_HEADING: Record<Lang, string> = { es: 'Últimos ensayos', en: 'Latest essays' };
+const LATEST_HEADING: Record<Lang, string> = { es: 'Últimos artículos', en: 'Latest articles' };
 
 test('AC-007-1: the site under test publishes the fixture posts next to the real ones, and not the draft fixture', async ({
   page,

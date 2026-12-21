@@ -73,16 +73,12 @@ main .home-essays {
   padding-block-start: calc(var(--space-4) + var(--space-2));
 }
 
-/* Title links: Chakra Petch 600 in ink, underlined, unchanged on hover. Box at least 44px tall (ASSUMPTION-12). */
+/* Title links: type from the design system's .h3 class (set in the markup), in ink, underlined, unchanged on hover. Box at least 44px tall (ASSUMPTION-12). */
 .essay-link {
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
   min-inline-size: 44px;
-  font-family: var(--font-display);
-  font-size: 20px;
-  line-height: 26px;
-  font-weight: 600;
 }
 
 .essay-tags {
@@ -193,10 +189,6 @@ main .services {
 
 .service-title {
   margin: 0 0 var(--space-2);
-  font-family: var(--font-display);
-  font-size: 20px;
-  line-height: 26px;
-  font-weight: 600;
 }
 
 .service p {

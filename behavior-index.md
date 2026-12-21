@@ -84,12 +84,12 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-010-1 | the navigation holds a work-with-me link to the services section, between about and the language switch | `tests/acceptance/F-010-home-redesign.spec.ts` |
 | AC-010-1 | the English not-found page has the same navigation (built file) | `tests/acceptance/F-010-home-redesign.spec.ts` |
 | AC-010-2 | the home services section has the fragment id, and the work link from another page leads to it | `tests/acceptance/F-010-home-redesign.spec.ts` |
-| AC-010-3 | the home shows the latest essays as a table of at most two published posts, newest first | `tests/acceptance/F-010-home-redesign.spec.ts` |
-| AC-010-4 | each listed essay is numbered by its position among the published posts, the oldest being 001 | `tests/acceptance/F-010-home-redesign.spec.ts` |
-| AC-010-5 | a listed essay shows its first two tags under the title, and no tag line when it has none | `tests/acceptance/F-010-home-redesign.spec.ts` |
-| AC-010-6 | the essays table has an ink header bar, underlined Chakra Petch titles, code numbers and hairline rows | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-3 | the home shows the latest articles as a table of at most two published posts, newest first | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-4 | each listed article is numbered by its position among the published posts, the oldest being 001 | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-5 | a listed article shows its first two tags under the title, and no tag line when it has none | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-6 | the articles table has an ink header bar, underlined Chakra Petch titles, code numbers and hairline rows | `tests/acceptance/F-010-home-redesign.spec.ts` |
 | AC-010-7 | the author spec sheet has an ink header and exactly five rows, and no results row | `tests/acceptance/F-010-home-redesign.spec.ts` |
-| AC-010-8 | the essays and the spec sheet sit side by side at 1280px and stack at 390px, in at most 1240px | `tests/acceptance/F-010-home-redesign.spec.ts` |
+| AC-010-8 | the articles and the spec sheet sit side by side at 1280px and stack at 390px, in at most 1240px | `tests/acceptance/F-010-home-redesign.spec.ts` |
 | AC-010-9 | the services section has a label, a heading and three numbered pieces, and no link | `tests/acceptance/F-010-home-redesign.spec.ts` |
 | AC-010-10 | every page ends with a footer holding the unit tag and the wordmark, then the caution stripe | `tests/acceptance/F-010-home-redesign.spec.ts` |
 | AC-010-10 | the English not-found page has the same footer (built file) | `tests/acceptance/F-010-home-redesign.spec.ts` |
@@ -106,3 +106,5 @@ Generated from the acceptance tests with `pnpm behavior:index`. Do not edit by h
 | AC-011-6 | every page declares the RSS feed of its language in the head | `tests/acceptance/F-011-rss-feed.spec.ts` |
 | AC-011-7 | the footer ends with an RSS link to the feed of the page language, in the navigation-link style | `tests/acceptance/F-011-rss-feed.spec.ts` |
 | AC-011-7 | the English not-found page has the same footer links (built file) | `tests/acceptance/F-011-rss-feed.spec.ts` |
+| AC-012-1 | the latest-posts heading says articles, and no heading says essays | `tests/acceptance/F-012-article-wording.spec.ts` |
+| AC-012-2 | the posts table heads its title column Article, between number and date | `tests/acceptance/F-012-article-wording.spec.ts` |

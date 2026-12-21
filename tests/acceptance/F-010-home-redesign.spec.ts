@@ -24,10 +24,10 @@ const WORK = {
   es: { text: 'TRABAJA CONMIGO', target: '/#trabaja-conmigo', id: 'trabaja-conmigo' },
   en: { text: 'WORK WITH ME', target: '/en/#work-with-me', id: 'work-with-me' },
 } as const;
-const ESSAYS_HEADING: Record<Lang, string> = { es: 'Últimos ensayos', en: 'Latest essays' };
+const ESSAYS_HEADING: Record<Lang, string> = { es: 'Últimos artículos', en: 'Latest articles' };
 const TABLE_HEADERS: Record<Lang, string[]> = {
-  es: ['Nº', 'ENSAYO', 'FECHA'],
-  en: ['NO.', 'ESSAY', 'DATE'],
+  es: ['Nº', 'ARTÍCULO', 'FECHA'],
+  en: ['NO.', 'ARTICLE', 'DATE'],
 };
 const SPEC_HEADER: Record<Lang, string> = { es: 'FICHA TÉCNICA', en: 'SPEC SHEET' };
 const SPEC_ROWS: Record<Lang, [string, string][]> = {
@@ -109,6 +109,7 @@ const TYPE = {
   label: { family: 'IBM Plex Mono', size: '12px', line: '16px', weight: '500' },
   code: { family: 'IBM Plex Mono', size: '15px', line: '24px', weight: '400' },
   h2: { family: 'Chakra Petch', size: '28px', line: '34px', weight: '600' },
+  h3: { family: 'Chakra Petch', size: '20px', line: '26px', weight: '600' },
   body: { family: 'IBM Plex Sans', size: '18px', line: '29px', weight: '400' },
   unit: { family: 'Chakra Petch', size: '15px', line: '20px', weight: '700' },
 } as const;
@@ -238,7 +239,7 @@ test('AC-010-2: the home services section has the fragment id, and the work link
 
 // ---- AC-010-3 to AC-010-5 ---------------------------------------------------------------------
 
-test('AC-010-3: the home shows the latest essays as a table of at most two published posts, newest first', async ({
+test('AC-010-3: the home shows the latest articles as a table of at most two published posts, newest first', async ({
   page,
 }) => {
   test.slow();
@@ -299,7 +300,7 @@ test('AC-010-3: the home shows the latest essays as a table of at most two publi
   }
 });
 
-test('AC-010-4: each listed essay is numbered by its position among the published posts, the oldest being 001', async ({
+test('AC-010-4: each listed article is numbered by its position among the published posts, the oldest being 001', async ({
   page,
 }) => {
   const site = new Site(page);
@@ -320,7 +321,7 @@ test('AC-010-4: each listed essay is numbered by its position among the publishe
   }
 });
 
-test('AC-010-5: a listed essay shows its first two tags under the title, and no tag line when it has none', async ({
+test('AC-010-5: a listed article shows its first two tags under the title, and no tag line when it has none', async ({
   page,
 }) => {
   test.slow();
@@ -370,7 +371,7 @@ test('AC-010-5: a listed essay shows its first two tags under the title, and no 
 
 // ---- AC-010-6 ---------------------------------------------------------------------------------
 
-test('AC-010-6: the essays table has an ink header bar, underlined Chakra Petch titles, code numbers and hairline rows', async ({
+test('AC-010-6: the articles table has an ink header bar, underlined Chakra Petch titles, code numbers and hairline rows', async ({
   page,
 }) => {
   test.slow();
@@ -395,8 +396,7 @@ test('AC-010-6: the essays table has an ink header bar, underlined Chakra Petch 
       for (const [i, row] of s.essays.rows.entries()) {
         const [link] = row.links;
         expect(link, `${where}: row ${i} link`).toBeDefined();
-        expect(firstFamily(link.fontFamily), `${where}: row ${i} title family`).toBe('Chakra Petch');
-        expect(link.fontWeight, `${where}: row ${i} title weight`).toBe('600');
+        expectType(link, TYPE.h3, `${where}: row ${i} title`);
         expect(link.color, `${where}: row ${i} title colour`).toBe(p.ink);
         expect(link.color, `${where}: row ${i} title not signal`).not.toBe(p.signal);
         expect(link.textDecorationLine, `${where}: row ${i} underline`).toContain('underline');
@@ -481,7 +481,7 @@ test('AC-010-7: the author spec sheet has an ink header and exactly five rows, a
 
 // ---- AC-010-8 ---------------------------------------------------------------------------------
 
-test('AC-010-8: the essays and the spec sheet sit side by side at 1280px and stack at 390px, in at most 1240px', async ({
+test('AC-010-8: the articles and the spec sheet sit side by side at 1280px and stack at 390px, in at most 1240px', async ({
   page,
 }) => {
   test.slow();
@@ -617,8 +617,7 @@ test('AC-010-9: the services section has a label, a heading and three numbered p
         const [title] = part.titles;
         expect(title.tag, `${at}: title element`).toBe('H3');
         expect(title.text, `${at}: title`).toBe(expected.title);
-        expect(firstFamily(title.fontFamily), `${at}: title family`).toBe('Chakra Petch');
-        expect(title.fontWeight, `${at}: title weight`).toBe('600');
+        expectType(title, TYPE.h3, `${at}: title`);
         expect(title.textTransform, `${at}: title case`).toBe('none');
         // and one paragraph in body type
         expect(part.paragraphs.length, `${at}: paragraphs`).toBe(1);
