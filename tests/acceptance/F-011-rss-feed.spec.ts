@@ -105,7 +105,10 @@ test('AC-011-3: the items of each feed are the posts of its blog index, in index
       expect(item.title, `${where}: title`).toBe(post.title);
       expect(item.description, `${where}: description`).toBe(post.description);
       expect(isRfc822(item.pubDate), `${where}: pubDate "${item.pubDate}" is RFC 822`).toBe(true);
-      expect(instantOf(item.pubDate), `${where}: pubDate instant`).toBe(post.pubDate.getTime());
+      // RSS dates have whole-second precision
+      expect(instantOf(item.pubDate), `${where}: pubDate instant`).toBe(
+        Math.floor(post.pubDate.getTime() / 1000) * 1000,
+      );
       // And no item has content:encoded
       expect(item.hasContentEncoded, `${where}: content:encoded`).toBe(false);
     }
@@ -137,14 +140,16 @@ test('AC-011-4: the production feeds hold exactly the published real posts and n
       .map((p) => absolute(p.path))
       .sort();
     expect(feed.items.map((i) => i.link).sort(), `${lang}: item links`).toEqual(expected);
-    const instants = feed.items.map((i) => instantOf(i.pubDate));
+    // The order is judged on the front-matter dates of the posts the items link to, not on the feed's own dates
+    const sourceDate = new Map(realPosts().map((p) => [absolute(p.path), p.pubDate.getTime()]));
+    const dates = feed.items.map((i) => sourceDate.get(i.link ?? ''));
     expect(
-      instants.every((t) => !Number.isNaN(t)),
-      `${lang}: every item date reads`,
+      dates.every((t) => t !== undefined),
+      `${lang}: every item is a real post`,
     ).toBe(true);
     expect(
-      instants.every((t, i) => i === 0 || t <= instants[i - 1]),
-      `${lang}: newest first`,
+      dates.every((t, i) => i === 0 || t! <= dates[i - 1]!),
+      `${lang}: newest first by front-matter date`,
     ).toBe(true);
   }
 });
@@ -278,7 +283,7 @@ test('AC-011-7: the English not-found page has the same footer links (built file
   ).toEqual(FOOTER_TEXTS);
   const rss = links[2];
   expect(rss?.textContent, 'RSS link text').toBe('RSS');
-  const target = rss ? new URL(rss.href ?? '', 'http://built-site.test') : null;
+  const target = rss ? new URL(rss.href ?? '', 'http://built-site.test/en/404.html') : null;
   expect(target?.origin, 'RSS target origin').toBe('http://built-site.test');
   expect(target?.pathname, 'RSS target path').toBe(FEED_PATH.en);
   expect(rss?.ariaCurrent ?? null, 'aria-current').toBeNull();

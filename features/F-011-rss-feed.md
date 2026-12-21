@@ -84,7 +84,7 @@ When its items are read
 Then the number of items equals the number of posts on that index, and the items come in the index order (newest first)
 And for the item at each position, `link` is the site origin followed by the path of the index entry at that position, and `guid` equals `link`
 And `title` equals the post's front-matter `title`, and `description` equals its front-matter `description` as plain text
-And `pubDate` is an RFC 822 date that denotes the same instant as the post's front-matter `pubDate`
+And `pubDate` is an RFC 822 date that denotes the same instant as the post's front-matter `pubDate`, at whole-second precision (RSS dates carry no milliseconds)
 And no item's link is the draft fixture's path or a post of the other language
 And no item has a `content:encoded` element
 (Source: the request; `src/lib/posts.ts` (`publishedPosts`); ASSUMPTION-2, ASSUMPTION-3, ASSUMPTION-5.)
@@ -306,3 +306,4 @@ Rollback: before the first deploy, revert the PR (no data, no hosting change). A
   - **Decision:** the channel link is the blog index, but `@astrojs/rss` writes its `site` option as the channel link, so the endpoints pass `site: channel.link`. Item links are already absolute and are not touched by the library. The channel `language` goes through `customData`.
   - **Results:** `pnpm verify:quick` green (131 unit tests); `pnpm build` ok; `pnpm acceptance` 102/102; `pnpm mutation` 96.87% (`feed.ts` 100%). `dist/rss.xml` and `dist/en/rss.xml` read by eye: one real post each, no fixture, escaped apostrophes. `astro dev` serves `/rss.xml` and `/en/rss.xml` with 200 `application/xml`. Footer screenshots (home paper desktop, home ink mobile) opened: RSS third, same style as the profile links, no overflow.
   - No new ASSUMPTION. `pnpm verify` and the PR (TI5) are left to the coordinator.
+- 2026-12-21: test-author (phase set to `tests` for this edit, back to `implementing`), Codex review of F-011. (1) AC-011-3 reworded and tested at whole-second precision. (2) AC-011-4 judges the order on the front-matter dates of the posts the items link to, with ties allowed, instead of the feed's own dates. (3) The English not-found built-file test resolves the RSS target against `http://built-site.test/en/404.html`, so a relative `en/rss.xml` fails. The forbidden-XML-character finding goes to the implementer.
