@@ -4,6 +4,8 @@ import ThemeToggle from '../components/ThemeToggle.astro';
 import { navLinkState, type NavSection } from '../lib/nav';
 import { THEME_STORAGE_KEY } from '../lib/theme';
 import { routeFor, otherLocale, t, type Locale } from '../lib/i18n';
+import { workFragment } from '../lib/essays';
+import { PROFILES } from '../lib/profiles';
 
 interface Props {
   locale: Locale;
@@ -15,9 +17,11 @@ interface Props {
   section?: NavSection;
   // The page is the section's own page (an index), not something inside it (a post). Default: true.
   exact?: boolean;
+  // The page body may be as wide as the home layout (1240px) instead of the 680px text column.
+  wide?: boolean;
 }
 
-const { locale, title, description, alternatePath, section, exact = true } = Astro.props;
+const { locale, title, description, alternatePath, section, exact = true, wide = false } = Astro.props;
 const state = (key: NavSection) => navLinkState(key, section, exact);
 const other = otherLocale(locale);
 const switchHref = alternatePath ?? routeFor('home', other);
@@ -88,15 +92,36 @@ const pageTitle = title === t(locale, 'home.title') ? title : `${title} · Rodri
         >
           {t(locale, 'nav.about')}
         </a>
+        <a class="label nav-link" href={`${routeFor('home', locale)}#${workFragment(locale)}`} data-testid="nav-work">
+          {t(locale, 'nav.work')}
+        </a>
         <a class="label nav-link" href={switchHref} hreflang={other} lang={other} data-testid="lang-switch">
           {t(locale, 'lang.switch')}
         </a>
         <ThemeToggle locale={locale} />
       </nav>
     </header>
-    <main>
+    <main class:list={{ 'main-wide': wide }}>
       <slot />
     </main>
+    <footer class="site-footer" data-testid="site-footer">
+      <div class="footer-brand">
+        <span class="unit-tag unit" data-testid="footer-unit-tag" aria-hidden="true">
+          {t(locale, 'brand.unit')}
+        </span>
+        <span class="wordmark" data-testid="footer-wordmark">
+          {t(locale, 'brand.name')}
+        </span>
+      </div>
+      <div class="footer-links">
+        <a class="label nav-link" href={PROFILES.linkedin} data-testid="footer-link">
+          {t(locale, 'footer.linkedin')}
+        </a>
+        <a class="label nav-link" href={PROFILES.github} data-testid="footer-link">
+          {t(locale, 'footer.github')}
+        </a>
+      </div>
+    </footer>
     <div class="caution-stripe" data-testid="caution-stripe" aria-hidden="true"></div>
   </body>
 </html>

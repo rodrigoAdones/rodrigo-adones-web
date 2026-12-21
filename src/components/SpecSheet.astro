@@ -1,0 +1,29 @@
+---
+import { t, type Locale } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const rows = ['role', 'experience', 'sectors', 'languages', 'base'] as const;
+---
+
+<aside class="spec-sheet" data-testid="author-spec-sheet" aria-labelledby="spec-sheet-title">
+  <div class="label spec-sheet-header" data-testid="spec-sheet-header">
+    <span id="spec-sheet-title">{t(locale, 'spec.title')}</span>
+    <span>{t(locale, 'brand.unit')}</span>
+  </div>
+  <dl class="spec-rows">
+    {rows.map((row) => (
+      <div class="spec-row" data-testid="spec-row">
+        <dt class="label spec-label" data-testid="spec-label">
+          {t(locale, `spec.${row}.label`)}
+        </dt>
+        <dd class="code spec-value" data-testid="spec-value">
+          {t(locale, `spec.${row}.value`)}
+        </dd>
+      </div>
+    ))}
+  </dl>
+</aside>

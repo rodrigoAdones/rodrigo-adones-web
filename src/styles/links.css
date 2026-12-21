@@ -18,6 +18,15 @@
   text-decoration: none;
 }
 
+/* Links are a box at least 44x44 CSS px, for touch (F-010 ASSUMPTION-12). The theme toggle also has this class and
+   sets no display here: the no-JS rule in the page head hides it. */
+a.nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+
 .nav-link:hover,
 .nav-link.is-active {
   color: var(--ink);
@@ -55,6 +64,8 @@
 /* The theme toggle looks like a navigation item: no fill, no border, square corners. The no-JS rule in the
    page head hides it, so this file never sets its display. */
 .theme-toggle {
+  min-block-size: 44px;
+  min-inline-size: 44px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-0);

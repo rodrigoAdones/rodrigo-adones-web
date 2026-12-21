@@ -1,0 +1,51 @@
+---
+import { t, type Locale } from '../lib/i18n';
+import { isoDay, type Essay } from '../lib/essays';
+
+interface Props {
+  locale: Locale;
+  essays: Essay[];
+}
+
+const { locale, essays } = Astro.props;
+---
+
+<table class="essay-table" data-testid="post-list">
+  <thead>
+    <tr>
+      <th class="label" scope="col">
+        {t(locale, 'home.table.number')}
+      </th>
+      <th class="label" scope="col">
+        {t(locale, 'home.table.essay')}
+      </th>
+      <th class="label" scope="col">
+        {t(locale, 'home.table.date')}
+      </th>
+    </tr>
+  </thead>
+  <tbody>
+    {essays.map((essay) => (
+      <tr>
+        <td class="code essay-number" data-testid="essay-number">
+          {essay.number}
+        </td>
+        <td>
+          <a class="post-link essay-link" href={essay.path} data-testid="post-link">
+            {essay.title}
+          </a>
+          {essay.tags && (
+            <span class="label essay-tags" data-testid="essay-tags">
+              {essay.tags}
+            </span>
+          )}
+        </td>
+        <td>
+          <time class="code essay-date" datetime={essay.pubDate.toISOString()} data-testid="essay-date">
+            {isoDay(essay.pubDate)}
+          </time>
+        </td>
+      </tr>
+    ))}
+  </tbody>
+</table>

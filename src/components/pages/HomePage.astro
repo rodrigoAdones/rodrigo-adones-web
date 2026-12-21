@@ -2,21 +2,24 @@
 import { getCollection } from 'astro:content';
 import PageHeader from '../PageHeader.astro';
 import Base from '../../layouts/Base.astro';
-import PostList from '../PostList.astro';
+import EssayTable from '../EssayTable.astro';
+import SpecSheet from '../SpecSheet.astro';
+import ServicesSection from '../ServicesSection.astro';
 import { otherLocale, routeFor, t, type Locale } from '../../lib/i18n';
-import { publishedPosts } from '../../lib/posts';
+import { latestEssays } from '../../lib/essays';
 
 interface Props {
   locale: Locale;
 }
 
 const { locale } = Astro.props;
-const latest = publishedPosts(await getCollection('blog'), locale).slice(0, 3);
+const essays = latestEssays(await getCollection('blog'), locale);
 ---
 
 <Base
   locale={locale}
   section="home"
+  wide
   title={t(locale, 'home.title')}
   alternatePath={routeFor('home', otherLocale(locale))}
 >
@@ -27,11 +30,15 @@ const latest = publishedPosts(await getCollection('blog'), locale).slice(0, 3);
     title={t(locale, 'home.headline')}
     lede={t(locale, 'home.lede')}
   />
-  <section>
-    <h2 class="h2">{t(locale, 'home.latest')}</h2>
-    <PostList locale={locale} posts={latest} />
-    <a class="label nav-link" href={routeFor('blog', locale)} data-testid="blog-link">
-      {t(locale, 'home.allPosts')}
-    </a>
-  </section>
+  <div class="home-columns">
+    <section class="home-essays" data-testid="home-essays">
+      <h2 class="h2">{t(locale, 'home.latest')}</h2>
+      {essays.length === 0 ? <p>{t(locale, 'blog.empty')}</p> : <EssayTable locale={locale} essays={essays} />}
+      <a class="label nav-link" href={routeFor('blog', locale)} data-testid="blog-link">
+        {t(locale, 'home.allPosts')}
+      </a>
+    </section>
+    <SpecSheet locale={locale} />
+  </div>
+  <ServicesSection locale={locale} />
 </Base>
