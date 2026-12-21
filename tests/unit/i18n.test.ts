@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { formatDate, isLocale, otherLocale, postPath, routeFor, t, LOCALES } from '../../src/lib/i18n';
+import { feedPath, formatDate, isLocale, otherLocale, postPath, routeFor, t, LOCALES } from '../../src/lib/i18n';
 
 describe('routeFor', () => {
   it('uses unprefixed Spanish routes and /en/ for English', () => {
@@ -17,6 +17,18 @@ describe('routeFor', () => {
     const contract = JSON.parse(readFileSync('contracts/routes.json', 'utf8')) as { routes: string[] };
     const fromCode = LOCALES.flatMap((l) => (['home', 'about', 'blog'] as const).map((k) => routeFor(k, l)));
     expect([...fromCode].sort()).toEqual([...contract.routes].sort());
+  });
+});
+
+describe('feedPath', () => {
+  it('uses /rss.xml for Spanish and /en/rss.xml for English', () => {
+    expect(feedPath('es')).toBe('/rss.xml');
+    expect(feedPath('en')).toBe('/en/rss.xml');
+  });
+
+  it('matches the feeds contract', () => {
+    const contract = JSON.parse(readFileSync('contracts/routes.json', 'utf8')) as { feeds: Record<string, string> };
+    expect(Object.fromEntries(LOCALES.map((l) => [l, feedPath(l)]))).toEqual(contract.feeds);
   });
 });
 

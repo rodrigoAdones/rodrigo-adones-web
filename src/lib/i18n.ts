@@ -10,6 +10,16 @@ const ROUTES: Record<Locale, Record<RouteKey, string>> = {
   en: { home: '/en/', about: '/en/about/', blog: '/en/blog/' },
 };
 
+// Must match "feeds" in contracts/routes.json (checked by a unit test). Published feed URLs never move (ADR 0006).
+const FEEDS: Record<Locale, string> = {
+  es: '/rss.xml',
+  en: '/en/rss.xml',
+};
+
+export function feedPath(locale: Locale): string {
+  return FEEDS[locale];
+}
+
 export function isLocale(value: string): value is Locale {
   return (LOCALES as readonly string[]).includes(value);
 }
@@ -82,6 +92,7 @@ const UI = {
       'Hago que las herramientas de IA que ya pagas se noten en lo que el equipo entrega. Te dejo guías, la configuración en un repo piloto y métricas antes y después.',
     'footer.linkedin': 'LinkedIn ↗',
     'footer.github': 'GitHub ↗',
+    'footer.rss': 'RSS',
   },
   en: {
     'theme.toggle': 'Dark theme',
@@ -137,6 +148,7 @@ const UI = {
       'I make the AI tools you already pay for show in what the team delivers. You get guides, the setup in a pilot repo and before-and-after metrics.',
     'footer.linkedin': 'LinkedIn ↗',
     'footer.github': 'GitHub ↗',
+    'footer.rss': 'RSS',
   },
 } as const satisfies Record<Locale, Record<string, string>>;
 
