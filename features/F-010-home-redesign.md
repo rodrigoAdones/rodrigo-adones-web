@@ -1,8 +1,8 @@
 ---
 id: F-010
 tier: T1
-status: in-progress
-phase: review
+status: done
+phase: closed
 triggers: []
 flag: null
 links:
@@ -324,3 +324,4 @@ Not needed (T1).
 - 2026-12-21: test-author (phase set to `tests` for this edit, back to `implementing`), second Codex review, test strength. (1) AC-010-3 checks drafts by the table's link targets; the whole-page title search stays only for the draft fixture. (2) The readers now also report text outside the marked parts of the essays table and rows, the spec sheet, the services section and each piece, and the number of links per essay row, so an unmarked extra row, link or piece fails (AC-010-3, AC-010-7, AC-010-9). (3) AC-010-8 also opens the home at 1600px: content at most 1240px, at the page margin, aligned with the header. All pass on the current implementation (94 passed).
 - 2026-12-21: second Codex review (`reports/review/F-010.md`): **approve with changes**. Three test-strength findings (draft check by path, unmarked rows/links/services, 1600px width cap) fixed in 8390962; the implementation already passed them. ASSUMPTION-4 (spec sheet values in the existing 15px `code` style rather than the 14px in the brief) kept, flagged to Rodrigo in the PR.
 - 2026-12-21: TI6. `pnpm verify` green on 8390962 (acceptance 94/94, mutation 96.78, `pnpm audit --audit-level high` passes with 9 moderate advisories already on main). `verify` skill screenshots of `/`, `/en/` and `/sobre-mi/` in paper and ink at 1280px and 390px checked. Phase set to `review`; PR opened from `f010/home-redesign`.
+- 2026-12-21: owner set F-010 to done after PR #29 (merge e3712bf) was merged. Still open, none blocking: the RSS feed (DECISION-2, next feature, T2); a "Trabaja conmigo" page, if wanted (T2, new route); the design-system README proposals in this Log (h3 style, essay table and spec sheet patterns, home content width), for Rodrigo to apply.
