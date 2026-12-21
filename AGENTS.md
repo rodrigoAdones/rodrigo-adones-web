@@ -63,6 +63,12 @@ Definitions live in `harness/roles/`; the model for each role, in `harness/model
 
 The feature doc's `phase` decides what may be edited; the hooks enforce it.
 
+## Closing a feature
+
+A feature PR closes its own feature: there is no separate close-out PR. Once the review is addressed, `pnpm verify` passes and the PR is open, the last commit on the branch sets `status: done` and `phase: closed` and logs `YYYY-MM-DD: closed by the merge of PR #N.`, with the message `F-NNN Tn: close the feature`. Main sees `done` only when the PR merges; an abandoned PR leaves it untouched.
+
+On that branch, `closed` leaves only the feature doc writable among the phase-scoped paths. If the PR needs another change, set the phase back (`implementing` or `tests`) and `status: in-progress`, log why, fix it, and close again as the last commit.
+
 ## Unattended work
 
 When no person is watching the session (a scheduled or cloud run, or a subagent):
