@@ -26,13 +26,16 @@ export const T2_TRIGGERS = ['contracts/', 'src/content.config.ts', 'astro.config
 
 // What each feature phase may write, besides the feature doc itself. Paths not listed under any phase
 // (README, package.json, docs/…) stay writable; protected paths and T2 triggers are checked separately.
-// Known limit: the guard only knows the phase of one `in-progress` feature: the one matching the branch
-// (`f011/…` → F-011), else the first one found.
+// Known limit: the guard only knows the phase of one feature: the one matching the branch (`f011/…` → F-011),
+// else the first `in-progress` one found.
+// `closed`: the feature PR closes its own feature in its last commit (AGENTS.md, Closing a feature). On that
+// branch nothing but the feature doc may change until the phase is reopened.
 export const PHASE_WRITABLE = {
   spec: ['features/', 'docs/adr/', 'contracts/'],
   tests: ['features/', 'tests/acceptance/', 'behavior-index.md'],
   implementing: ['features/', 'src/', 'public/', 'tests/unit/', 'behavior-index.md'],
   review: ['features/', 'reports/'],
+  closed: ['features/'],
 };
 // Paths that only some phase may write; outside that phase they are read-only.
 export const PHASE_SCOPED = ['src/', 'public/', 'tests/', 'contracts/', 'docs/adr/'];
@@ -72,17 +75,23 @@ export function currentBranch(root = ROOT) {
   }
 }
 
-// The in-progress feature the guard enforces. When several are open (a close-out PR not merged yet), the one
-// whose id matches the branch prefix wins, so the next feature's phases apply on its own branch.
+// Statuses under which a feature still governs its own branch: once work has started, including after the
+// branch's last commit set it to `done` (phase `closed`), so the guard does not go quiet before the merge.
+const BRANCH_STATUSES = ['in-progress', 'review', 'done'];
+
+// The feature the guard enforces. On a feature branch (`f011/…`), that branch's feature in any status above,
+// so the next feature's phases apply on its own branch. Otherwise the first `in-progress` feature.
 export function activeFeatureLite(root = ROOT, branch = currentBranch(root)) {
   const dir = join(root, 'features');
   if (!existsSync(dir)) return null;
-  const open = [];
+  const features = [];
   for (const file of readdirSync(dir).filter((f) => /^F-\d{3}.*\.md$/.test(f))) {
     const data = frontmatter(readFileSync(join(dir, file), 'utf8'));
-    if (data?.status === 'in-progress') open.push({ file, data });
+    if (data) features.push({ file, data });
   }
   const match = branch?.match(/^f(\d{3})\//i);
-  const byBranch = match ? open.find((f) => f.data.id === `F-${match[1]}`) : undefined;
-  return byBranch ?? open[0] ?? null;
+  const byBranch = match
+    ? features.find((f) => f.data.id === `F-${match[1]}` && BRANCH_STATUSES.includes(f.data.status))
+    : undefined;
+  return byBranch ?? features.find((f) => f.data.status === 'in-progress') ?? null;
 }
