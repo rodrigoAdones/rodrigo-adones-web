@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getRssString } from '@astrojs/rss';
-import { buildFeed, type FeedPostLike } from '../../src/lib/feed';
+import { buildFeed, xmlText, type FeedPostLike } from '../../src/lib/feed';
 import { publishedPosts } from '../../src/lib/posts';
 import { postPath, routeFor, t, LOCALES, type Locale } from '../../src/lib/i18n';
 
@@ -116,5 +116,34 @@ describe('feed serialisation with @astrojs/rss', () => {
     const xml = await serialise([post('es/x', 'es', '2026-06-01')], 'es');
     expect(xml).toContain('<pubDate>Mon, 01 Jun 2026 00:00:00 GMT</pubDate>');
     expect(xml).toContain('<guid isPermaLink="true">https://rodrigoadones.com/blog/x/</guid>');
+  });
+});
+
+describe('xmlText', () => {
+  it('removes characters XML 1.0 forbids', () => {
+    expect(xmlText('A\u000BB')).toBe('AB');
+    expect(xmlText('A\u0000B')).toBe('AB');
+    expect(xmlText('A\u0008B\u000CB\u000EB\u001FB')).toBe('ABBBB');
+    expect(xmlText('A\uFFFEB\uFFFFC')).toBe('ABC');
+    expect(xmlText('A\uD800B')).toBe('AB');
+    expect(xmlText('A\uDC00B')).toBe('AB');
+    expect(xmlText('A\uDBFF')).toBe('A');
+  });
+
+  it('keeps tab, newline, carriage return, spaces, accents and astral characters', () => {
+    const kept = 'a\tb\nc\rd e ñ \u007F \uD7FF \uE000 \uFFFD \u{10000} \u{1F600} \u{10FFFF}';
+    expect(xmlText(kept)).toBe(kept);
+  });
+});
+
+describe('buildFeed text', () => {
+  it('strips forbidden characters from titles and descriptions and still serialises', async () => {
+    const { items } = buildFeed(
+      [post('es/x', 'es', '2026-01-01', { title: 'A\u000BB', description: 'C\u0000D\uD800' })],
+      'es',
+      SITE,
+    );
+    expect(items[0]?.title).toBe('AB');
+    expect(items[0]?.description).toBe('CD');
   });
 });
