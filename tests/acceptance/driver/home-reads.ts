@@ -349,7 +349,7 @@ function readHomeInPage(): HomeSnapshot {
     for (const el of document.body.querySelectorAll('*')) {
       if (!follows(footerEl, el) || footerEl.contains(el)) continue;
       if (['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT', 'LINK'].includes(el.tagName)) continue;
-      if (stripe && stripe.contains(el)) continue;
+      if (stripe && el !== stripe && stripe.contains(el)) continue;
       if (el !== stripe && el.children.length > 0) continue;
       leaves.push(el.getAttribute('data-testid') ?? el.tagName.toLowerCase());
     }
