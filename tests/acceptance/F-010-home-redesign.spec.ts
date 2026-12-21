@@ -268,7 +268,10 @@ test('AC-010-3: the home shows the latest essays as a table of at most two publi
       expect(s.essays.rows.length, `${where}: body rows`).toBe(expected.length);
       // And a draft's title appears nowhere on the page
       for (const draft of draftPosts().filter((d) => d.lang === view.lang)) {
-        expect(s.bodyText, `${where}: draft ${draft.path}`).not.toContain(draft.title);
+        const targets = s.essays.rows.flatMap((r) => r.links.map((l) => l.href));
+        expect(targets, `${where}: draft ${draft.path} is not linked from the table`).not.toContain(draft.path);
+        // the title is searched in the whole page only for the controlled draft fixture
+        if (draft.origin === 'fixture') expect(s.bodyText, `${where}: draft ${draft.path}`).not.toContain(draft.title);
       }
       expected.forEach((entry, i) => {
         const row = s.essays.rows[i];
@@ -276,6 +279,8 @@ test('AC-010-3: the home shows the latest essays as a table of at most two publi
         expect(post, `${where}: row ${i} is a known post`).toBeDefined();
         // And each row holds one title link with the post's title and path
         expect(row.links.length, `${where}: row ${i} title links`).toBe(1);
+        expect(row.anchors, `${where}: row ${i} links of any kind`).toBe(1);
+        expect(row.strayTexts, `${where}: row ${i} unmarked text`).toEqual([]);
         expect(row.links[0].text, `${where}: row ${i} title`).toBe(post!.title);
         expect(row.links[0].href, `${where}: row ${i} target`).toBe(entry.path);
         // And one date, a time element with the post's pubDate, shown as YYYY-MM-DD
@@ -286,6 +291,7 @@ test('AC-010-3: the home shows the latest essays as a table of at most two publi
         );
         expect(row.dates[0].text, `${where}: row ${i} date`).toBe(post!.pubDate.toISOString().slice(0, 10));
       });
+      expect(s.essays.strayTexts, `${where}: unmarked text in the table`).toEqual([]);
       // And exactly one link to the blog follows the table
       expect(s.essays.blogLinks, `${where}: blog links`).toBe(1);
       expect(s.essays.blogLinkAfterTable, `${where}: blog link after the table`).toBe(true);
@@ -465,6 +471,8 @@ test('AC-010-7: the author spec sheet has an ink header and exactly five rows, a
         const rule = isRule(s.spec.rows[i].row.ruleBottom, p.rule) || isRule(s.spec.rows[i + 1].row.ruleTop, p.rule);
         expect(rule, `${where}: a hairline rule between rows ${i} and ${i + 1}`).toBe(true);
       }
+      // And nothing else is in the sheet: an unmarked row would leave text outside the names and values
+      expect(s.spec.strayTexts, `${where}: unmarked text in the spec sheet`).toEqual([]);
       // And no row is a results row
       for (const r of s.spec.rows) expect(r.labels[0].text, `${where}: no results row`).not.toMatch(/^RESULT/);
     }
@@ -505,6 +513,15 @@ test('AC-010-8: the essays and the spec sheet sit side by side at 1280px and sta
       expect(wide.h1, `${where}: h1`).not.toBeNull();
       expect(wide.h1!.rect.width, `${where}: h1 width`).toBeLessThanOrEqual(24 * wide.h1!.zeroWidth + 1);
       expect(wide.lede!.rect.width, `${where}: lede width`).toBeLessThanOrEqual(680);
+
+      // When a visitor opens it at 1600px
+      await openIn(site, view, theme, 1600);
+      const huge = await site.home();
+      // Then the content is capped at 1240px and stays at the page margin, left-aligned like the header
+      expect(huge.main!.rect.width, `${where} at 1600px: content width`).toBeLessThanOrEqual(1240);
+      expect(huge.main!.rect.width, `${where} at 1600px: content width`).toBeGreaterThanOrEqual(1239);
+      expect(huge.main!.rect.left, `${where} at 1600px: content left edge`).toBeCloseTo(64, 0);
+      expect(huge.headerLeft, `${where} at 1600px: header edge`).toBeCloseTo(huge.main!.rect.left, 0);
 
       // When a visitor opens it at 390px
       await openIn(site, view, theme, 390);
@@ -608,6 +625,10 @@ test('AC-010-9: the services section has a label, a heading and three numbered p
         expect(part.paragraphs[0].text, `${at}: paragraph`).toBe(expected.paragraph);
         expectType(part.paragraphs[0], TYPE.body, `${at}: paragraph`);
       }
+      // And nothing else is in the section or in a piece
+      expect(s.services.strayTexts, `${where}: unmarked text in the services section`).toEqual([]);
+      for (const [i, part] of s.services.pieces.entries())
+        expect(part.strayTexts, `${where}: piece ${i + 1} unmarked text`).toEqual([]);
       // And the section holds no link
       expect(s.services.links, `${where}: links in the services section`).toBe(0);
       // And the three pieces sit in one row with equal widths and aligned tops

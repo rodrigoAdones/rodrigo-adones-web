@@ -110,7 +110,12 @@ export interface HomeSnapshot {
       links: Look[];
       tags: Look[];
       dates: Look[];
+      // Every link in the row, marked or not, and text in the row outside the number, title, tags and date.
+      anchors: number;
+      strayTexts: string[];
     }[];
+    // Text in the table outside its header cells and body rows.
+    strayTexts: string[];
     blogLinks: number;
     blogLinkAfterTable: boolean;
   };
@@ -119,6 +124,8 @@ export interface HomeSnapshot {
     sheet: Look | null;
     header: Look | null;
     rows: { row: Look; labels: Look[]; values: Look[] }[];
+    // Text in the sheet outside its header, row names and row values (an unmarked extra row shows up here).
+    strayTexts: string[];
     followsEssays: boolean;
   };
   services: {
@@ -129,8 +136,11 @@ export interface HomeSnapshot {
     labelBeforeHeading: boolean;
     headings: Look[];
     links: number;
+    // Text in the section outside its label, heading and pieces (an unmarked extra piece shows up here).
+    strayTexts: string[];
     pieces: {
       piece: Look;
+      strayTexts: string[];
       numbers: Look[];
       durations: Look[];
       titles: Look[];
@@ -245,6 +255,19 @@ function readHomeInPage(): HomeSnapshot {
       pieces: pieces(el),
     };
   };
+  // Text of the elements below root that sits outside every element matching the given selectors.
+  const strays = (root: Element, inside: string[]) => {
+    const out: string[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = (n.textContent ?? '').trim();
+      const parent = n.parentElement;
+      if (!text || !parent || !shown(parent)) continue;
+      if (!parent.closest(inside.join(', '))) out.push(text);
+    }
+    return out;
+  };
+  const byId = (id: string) => `[data-testid="${id}"]`;
   const looks = (els: HTMLElement[]) => els.filter(shown).map(look);
   const firstLook = (root: ParentNode, id: string) => {
     const el = first(root, id);
@@ -296,7 +319,10 @@ function readHomeInPage(): HomeSnapshot {
       links: looks(q(row, 'post-link')),
       tags: looks(q(row, 'essay-tags')),
       dates: looks(q(row, 'essay-date')),
+      anchors: row.querySelectorAll('a').length,
+      strayTexts: strays(row, ['essay-number', 'post-link', 'essay-tags', 'essay-date'].map(byId)),
     })),
+    strayTexts: tableEl ? strays(tableEl, ['th', 'tbody tr']) : [],
     blogLinks: blogLinkEls.length,
     blogLinkAfterTable: !!tableEl && blogLinkEls.length > 0 && follows(tableEl, blogLinkEls[0]),
   };
@@ -313,6 +339,7 @@ function readHomeInPage(): HomeSnapshot {
           .filter(shown)
           .map((row) => ({ row: look(row), labels: looks(q(row, 'spec-label')), values: looks(q(row, 'spec-value')) }))
       : [],
+    strayTexts: sheetEl ? strays(sheetEl, ['spec-sheet-header', 'spec-label', 'spec-value'].map(byId)) : [],
     followsEssays: follows(columnEl, sheetEl),
   };
 
@@ -329,9 +356,11 @@ function readHomeInPage(): HomeSnapshot {
     labelBeforeHeading: !!labelEl && headingEls.length > 0 && follows(labelEl, headingEls[0]),
     headings: headingEls.map(look),
     links: sectionEl ? sectionEl.querySelectorAll('a').length : 0,
+    strayTexts: sectionEl ? strays(sectionEl, [byId('services-label'), 'h2', byId('service')]) : [],
     pieces: sectionEl
       ? q(sectionEl, 'service').map((piece) => ({
           piece: look(piece),
+          strayTexts: strays(piece, [...['service-number', 'service-duration', 'service-title'].map(byId), 'p']),
           numbers: looks(q(piece, 'service-number')),
           durations: looks(q(piece, 'service-duration')),
           titles: looks(q(piece, 'service-title')),
