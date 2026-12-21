@@ -281,6 +281,11 @@ export class Site {
     return this.driver.paragraphAfterHeading(heading);
   }
 
+  // The text of every heading on the page, in document order.
+  pageHeadings() {
+    return this.driver.headingTexts();
+  }
+
   // ---- environment --------------------------------------------------------------------------
 
   systemPrefers(scheme: ColourScheme) {

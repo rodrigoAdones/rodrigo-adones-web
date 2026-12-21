@@ -1512,6 +1512,13 @@ export class BrowserDriver {
     }, heading);
   }
 
+  // The text of every heading (h1 to h6) on the page.
+  async headingTexts(): Promise<string[]> {
+    return this.page
+      .locator('h1, h2, h3, h4, h5, h6')
+      .evaluateAll((els) => els.map((el) => (el.textContent ?? '').trim()));
+  }
+
   async hrefsOf(testId: string): Promise<string[]> {
     return this.page.getByTestId(testId).evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''));
   }
