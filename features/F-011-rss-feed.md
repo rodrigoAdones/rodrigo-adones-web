@@ -2,7 +2,7 @@
 id: F-011
 tier: T2
 status: in-progress
-phase: implementing
+phase: review
 triggers: [contracts, dependency]
 flag: null
 links:
@@ -185,7 +185,7 @@ Implementer (phase `implementing`):
 - [x] TI2: pure feed logic in `src/lib/` with unit tests: items from `publishedPosts` (drafts out, other language out, newest first, ties as on the index), absolute link and guid from `postPath` and the site origin, channel fields per locale, zero posts (covers AC-011-2, AC-011-3, AC-011-5; mutation testing applies)
 - [x] TI3: the two endpoints; feed paths and the `footer.rss` string in `src/lib/i18n.ts` (covers AC-011-1, AC-011-4, AC-011-5)
 - [x] TI4: `Base.astro`: the autodiscovery link in the head; the RSS footer link after GitHub (covers AC-011-6, AC-011-7)
-- [ ] TI5: done check: `pnpm verify` green. Following the `verify` skill, screenshots of the footer in paper and ink at 1280px and 390px, and `dist/rss.xml` / `dist/en/rss.xml` checked by eye (no fixture). Open the PR. No merge, no deploy
+- [x] TI5: done check: `pnpm verify` green. Following the `verify` skill, screenshots of the footer in paper and ink at 1280px and 390px, and `dist/rss.xml` / `dist/en/rss.xml` checked by eye (no fixture). Open the PR. No merge, no deploy
 
 ## Plan
 
@@ -308,3 +308,5 @@ Rollback: before the first deploy, revert the PR (no data, no hosting change). A
   - No new ASSUMPTION. `pnpm verify` and the PR (TI5) are left to the coordinator.
 - 2026-12-21: test-author (phase set to `tests` for this edit, back to `implementing`), Codex review of F-011. (1) AC-011-3 reworded and tested at whole-second precision. (2) AC-011-4 judges the order on the front-matter dates of the posts the items link to, with ties allowed, instead of the feed's own dates. (3) The English not-found built-file test resolves the RSS target against `http://built-site.test/en/404.html`, so a relative `en/rss.xml` fails. The forbidden-XML-character finding goes to the implementer.
 - 2026-12-21: implementer, Codex finding (reports/review/F-011.md). `buildFeed` now removes the characters XML 1.0 forbids from item titles and descriptions through `xmlText` (plan P4): C0 controls except tab, newline and carriage return, lone surrogates, U+FFFE and U+FFFF. Unit tests cover vertical tab, NUL, other controls, lone surrogates, U+FFFE/U+FFFF removed and tab, newline, emoji, U+10FFFF kept.
+- 2026-12-21: Codex review (`reports/review/F-011.md`, base origin/main af24f3d): **approve with changes**. Four findings, all fixed: XML-forbidden characters in item text (edf0107, plan P4); whole-second date precision in AC-011-3, item order checked against front-matter dates, and the English 404 RSS target resolved against the page URL (2c514b1).
+- 2026-12-21: TI5. `pnpm verify` green on edf0107: unit 134/134, acceptance 102/102, contracts and traceability OK, mutation 97.14, `pnpm audit --audit-level high` passes (9 moderate, same as main). Phase set to `review`; PR opened from `f011/rss`. After deploy: `curl -sI https://rodrigoadones.com/rss.xml` to record the served Content-Type (ASSUMPTION-12).
