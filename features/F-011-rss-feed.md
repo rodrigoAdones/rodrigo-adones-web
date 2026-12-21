@@ -1,13 +1,13 @@
 ---
 id: F-011
 tier: T2
-status: draft
-phase: spec
+status: in-progress
+phase: tests
 triggers: [contracts, dependency]
 flag: null
 links:
   product_intent: ../intent/product.md
-  adr: [../docs/adr/0005-site-build-variants.md]
+  adr: [../docs/adr/0005-site-build-variants.md, ../docs/adr/0006-rss-feed-urls-and-generation.md]
 ---
 
 ## Intent
@@ -159,9 +159,9 @@ All are conservative and reversible before launch. Rodrigo confirms them in the 
 
 ## Open questions
 
-- [ ] Plan approval by Rodrigo (T2). This includes the new dependency `@astrojs/rss`. In auto mode, adding a dependency is blocked unless Rodrigo asks for that specific action in the session, so the implementer's TI1 needs his explicit request.
-- [ ] ASSUMPTION-1: confirm `/rss.xml` and `/en/rss.xml` (rather than `/blog/rss.xml` and `/en/blog/rss.xml`) before launch. Changing the path later breaks subscribers.
-- [ ] ASSUMPTION-4: confirm the channel title and description (reused copy) or provide feed-specific wording.
+- [x] Plan approval by Rodrigo (T2), 2026-12-21 (Log). This includes the new dependency `@astrojs/rss`. In auto mode, adding a dependency is blocked unless Rodrigo asks for that specific action in the session, so the implementer's TI1 needs his explicit request.
+- [x] ASSUMPTION-1: confirm `/rss.xml` and `/en/rss.xml` (rather than `/blog/rss.xml` and `/en/blog/rss.xml`) before launch. Changing the path later breaks subscribers.
+- [x] ASSUMPTION-4: confirm the channel title and description (reused copy) or provide feed-specific wording.
 - Not blocking: whether a person extends `harness/scripts/contracts.mjs` (protected) to check the new `"feeds"` key (Log, proposal (a)).
 
 ## Tasks
@@ -169,8 +169,8 @@ All are conservative and reversible before launch. Rodrigo confirms them in the 
 Architect (phase `spec`, T2):
 
 - [x] TA-A1: plan in this doc: the `@astrojs/rss` version and its peer range against the installed Astro. Endpoint files (`src/pages/rss.xml.ts`, `src/pages/en/rss.xml.ts`) that delegate to one pure builder in `src/lib/`. Feed paths kept next to the route table in `src/lib/i18n.ts`. How `trailingSlash: 'always'` treats `.xml` endpoints in dev, preview and build. That all three build variants (ADR 0005) emit both feeds in their own output directory. What Cloudflare serves for `.xml` (ASSUMPTION-12) (covers AC-011-1 to AC-011-5)
-- [ ] TA-A2: change `contracts/routes.json` (ASSUMPTION-9). Confirm that `tests/unit/i18n.test.ts` and `pnpm contracts` still pass with the new key. Decide whether the dependency and the feed paths need an ADR (covers AC-011-1)
-- [ ] TA-A3: set `status: approved` only after Rodrigo approves, then `status: in-progress`, `phase: tests`
+- [x] TA-A2: change `contracts/routes.json` (ASSUMPTION-9). Confirm that `tests/unit/i18n.test.ts` and `pnpm contracts` still pass with the new key. Decide whether the dependency and the feed paths need an ADR (covers AC-011-1)
+- [x] TA-A3: set `status: approved` only after Rodrigo approves, then `status: in-progress`, `phase: tests`
 
 Test-author (phase `tests`; every task leaves `pnpm verify:quick` green):
 
@@ -189,7 +189,7 @@ Implementer (phase `implementing`):
 
 ## Plan
 
-Architect, 2026-12-21. Status: **awaiting Rodrigo's approval**. The contract change and ADR 0006 are drafted but not yet in the tree (Log, BLOCKED-1).
+Architect, 2026-12-21. Status: **approved by Rodrigo on 2026-12-21** (D1 = option A, `@astrojs/rss` 4.0.20; D2 and D3 confirmed; see Log). Contract and ADR 0006 applied.
 
 ### P1. Dependency: `@astrojs/rss` (decision D1)
 
@@ -288,3 +288,10 @@ Rollback: before the first deploy, revert the PR (no data, no hosting change). A
   - **BLOCKED-1 (TA-A2 not applied):** the path guard (`harness/hooks/guard-paths.mjs`) takes the first feature with `status: in-progress` as the active work. On this branch that is still F-010 (T1, `phase: review`), because its close-out (PR #30) is not merged here. So writes to `contracts/` (a T2 trigger under a T1 feature) and `docs/adr/` (not writable in `review`) are refused. The architect did not work around the guard or edit F-010. The ready-to-apply files are drafts outside the tree: `contracts/routes.json` (adds `"feeds": { "es": "/rss.xml", "en": "/en/rss.xml" }` and updates `$comment`) and `docs/adr/0006-rss-feed-urls-and-generation.md`. To unblock: merge PR #30 into `main` and rebase `f011/rss` on it (F-010 then becomes `done`, and F-011 is the only open feature). Then the architect applies both files, runs `pnpm test` and `pnpm build && pnpm contracts`, and adds `../docs/adr/0006-rss-feed-urls-and-generation.md` to `links.adr`.
   - **Proposal for a person (protected, not a blocker):** (c) `harness/scripts/paths.mjs`, `activeFeatureLite`: when several features are open, prefer the one matching the branch prefix (`f011/` → F-011), so that a pending close-out PR does not lock the next feature's spec phase.
   - **Status:** left at `status: draft`, `phase: spec`. **Inbox:** plan awaiting Rodrigo's approval (decisions D1 to D3 in the Plan), and BLOCKED-1.
+- 2026-12-21: **plan approved** (TA-A3). Rodrigo, in the session: "I approve the plan. use the astro library".
+  - **D1:** option A, `@astrojs/rss` 4.0.20, pinned exactly. The coordinator ran `pnpm view`: no `peerDependencies`; dependencies `zod` ^4.6.7, `piccolore` and `fast-xml-parser`. The peer-range concern in P1 is resolved. Rodrigo's message is his explicit request for TI1, but the dependency is not installed yet (the coordinator installs it). Option B stays the fallback in ADR 0006.
+  - **D2:** `/rss.xml` and `/en/rss.xml` confirmed (ASSUMPTION-1).
+  - **D3:** defaults confirmed: channel title "Rodrigo Adones", the home lede as description (ASSUMPTION-4), no `atom:link rel="self"` (ASSUMPTION-11), description-only items (ASSUMPTION-2).
+  - **BLOCKED-1 closed:** PR #30 is merged and `f011/rss` is rebased on `main`, so F-010 is `done` and F-011 is the only open feature. Applied `contracts/routes.json` (new `"feeds"` key) and `docs/adr/0006-rss-feed-urls-and-generation.md` (status accepted), and added the ADR to `links.adr`.
+  - **State:** `status: in-progress`, `phase: tests`. It went through `in-progress` + `spec` first so the guard allowed the contract and ADR writes. The template's intermediate `approved` state was skipped, because the role moves straight to `in-progress` / `tests`.
+  - **Checks** (run by the coordinator after the architect's edits): `pnpm features:check` OK; `pnpm test` 119/119; `pnpm build && pnpm contracts` OK; Prettier clean on the three changed files.
