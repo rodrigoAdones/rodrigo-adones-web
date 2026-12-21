@@ -2,7 +2,7 @@
 id: F-010
 tier: T1
 status: in-progress
-phase: implementing
+phase: review
 triggers: []
 flag: null
 links:
@@ -280,7 +280,7 @@ Implementer (phase `implementing`):
 - [x] TI3: `Base.astro`: nav item with fragment target, never current; footer with unit tag and wordmark; footer links (covers AC-010-1, AC-010-10, AC-010-11)
 - [x] TI4: `HomePage.astro` and styles: two columns, essays table, spec sheet, services section with ids, tokens only (covers AC-010-2 to AC-010-9)
 - [x] TI5: phone width: stacking, nav wrap, 44px boxes; contrast check (covers AC-010-8, AC-010-12, AC-010-13)
-- [ ] TI6: done check: `pnpm verify` green; `verify` skill screenshots of `/` and `/en/` in light and dark at 1280px and at 390px; open the PR with them. No merge, no deploy
+- [x] TI6: done check: `pnpm verify` green; `verify` skill screenshots of `/` and `/en/` in light and dark at 1280px and at 390px; open the PR with them. No merge, no deploy
 
 ## Plan
 
@@ -322,3 +322,5 @@ Not needed (T1).
   - Finding (3): to the test-author. Finding (4): accepted risk, recorded here; real posts are not dated in 2030. Finding (5): screenshots go in the PR.
 - 2026-12-21: test-author (phase set to `tests` for this edit, back to `implementing`). DECISION-6: added REQ-010-13 and AC-010-14 (home link at the header's left edge, theme toggle ending at the header's right edge, navigation right of the wordmark, every view, both themes, 1280px and 1024px); red on the current build (toggle ends 380px short of the right edge). Review finding 3: the footer-links reader now reads every anchor inside the footer element (exactly two, LinkedIn then GitHub, none to RSS, `#` or empty), and the footer unit tag and wordmark readers are scoped to the footer. Acceptance: 93 passed, 1 failed (AC-010-14).
 - 2026-12-21: test-author (phase set to `tests` for this edit, back to `implementing`), second Codex review, test strength. (1) AC-010-3 checks drafts by the table's link targets; the whole-page title search stays only for the draft fixture. (2) The readers now also report text outside the marked parts of the essays table and rows, the spec sheet, the services section and each piece, and the number of links per essay row, so an unmarked extra row, link or piece fails (AC-010-3, AC-010-7, AC-010-9). (3) AC-010-8 also opens the home at 1600px: content at most 1240px, at the page margin, aligned with the header. All pass on the current implementation (94 passed).
+- 2026-12-21: second Codex review (`reports/review/F-010.md`): **approve with changes**. Three test-strength findings (draft check by path, unmarked rows/links/services, 1600px width cap) fixed in 8390962; the implementation already passed them. ASSUMPTION-4 (spec sheet values in the existing 15px `code` style rather than the 14px in the brief) kept, flagged to Rodrigo in the PR.
+- 2026-12-21: TI6. `pnpm verify` green on 8390962 (acceptance 94/94, mutation 96.78, `pnpm audit --audit-level high` passes with 9 moderate advisories already on main). `verify` skill screenshots of `/`, `/en/` and `/sobre-mi/` in paper and ink at 1280px and 390px checked. Phase set to `review`; PR opened from `f010/home-redesign`.
