@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import {
   BrowserDriver,
   type ColourScheme,
+  type HomeSnapshot,
   type PixelPoint,
   type ToggleAudit,
   type ToggleLook,
@@ -17,7 +18,7 @@ import { blogPath, expectedPostPath, publishedPosts, type Post } from './content
 import { emptyBuildExists, EMPTY_SITE_ORIGIN, serveEmptyBuild } from '../driver/empty-site';
 
 export { palette };
-export type { Palette, Theme, ColourScheme, PixelPoint, ToggleAudit, ToggleLook, TogglePlacement };
+export type { Palette, Theme, ColourScheme, HomeSnapshot, PixelPoint, ToggleAudit, ToggleLook, TogglePlacement };
 
 type Lang = 'es' | 'en';
 
@@ -420,6 +421,36 @@ export class Site {
   async keyboardStops() {
     const stops = await this.driver.tabThroughEverything();
     return stops.filter((s) => s.tag === 'A' || s.tag === 'BUTTON');
+  }
+
+  // ---- home content, navigation and footer (F-010) ------------------------------------------
+
+  // What the open page shows of the essays, the spec sheet, the services, the footer and the navigation.
+  // Works on any page: what the page does not have comes back empty or null.
+  home() {
+    return this.driver.homeSnapshot();
+  }
+
+  // The same, while the pointer rests on the nth element with this hook (to read its hover state).
+  homeWhileHovering(hook: 'nav-work' | 'footer-link' | 'post-link', position = 0) {
+    return this.driver.homeSnapshot({ testId: hook, index: position });
+  }
+
+  // A visitor activates the work-with-me link of the navigation; returns where the page is afterwards.
+  async followWorkLink(): Promise<{ path: string; hash: string }> {
+    expect(await this.driver.elementCount('nav-work'), 'the page has a work-with-me link').toBeGreaterThan(0);
+    await this.driver.followNavWork();
+    return { path: this.driver.currentPath(), hash: this.driver.currentHash() };
+  }
+
+  // True when the top edge of the services section is within the viewport (once scrolling has settled).
+  servicesTopInView() {
+    return this.driver.topEdgeInView('services');
+  }
+
+  // Colour of single pixels of the footer's unit tag, as a visitor sees them.
+  footerUnitTagPixels(points: PixelPoint[]) {
+    return this.driver.pixelsOf('footer-unit-tag', points);
   }
 
   // ---- type and layout ----------------------------------------------------------------------
