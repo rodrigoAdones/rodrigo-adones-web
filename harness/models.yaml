@@ -4,8 +4,7 @@ tiers:
   tier-a: { provider: claude-code, model: opus }
   tier-b: { provider: claude-code, model: sonnet }
   tier-c: { provider: claude-code, model: haiku }
-  # A different family, for the second opinion on T2 (Codex on the pull request, see AGENTS.md): errors less
-  # correlated with the implementer's. No role runs on it.
+  # A different family for second opinions: errors less correlated with the implementer's.
   # Empty model = the default model in your Codex configuration.
   tier-a-other-family: { provider: codex, model: '' }
 
@@ -15,6 +14,8 @@ roles:
   test-author: { tier: tier-b }
   implementer: { tier: tier-b, escalate_to: tier-a, after_failures: 3 }
   reviewer: { tier: tier-a }
+  # Used by harness/scripts/review-with-codex.sh, on a person's machine only.
+  second-reviewer: { tier: tier-a-other-family }
   mechanical: { tier: tier-c }
 
 limits:

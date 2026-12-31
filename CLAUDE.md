@@ -4,7 +4,7 @@
 
 - The roles are available as subagents in `.claude/agents/`. For a T1 or T2 request: analyst → (architect, if T2) → test-author → implementer → reviewer → close in the same PR (AGENTS.md, Closing a feature).
 - The hooks in `.claude/settings.json` block edits outside the role or tier, and do not let you finish while `pnpm verify:quick` fails.
-- Reviews are done by the `reviewer` subagent, never by the agent that wrote the code. T2 also gets a Codex review on the PR (AGENTS.md, Roles).
+- Reviews are done by the `reviewer` subagent, never by the agent that wrote the code. T2 also gets a second opinion from Codex: the local script, or `@codex review` on the PR in the cloud (AGENTS.md, Roles).
 
 ## Cloud project threads
 
