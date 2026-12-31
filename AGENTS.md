@@ -59,7 +59,8 @@ Definitions live in `harness/roles/`; the model for each role, in `harness/model
 - **analyst** → feature doc. **architect** → plan and contracts (T2 only).
 - **test-author** → `tests/acceptance/`, without reading `src/`, during the `tests` phase. It writes against the behavior, not the code, so the tests define "done" rather than describe the implementation.
 - **implementer** → `src/`, during the `implementing` phase. Does not touch acceptance tests or contracts.
-- **reviewer** → independent report with Codex: `harness/scripts/review-with-codex.sh F-NNN`. A different model family makes errors less correlated with the implementer's.
+- **reviewer** → independent report by a Claude agent with a clean context and read-only tools, before the PR opens. Whoever calls it first writes the diff (`mkdir -p reports/review && git diff origin/main...HEAD > reports/review/F-NNN.diff`), passes only the feature ID, and saves the report to `reports/review/F-NNN.md`.
+- **second opinion** (T2 only) → Codex, addressed before closing the feature. A different model family makes errors less correlated with the implementer's. On a person's machine: `harness/scripts/review-with-codex.sh F-NNN`, before the PR opens (it also works for any other feature on request). In the cloud the script refuses to run: comment `@codex review` on the open PR, which needs Codex code review enabled for the repository. If Codex does not answer, tell the person and do not close the feature.
 
 The feature doc's `phase` decides what may be edited; the hooks enforce it.
 
